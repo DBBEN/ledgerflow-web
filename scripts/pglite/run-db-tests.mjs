@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -25,7 +26,7 @@ function readSql(path) {
 }
 
 export async function createDatabase({ seed = false } = {}) {
-  const db = await PGlite.create({ extensions: { btree_gist, pg_trgm } });
+  const db = await PGlite.create({ extensions: { btree_gist, pg_trgm, pgcrypto } });
   await db.exec(readSql(join(here, "supabase-shim.sql")));
   await db.exec(readSql(join(here, "pgtap-shim.sql")));
 

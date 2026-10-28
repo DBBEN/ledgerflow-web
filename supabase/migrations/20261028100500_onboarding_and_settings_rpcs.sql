@@ -198,6 +198,10 @@ begin
   );
   perform private.ensure_tax_setup(v_org.id);
 
+  -- One sequence per document type so prefixes can be set before first use.
+  insert into public.document_sequences (organization_id, branch_id, document_type, prefix, padding)
+  select v_org.id, null, d.document_type, d.prefix, d.padding from public.document_type_defaults d;
+
   insert into public.payment_terms (organization_id, name, kind, days, is_default) values
     (v_org.id, 'Due on receipt', 'due_on_receipt', 0, false),
     (v_org.id, 'Net 15', 'net_days', 15, false),

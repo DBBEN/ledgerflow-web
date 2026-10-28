@@ -6,7 +6,18 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:test:pglite": "node scripts/pglite/run-db-tests.mjs",
+    "db:types": "supabase gen types typescript --local > src/lib/db.types.ts",
+    "db:types:pglite": "node scripts/pglite/gen-types.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^6.0.2",
@@ -44,7 +55,6 @@
     "supabase": "^2.122.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.0.5"
   }
 }
