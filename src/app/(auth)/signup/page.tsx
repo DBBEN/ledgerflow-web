@@ -10,7 +10,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create your account</CardTitle>
+        <CardTitle role="heading" aria-level={1}>Create your account</CardTitle>
         <CardDescription>You&apos;ll set up your business next.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

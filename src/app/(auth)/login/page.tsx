@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sign in</CardTitle>
+        <CardTitle role="heading" aria-level={1}>Sign in</CardTitle>
         <CardDescription>
           {error === "link" ? "That sign-in link is invalid or has expired. Try again." : "Welcome back."}
         </CardDescription>

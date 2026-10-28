@@ -4,7 +4,7 @@
 > and `docs/SCHEMA_CHANGELOG.md` in the same commit.**
 >
 > Status: **Phase 0 approved 2026-10-28** (data-model questions Q1, Q2, Q4, Q12, Q13, Q14 decided as the
-> defaults below). Phase 1 in progress. Items marked
+> defaults below). **Phase 1 built, awaiting review** — see §5.0 for which tables exist. Items marked
 > ⚠️ are assumptions that need confirmation (see [§10 Open questions](#10-open-questions--assumptions-needing-confirmation)).
 
 ## Contents
@@ -66,8 +66,13 @@ flowchart LR
 ```
 
 - **All database access from Next.js uses the signed-in user's JWT** (`@supabase/ssr`), so RLS applies
-  to every query. The service-role key is used only in Edge Functions, seed scripts, and a small
-  `server-only` admin module (e.g. invitation acceptance) and is never bundled for the client.
+  to every query. Phase 1 needs no service-role key at all (invitations are accepted through a
+  `SECURITY DEFINER` RPC). When one is needed it will live only in Edge Functions, seed scripts and a
+  `server-only` module, never bundled for the client.
+- **Next.js 16 specifics:** `src/proxy.ts` (Next 16's name for middleware) refreshes the Supabase
+  session and redirects signed-out visitors; pages and actions verify the user again with
+  `getClaims()`. `cacheComponents` is **off**: every page is per-user and per-organization, so pages
+  render dynamically and Server Actions call `revalidatePath`.
 - **Reads:** Server Components query Postgres directly (views and RPCs for reports). TanStack Query is
   used only for client-side interactive data (search-as-you-type, line-item pickers, dashboards that refresh).
 - **Writes:** a Server Action parses input with the shared Zod schema, then calls one RPC. The RPC
@@ -94,24 +99,28 @@ ledgerflow-web/
 │  └─ functions/             # Edge Functions (recurring, reminders) — Phase 6
 ├─ src/
 │  ├─ app/
-│  │  ├─ (auth)/             # login, signup, magic-link callback, accept-invite
-│  │  ├─ (onboarding)/       # create org + tax profile wizard
+│  │  ├─ (auth)/             # login, signup, forgot-password, invite/[token]
+│  │  ├─ auth/               # callback (magic link / confirm / reset), update-password
+│  │  ├─ onboarding/         # create org + tax profile
 │  │  ├─ o/[orgSlug]/        # authenticated app shell, one segment per module
-│  │  │  ├─ dashboard/  sales/  purchases/  banking/  accountant/  items/  reports/  settings/
-│  │  └─ api/                # route handlers: pdf, webhooks (email, payment gateway)
+│  │  │  ├─ dashboard/  accountant/  settings/   (Phase 1)
+│  │  │  └─ sales/  purchases/  banking/  items/  reports/   (later phases)
+│  │  └─ api/                # route handlers: pdf, webhooks (Phase 2+)
 │  ├─ features/<module>/     # colocated feature code (see below)
 │  ├─ components/
 │  │  ├─ ui/                 # shadcn/ui primitives (generated)
-│  │  └─ shared/             # app-wide composites: DataTable, MoneyInput, DocumentHeader, ...
+│  │  ├─ app-shell/          # sidebar, org switcher, user menu, mobile nav
+│  │  └─ shared/             # app-wide composites: Money, PageHeader, ConfirmButton, StatusBadge, ...
 │  ├─ lib/
-│  │  ├─ supabase/           # server.ts, client.ts, admin.ts (server-only), middleware.ts
+│  │  ├─ supabase/           # server.ts, client.ts, proxy.ts (session refresh), rpc-args.ts
 │  │  ├─ money/              # decimal.js wrappers, currency formatting, rounding policy
-│  │  ├─ tax/                # TS mirror of the tax calculation (preview only), shared fixtures
-│  │  ├─ permissions/        # permission keys (generated from DB seed), can() helper
-│  │  └─ db.types.ts         # generated: supabase gen types typescript
-│  └─ middleware.ts          # session refresh, auth redirect
+│  │  ├─ tax/                # TS mirror of the tax calculation (Phase 2)
+│  │  ├─ auth.ts, org-context.ts, permissions.ts, errors.ts, action.ts
+│  │  └─ db.types.ts         # generated: supabase gen types (or the PGlite generator)
+│  └─ proxy.ts               # Next 16 proxy (formerly middleware): session refresh, auth redirect
+├─ scripts/pglite/           # run migrations + pgTAP tests and generate types without Docker
 ├─ e2e/                      # Playwright specs
-└─ tests/fixtures/           # golden fixtures shared by Vitest + pgTAP (tax, posting)
+└─ tests/fixtures/           # golden fixtures shared by Vitest + pgTAP (tax, posting) — Phase 2
 ```
 
 **Feature module layout** (`src/features/<module>/`, e.g. `sales/invoices`):
@@ -123,7 +132,7 @@ features/sales/invoices/
 ├─ queries.ts        # server-side reads (RSC), typed by db.types.ts
 ├─ components/       # InvoiceForm, InvoiceTable, InvoiceStatusBadge, ...
 ├─ pdf/              # @react-pdf template, reads wording from DB config
-└─ __tests__/        # Vitest
+└─ *.test.ts         # Vitest, next to the code it tests
 ```
 
 **Module boundaries**
@@ -162,7 +171,15 @@ Rules: features never import another feature's `components/` internals; shared U
 
 Entities are split by section. A table drawn in more than one section is the same table; only
 key columns are repeated. `organization_id` is present on every org-scoped table even where it is
-omitted from a diagram for space.
+omitted from a diagram for space. The diagrams show the **target model**; §5.0 lists what exists.
+
+### 5.0 Build status
+
+| Status | Tables |
+|---|---|
+| ✅ Built (Phase 1) | Reference: `currencies`, `tax_jurisdictions`, `permissions`, `system_role_permissions`, `coa_templates`, `coa_template_accounts`, `tax_code_templates`, `document_wording_templates`, `document_type_defaults`. Tenancy: `profiles`, `organizations`, `organization_settings`, `branches`, `roles`, `role_permissions`, `organization_members`, `organization_invitations`, `audit_log`. Ledger/tax: `accounts`, `payment_terms`, `tax_profiles`, `tax_codes`, `document_sequences`, `documents`, `document_lines`, `journal_entries`, `journal_lines`; view `account_balances`. |
+| ✅ Built, partial columns | `documents` and `document_lines` have the Phase 1 columns (header, debit/credit lines). Sales/purchase columns (`contact_id`, `due_date`, totals, quantity/price/tax/withholding on lines) arrive in Phase 2. `journal_lines.contact_id` / `open_item_document_id` arrive with AR/AP in Phase 2. |
+| ⬜ Later | `contacts`, `contact_persons`, `contact_addresses`, `items`, `document_relations`, `allocations`, `email_messages`, `attachments`, `comments`, `withholding_certificates(_lines)` (Phase 2–3); `exchange_rates` (Phase 6); banking tables (Phase 5); `recurring_schedules` (Phase 6); §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
 
@@ -177,6 +194,8 @@ erDiagram
   ROLES ||--o{ ORGANIZATION_MEMBERS : "assigned to"
   ROLES ||--o{ ROLE_PERMISSIONS : "grants"
   PERMISSIONS ||--o{ ROLE_PERMISSIONS : "granted by"
+  PERMISSIONS ||--o{ SYSTEM_ROLE_PERMISSIONS : "in system role"
+  DOCUMENT_TYPE_DEFAULTS ||--o{ DOCUMENT_SEQUENCES : "default prefix for"
   ORGANIZATIONS ||--o{ DOCUMENT_SEQUENCES : "numbers with"
   BRANCHES ||--o{ DOCUMENT_SEQUENCES : "may scope"
   ORGANIZATIONS ||--o{ PAYMENT_TERMS : "has"
@@ -194,6 +213,7 @@ erDiagram
   }
   PROFILES {
     uuid id PK "= auth.users.id"
+    text email "copied at sign-up, for member lists"
     text full_name
     text avatar_path
     uuid last_organization_id "for default redirect"
@@ -240,9 +260,12 @@ erDiagram
     uuid organization_id FK
     text email
     uuid role_id FK
-    text token_hash UK
+    text token_hash UK "sha256 of the link token"
+    uuid invited_by FK
     timestamptz expires_at
     timestamptz accepted_at
+    uuid accepted_by FK
+    timestamptz revoked_at
   }
   ROLES {
     uuid id PK
@@ -251,13 +274,24 @@ erDiagram
     text system_key "admin | accountant | staff | read_only | null for custom"
   }
   PERMISSIONS {
-    text key PK "e.g. sales.invoices.post"
+    text key PK "e.g. accountant.journals.post"
     text module
     text description
   }
   ROLE_PERMISSIONS {
     uuid role_id PK, FK
+    uuid organization_id FK
     text permission_key PK, FK
+  }
+  SYSTEM_ROLE_PERMISSIONS {
+    text system_key PK "admin | accountant | staff | read_only"
+    text permission_key PK, FK
+  }
+  DOCUMENT_TYPE_DEFAULTS {
+    document_type document_type PK
+    text prefix "INV-, JV-, ..."
+    smallint padding
+    text label
   }
   DOCUMENT_SEQUENCES {
     uuid id PK
@@ -356,13 +390,13 @@ erDiagram
     document_type document_type
     text number
     date document_date
-    document_status status
+    document_status status "draft | posted | open | partially_paid | paid | void | ..."
   }
   JOURNAL_ENTRIES {
     uuid id PK
     uuid organization_id FK
     uuid document_id FK "every entry has a source document"
-    text entry_kind "original | reversal | application | fx_revaluation"
+    entry_kind entry_kind "original | reversal | application | fx_revaluation"
     date entry_date
     text currency_code "document currency"
     numeric exchange_rate
@@ -489,7 +523,7 @@ erDiagram
     uuid id PK
     uuid organization_id FK
     document_type document_type "quote, sales_order, invoice, credit_note, customer_payment, customer_refund, ..."
-    document_status status "draft, open, partially_paid, paid, void, accepted, ..."
+    document_status status "draft, posted, open, partially_paid, paid, void, accepted, ..."
     text number "assigned on first post"
     text reference "PO no., OR no."
     date document_date
@@ -527,6 +561,8 @@ erDiagram
     numeric unit_price
     numeric discount_rate
     uuid account_id FK
+    numeric debit "journal-type documents only"
+    numeric credit "journal-type documents only"
     uuid tax_code_id FK
     text vat_treatment "snapshot"
     numeric tax_rate "snapshot"
@@ -781,7 +817,9 @@ erDiagram
     numeric rate
     text direction "sales | purchase | both"
     text vat_treatment "vatable | exempt | zero_rated"
-    text account_system_key "output_vat, input_vat, ewt_payable, ..."
+    text payee_type "individual | corporation"
+    text sales_account_key "output_vat, cwt_receivable, ..."
+    text purchase_account_key "input_vat, ewt_payable, ..."
     daterange valid_during
   }
   DOCUMENT_WORDING_TEMPLATES {
@@ -838,7 +876,9 @@ erDiagram
     numeric rate
     text direction
     text vat_treatment
-    uuid account_id FK
+    text payee_type "individual | corporation (withholding)"
+    uuid sales_account_id FK "Output VAT, CWT receivable, ..."
+    uuid purchase_account_id FK "Input VAT, EWT payable, ..."
     boolean is_active
   }
   WITHHOLDING_CERTIFICATES {
@@ -1100,7 +1140,10 @@ stateDiagram-v2
   [*] --> draft: create
   draft --> draft: edit (no ledger effect)
   draft --> [*]: delete draft (hard delete, audited)
-  draft --> open: post_document() — assigns number, posts entry
+  draft --> posted: post_document() — journals, opening balances, expenses
+  draft --> open: post_document() — invoices, bills, credits (Phase 2+)
+  posted --> posted: edit posted — reverse old entry + post new entry
+  posted --> void: void_document() — reversal entry
   open --> open: edit posted — reverse old entry + post new entry
   open --> partially_paid: allocation
   partially_paid --> paid: allocation
@@ -1137,6 +1180,30 @@ mechanism that "closes" a year.
 Entered through an `opening_balance` document dated `books_start_date − 1`. Account balances offset to
 `opening_balance_equity`. Opening AR/AP are entered as individual opening invoices/bills
 (`document_type = invoice`, flagged `is_opening = true`, no tax posting) so aging works from day one.
+The opening-balance document rejects AR/AP control accounts for that reason. One non-void opening
+balance document per organization.
+
+### 6.5 Database error codes
+
+RPCs and triggers raise these SQLSTATEs; `src/lib/errors.ts` maps them to messages.
+
+| Code | Meaning |
+|---|---|
+| `LF001` | Date is on or before the lock date |
+| `LF002` | Entry doesn't balance (or has fewer than two lines) |
+| `LF003` | Attempt to change or delete a posted entry, or delete a non-draft document |
+| `LF004` | Action not allowed in the document's current status |
+| `LF005` | Validation (missing account, archived account, bad amount, wrong date, ...) |
+| `42501` | Not signed in or missing permission |
+
+### 6.6 How the database is tested
+
+pgTAP files in `supabase/tests/` run with `supabase test db` (reference runner, needs Docker). The
+same files also run on PGlite (in-process Postgres) through `npm run db:test:pglite`, which applies
+the migrations on top of a small Supabase shim (`auth` schema, roles, default grants) and a pgTAP
+subset with identical output. The shim lives in `scripts/pglite/` and is never applied to a real
+database. Tests switch users with `set local role authenticated` + JWT claims, so RLS is exercised
+exactly as through the API.
 
 ## 7. Tax engine
 
@@ -1289,7 +1356,8 @@ System accounts are looked up by `accounts.system_key`.
   `settings.users.manage`, `settings.tax.manage`, `settings.lock_date.manage`, `audit.view`.
 - **Roles** are per organization. Onboarding creates four system roles (`system_key` set, permissions
   re-synced by migrations): Admin, Accountant, Staff, Read-only. Admins can create custom roles
-  by ticking permissions (Phase 1 UI may only assign system roles).
+  by ticking permissions. Phase 1 ships system roles only: `roles`/`role_permissions` have no write
+  policies yet, and the custom-roles UI is deferred.
 
 | Capability | Admin | Accountant | Staff | Read-only |
 |---|:-:|:-:|:-:|:-:|

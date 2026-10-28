@@ -9,7 +9,7 @@ export default function ForgotPasswordPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Reset your password</CardTitle>
+        <CardTitle role="heading" aria-level={1}>Reset your password</CardTitle>
         <CardDescription>We&apos;ll email you a link to choose a new one.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

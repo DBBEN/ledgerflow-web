@@ -10,7 +10,7 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Plan: architecture, ERD, posting rules, ADRs | ✅ approved 2026-10-28 |
-| 1 | Foundation | 🟨 in progress |
+| 1 | Foundation | 🟨 built, in review |
 | 2 | Sales | ⬜ |
 | 3 | Purchases | ⬜ |
 | 4 | Reports & Dashboard | ⬜ |
@@ -24,19 +24,27 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 - [x] `docs/SCHEMA_CHANGELOG.md`, `docs/ROADMAP.md`, `CLAUDE.md`
 - [x] Product owner approved defaults for Q1, Q2, Q4, Q12, Q13, Q14 (2026-10-28); tax questions stay open for the accountant
 
-## Phase 1 — Foundation 🟨
-- Next.js (App Router, TS strict) + Tailwind + shadcn/ui; ESLint, Prettier, Vitest, Playwright
-- Supabase CLI local stack; migrations; generated types; pgTAP
-- Auth: email/password, magic link, password reset
-- `create_organization` RPC + onboarding wizard (org profile, tax profile, fiscal year, COA template)
-- Membership, invitations, org switcher, roles/permissions (system roles), app shell, dark mode
-- Settings: organization, tax profile (with history), numbering, payment terms, lock date, users
-- Chart of accounts (PH template, VAT/withholding accounts only when enabled)
-- Ledger tables + balance constraint trigger + immutability triggers
-- Manual journals (post, void, edit by reversal), opening balances
-- Audit log triggers + per-document history timeline
-- Tests: RLS isolation for every table, balance trigger, lock date, numbering concurrency,
-  manual journal posting; Playwright: sign up → onboard → post a manual journal
+## Phase 1 — Foundation 🟨 built, in review
+- [x] Next.js 16 (App Router, TS strict) + Tailwind 4 + shadcn/ui; ESLint, Prettier, Vitest, Playwright
+- [x] Supabase CLI project, 7 migrations, generated types, pgTAP tests (9 files, 113 assertions)
+- [x] Auth: email/password, magic link, password reset, sign out; session-refreshing proxy
+- [x] `create_organization` RPC + onboarding (org, tax profile, fiscal year, PH chart of accounts)
+- [x] Membership, invitations (copyable link), org switcher, system roles/permissions, app shell, dark mode
+- [x] Settings: organization, tax (details, registration history, withholding toggle, tax codes), users,
+      numbering, lock date, audit log
+- [x] Chart of accounts with ledger balances; create, edit, archive; system accounts protected
+- [x] Ledger tables, deferred balance trigger, immutability, lock date, composite tenant FKs
+- [x] Manual journals (draft, post, edit by reversal, void, delete draft) and opening balances
+- [x] Audit log triggers + per-document history timeline
+- [x] Seed: Bayani Trading (VAT, withholding) and Lakbay Design (non-VAT, percentage tax)
+- [x] Tests: RLS/tenant isolation, schema security, onboarding by tax profile, ledger invariants,
+      manual journals, numbering, tax history, members/invitations, audit (pgTAP); Vitest 29 tests;
+      Playwright smoke (passing) and main flow (written)
+- [ ] **Not yet run:** `supabase test db` and the Playwright main flow against the real Supabase stack
+      (Docker Desktop isn't installed on the dev machine). The pgTAP files pass on PGlite.
+
+Deferred from Phase 1 to Phase 2: payment terms UI (table and defaults exist), invitation emails
+(with the email provider), attachments and comments, custom roles UI, adding branches, logo upload.
 
 ## Phase 2 — Sales
 - Contacts (customers), items (`service`, `non_inventory`), CSV import/export

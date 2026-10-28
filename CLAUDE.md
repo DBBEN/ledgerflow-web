@@ -14,28 +14,35 @@ decisions are in `docs/adr/`, phase status in `docs/ROADMAP.md`.
 - Money: `numeric(19,4)` in SQL; `decimal.js` via `src/lib/money` in TS; strings over the wire. Never JS `number` arithmetic on money.
 - Tax rates, wording and templates are reference data in migrations, never literals in app code.
 - Atomic work (post, void, allocate, number) happens in one Postgres function call.
-- The service role key is used only in `src/lib/supabase/admin.ts` (`server-only`), Edge Functions and seed scripts.
+- The service role key is never used by the Next.js app in Phase 1. If needed later: only in a `server-only` module, Edge Functions and seed scripts. Never `NEXT_PUBLIC_`.
 - If a tax rule is uncertain, add it to ARCHITECTURE.md §10 instead of guessing.
 - Stop for review at the end of each phase, with a summary: built, left, doc updates, decisions needed.
 
 ## Conventions
 
-- Feature code lives in `src/features/<module>/<feature>/` (`schemas.ts`, `actions.ts`, `queries.ts`, `components/`, `__tests__/`).
+- Feature code lives in `src/features/<module>/<feature>/` (`schemas.ts`, `actions.ts`, `queries.ts`, `components/`, `*.test.ts` next to the code).
 - Zod schemas in `schemas.ts` are shared by the form (React Hook Form) and the Server Action.
 - Server Actions: parse with Zod → call one RPC → `revalidatePath`. Return `{ ok, data } | { ok: false, error }`.
 - Server Components for reads; TanStack Query only for client-interactive data.
 - Routes: `src/app/o/[orgSlug]/...`.
 - SQL: snake_case, plural tables, verb RPC names (`post_document`), helpers in schema `private` with `set search_path = ''`.
 - Each document type × tax profile needs posting tests (post, edit, void, delete draft) in pgTAP.
+- pgTAP files start with `begin; \ir _helpers.psql` and end with `select * from finish(); rollback;`. Use only pgTAP functions the PGlite shim supports (`plan`, `ok`, `is`, `isnt`, `throws_ok(sql, code, null, desc)`, `lives_ok`, `finish`) or extend `scripts/pglite/pgtap-shim.sql`.
+- Raise database errors with the `LF00x` codes (ARCHITECTURE §6.5); map new ones in `src/lib/errors.ts`.
+- Updates through RLS return no rows instead of an error when the user lacks permission: select the updated ids and treat an empty result as "no permission".
+- Next.js 16: middleware is `src/proxy.ts`; `params`/`searchParams`/`cookies()` are async; read `node_modules/next/dist/docs/` before using an unfamiliar API.
+- RPC args typed `number` for numerics get decimal strings via `numericArg()`; nullable args via `nullableArg()` (`src/lib/supabase/rpc-args.ts`).
 
 ## Commands (available from Phase 1)
 
 ```bash
 npm run dev              # Next.js dev server
-npm run typecheck        # tsc --noEmit
+npm run typecheck        # next typegen && tsc --noEmit
 npm run lint             # eslint
 npm run test             # vitest
-npm run test:e2e         # playwright
+npm run test:e2e         # playwright (main flow needs the local Supabase stack + seed)
+npm run db:test:pglite   # migrations + pgTAP tests on PGlite, no Docker needed
+npm run db:types:pglite  # regenerate src/lib/db.types.ts from PGlite (until Docker is available)
 npx supabase start       # local stack (needs Docker Desktop)
 npx supabase db reset    # re-apply migrations + seed.sql
 npx supabase test db     # pgTAP tests in supabase/tests
@@ -45,5 +52,7 @@ npm run db:types         # supabase gen types typescript --local > src/lib/db.ty
 
 ## Seed data
 
-`supabase/seed.sql` creates two demo orgs: one VAT-registered, one non-VAT, with demo users and
-transactions covering every implemented document type.
+`supabase/seed.sql` creates two demo orgs, Bayani Trading (VAT-registered, withholding on) and Lakbay
+Design (non-VAT, percentage tax), with demo users and transactions covering every implemented
+document type. Demo logins and the shared local password are listed at the top of that file.
+After any migration change run `npm run db:test:pglite` and `npm run db:types:pglite`.

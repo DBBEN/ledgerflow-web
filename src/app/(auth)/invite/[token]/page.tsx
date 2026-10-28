@@ -17,7 +17,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
     return (
       <Card>
         <CardHeader>
-          <CardTitle>You&apos;ve been invited to LedgerFlow</CardTitle>
+          <CardTitle role="heading" aria-level={1}>You&apos;ve been invited to LedgerFlow</CardTitle>
           <CardDescription>Sign in or create an account with the email address the invitation was sent to.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
@@ -40,7 +40,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Invitation not found</CardTitle>
+          <CardTitle role="heading" aria-level={1}>Invitation not found</CardTitle>
           <CardDescription>This invitation is invalid, was revoked, or has expired. Ask for a new one.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -56,7 +56,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Join {invitation.organization_name}</CardTitle>
+        <CardTitle role="heading" aria-level={1}>Join {invitation.organization_name}</CardTitle>
         <CardDescription>
           You&apos;re invited as <strong>{invitation.role_name}</strong>.
         </CardDescription>

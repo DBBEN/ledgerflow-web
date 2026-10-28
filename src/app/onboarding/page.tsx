@@ -28,7 +28,7 @@ export default async function OnboardingPage() {
         </div>
         <Card>
           <CardHeader>
-            <CardTitle>Set up your business</CardTitle>
+            <CardTitle role="heading" aria-level={1}>Set up your business</CardTitle>
             <CardDescription>
               We&apos;ll create your chart of accounts and tax settings from these answers.
             </CardDescription>

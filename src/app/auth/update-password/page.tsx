@@ -16,7 +16,7 @@ export default async function UpdatePasswordPage() {
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Choose a new password</CardTitle>
+          <CardTitle role="heading" aria-level={1}>Choose a new password</CardTitle>
           <CardDescription>You&apos;re signed in. Set a password to use next time.</CardDescription>
         </CardHeader>
         <CardContent>
