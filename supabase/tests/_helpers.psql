@@ -1,0 +1,108 @@
+-- Shared helpers for pgTAP tests, included with `\ir _helpers.psql` inside each test's
+-- transaction (they live in pg_temp and disappear on rollback).
+
+-- Creates an auth user (and, through the trigger, a profile). Call as postgres.
+create function pg_temp.create_user(p_id uuid, p_email text) returns uuid language sql as $$
+  insert into auth.users (id, email, aud, role) values (p_id, p_email, 'authenticated', 'authenticated');
+  select p_id;
+$$;
+
+-- Acts as the given user for the following statements (RLS applies).
+create function pg_temp.login(p_user uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+end $$;
+
+-- Back to the test owner (bypasses RLS) for setup and assertions on raw data.
+create function pg_temp.logout() returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+-- Creates an organization owned by p_owner and returns its id.
+create function pg_temp.create_org(
+  p_owner uuid, p_slug text, p_registration public.registration_type,
+  p_percentage_tax boolean default false, p_withholding boolean default false
+) returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  perform pg_temp.login(p_owner);
+  select id into v_id from public.create_organization(
+    p_name => initcap(replace(p_slug, '-', ' ')),
+    p_slug => p_slug,
+    p_books_start_date => date '2026-01-01',
+    p_registered_name => initcap(replace(p_slug, '-', ' ')) || ' Inc.',
+    p_registration_type => p_registration,
+    p_tin => '123-456-789',
+    p_percentage_tax_enabled => p_percentage_tax,
+    p_withholding_enabled => p_withholding
+  );
+  perform pg_temp.logout();
+  return v_id;
+end $$;
+
+-- Adds a member with one of the system roles. Call as postgres.
+create function pg_temp.add_member(p_org uuid, p_user uuid, p_system_key text) returns void language sql as $$
+  insert into public.organization_members (organization_id, user_id, role_id)
+  select p_org, p_user, id from public.roles where organization_id = p_org and system_key = p_system_key;
+$$;
+
+create function pg_temp.account(p_org uuid, p_system_key text) returns uuid language sql security definer as $$
+  select id from public.accounts where organization_id = p_org and system_key = p_system_key;
+$$;
+
+create function pg_temp.account_by_code(p_org uuid, p_code text) returns uuid language sql security definer as $$
+  select id from public.accounts where organization_id = p_org and code = p_code;
+$$;
+
+-- Lookups below are security definer so tests can resolve ids while logged in as a user.
+create function pg_temp.balance(p_account uuid) returns numeric language sql security definer as $$
+  select coalesce(sum(debit - credit), 0) from public.journal_lines where account_id = p_account;
+$$;
+
+-- JSON lines for save_journal_document: debit account / credit account, same amount.
+create function pg_temp.two_lines(p_debit_account uuid, p_credit_account uuid, p_amount text) returns jsonb language sql as $$
+  select jsonb_build_array(
+    jsonb_build_object('account_id', p_debit_account, 'debit', p_amount, 'credit', '0', 'description', 'Dr'),
+    jsonb_build_object('account_id', p_credit_account, 'debit', '0', 'credit', p_amount, 'description', 'Cr')
+  );
+$$;
+
+-- Fixed ids used across tests.
+create function pg_temp.uid(p_name text) returns uuid language sql immutable as $$
+  select case p_name
+    when 'admin_a' then 'aaaaaaaa-0000-4000-8000-000000000001'
+    when 'accountant_a' then 'aaaaaaaa-0000-4000-8000-000000000002'
+    when 'staff_a' then 'aaaaaaaa-0000-4000-8000-000000000003'
+    when 'reader_a' then 'aaaaaaaa-0000-4000-8000-000000000004'
+    when 'admin_b' then 'bbbbbbbb-0000-4000-8000-000000000001'
+    when 'outsider' then 'cccccccc-0000-4000-8000-000000000001'
+  end::uuid;
+$$;
+
+-- Standard cast: org A (VAT, 4 members with each role) and org B (non-VAT, own admin).
+create function pg_temp.setup_two_orgs() returns void language plpgsql as $$
+declare v_a uuid; v_b uuid;
+begin
+  perform pg_temp.create_user(pg_temp.uid('admin_a'), 'admin.a@example.test');
+  perform pg_temp.create_user(pg_temp.uid('accountant_a'), 'accountant.a@example.test');
+  perform pg_temp.create_user(pg_temp.uid('staff_a'), 'staff.a@example.test');
+  perform pg_temp.create_user(pg_temp.uid('reader_a'), 'reader.a@example.test');
+  perform pg_temp.create_user(pg_temp.uid('admin_b'), 'admin.b@example.test');
+  perform pg_temp.create_user(pg_temp.uid('outsider'), 'outsider@example.test');
+  v_a := pg_temp.create_org(pg_temp.uid('admin_a'), 'org-a', 'vat_registered');
+  v_b := pg_temp.create_org(pg_temp.uid('admin_b'), 'org-b', 'non_vat', true);
+  perform pg_temp.add_member(v_a, pg_temp.uid('accountant_a'), 'accountant');
+  perform pg_temp.add_member(v_a, pg_temp.uid('staff_a'), 'staff');
+  perform pg_temp.add_member(v_a, pg_temp.uid('reader_a'), 'read_only');
+end $$;
+
+create function pg_temp.org(p_slug text) returns uuid language sql security definer as $$
+  select id from public.organizations where slug = p_slug;
+$$;
+
+create function pg_temp.document_by_reference(p_org uuid, p_reference text) returns uuid language sql security definer as $$
+  select id from public.documents where organization_id = p_org and reference = p_reference;
+$$;
