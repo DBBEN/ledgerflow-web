@@ -42,7 +42,7 @@ npm run lint             # eslint
 npm run test             # vitest
 npm run test:e2e         # playwright (main flow needs the local Supabase stack + seed)
 npm run db:test:pglite   # migrations + pgTAP tests on PGlite, no Docker needed
-npm run db:types:pglite  # regenerate src/lib/db.types.ts from PGlite (until Docker is available)
+npm run db:types:pglite  # same-shape types from PGlite (fallback when Docker isn't running; prefer db:types)
 npx supabase start       # local stack (needs Docker Desktop)
 npx supabase db reset    # re-apply migrations + seed.sql
 npx supabase test db     # pgTAP tests in supabase/tests
@@ -55,4 +55,4 @@ npm run db:types         # supabase gen types typescript --local > src/lib/db.ty
 `supabase/seed.sql` creates two demo orgs, Bayani Trading (VAT-registered, withholding on) and Lakbay
 Design (non-VAT, percentage tax), with demo users and transactions covering every implemented
 document type. Demo logins and the shared local password are listed at the top of that file.
-After any migration change run `npm run db:test:pglite` and `npm run db:types:pglite`.
+After any migration change run `npx supabase db reset`, `npm run db:test` and `npm run db:types` (or the `:pglite` variants without Docker).

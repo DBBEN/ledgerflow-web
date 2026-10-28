@@ -15,7 +15,7 @@ test("new business posts, edits and voids a manual journal", async ({ page }) =>
 
   await page.goto("/signup");
   await page.getByLabel("Your name").fill("E2E Tester");
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password").fill(`E2e-password-${stamp}`);
   await page.getByRole("button", { name: "Create account" }).click();
 
@@ -46,6 +46,7 @@ test("new business posts, edits and voids a manual journal", async ({ page }) =>
 
   // The ledger balance shows on the chart of accounts.
   await page.getByRole("link", { name: "Chart of accounts" }).click();
+  await expect(page).toHaveURL(/\/accountant\/accounts$/);
   await expect(page.getByRole("row", { name: /Cash on Hand/ })).toContainText("₱1,000.00");
 
   // Edit the posted journal: the original is reversed and the corrected entry posted.
@@ -65,13 +66,14 @@ test("new business posts, edits and voids a manual journal", async ({ page }) =>
   await expect(page.getByText("Void", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("link", { name: "Chart of accounts" }).click();
+  await expect(page).toHaveURL(/\/accountant\/accounts$/);
   await expect(page.getByRole("row", { name: /Cash on Hand/ })).not.toContainText("₱");
 });
 
 test("seeded owner switches between the VAT and non-VAT demo organizations", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill("owner@ledgerflow.test");
-  await page.getByLabel("Password").fill("LedgerFlow-demo-2026");
+  await page.getByLabel("Email", { exact: true }).fill("owner@ledgerflow.test");
+  await page.getByRole("textbox", { name: "Password" }).fill("LedgerFlow-demo-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/o\/[a-z-]+\/dashboard$/);
 

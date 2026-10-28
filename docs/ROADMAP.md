@@ -39,9 +39,10 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 - [x] Seed: Bayani Trading (VAT, withholding) and Lakbay Design (non-VAT, percentage tax)
 - [x] Tests: RLS/tenant isolation, schema security, onboarding by tax profile, ledger invariants,
       manual journals, numbering, tax history, members/invitations, audit (pgTAP); Vitest 29 tests;
-      Playwright smoke (passing) and main flow (written)
-- [ ] **Not yet run:** `supabase test db` and the Playwright main flow against the real Supabase stack
-      (Docker Desktop isn't installed on the dev machine). The pgTAP files pass on PGlite.
+      Playwright smoke and main flow
+- [x] Verified on the real local Supabase stack (2026-10-28): migrations + seed apply, `supabase test db`
+      9 files / 113 tests pass (same as PGlite), official `supabase gen types` output typechecks,
+      Playwright 4/4 pass
 
 Deferred from Phase 1 to Phase 2: payment terms UI (table and defaults exist), invitation emails
 (with the email provider), attachments and comments, custom roles UI, adding branches, logo upload.

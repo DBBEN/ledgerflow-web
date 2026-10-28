@@ -27,6 +27,8 @@ function tsType(udt, isArray = false) {
       case "bool": return "boolean";
       case "json": case "jsonb": return "Json";
       case "void": return "undefined";
+      // Same as the Supabase CLI: range and other non-JSON-native types are untyped.
+      case "daterange": case "tsrange": case "tstzrange": case "int4range": case "numrange": return "unknown";
       default: return "string";
     }
   })();

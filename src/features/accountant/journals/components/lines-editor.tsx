@@ -60,7 +60,7 @@ export function LinesEditor<T extends LinesForm>({
                       control={c}
                       name={`lines.${index}.accountId`}
                       render={({ field: f }) => (
-                        <Select value={f.value || undefined} onValueChange={f.onChange}>
+                        <Select value={f.value ?? ""} onValueChange={f.onChange}>
                           <SelectTrigger
                             className="w-full"
                             aria-label={`Account for line ${index + 1}`}

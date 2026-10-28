@@ -27,7 +27,7 @@ export default async function TaxSettingsPage({ params }: { params: Promise<{ or
   const [{ data: profiles }, { data: settings }, { data: codes }] = await Promise.all([
     supabase
       .from("tax_profiles")
-      .select("id, effective_during, registration_type, vat_rate::text, percentage_tax_enabled, percentage_tax_rate::text, registered_name, tin, branch_code, business_style, registered_address, cas_permit_no")
+      .select("id, effective_during::text, registration_type, vat_rate::text, percentage_tax_enabled, percentage_tax_rate::text, registered_name, tin, branch_code, business_style, registered_address, cas_permit_no")
       .eq("organization_id", orgId)
       .order("effective_during", { ascending: false }),
     supabase.from("organization_settings").select("withholding_enabled, prices_include_tax_default").eq("organization_id", orgId).single(),
