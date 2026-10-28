@@ -1,0 +1,1379 @@
+# LedgerFlow — Architecture
+
+> Living document. **Every migration that changes the schema must update the ERDs in this file
+> and `docs/SCHEMA_CHANGELOG.md` in the same commit.**
+>
+> Status: **Phase 0 approved 2026-10-28** (data-model questions Q1, Q2, Q4, Q12, Q13, Q14 decided as the
+> defaults below). Phase 1 in progress. Items marked
+> ⚠️ are assumptions that need confirmation (see [§10 Open questions](#10-open-questions--assumptions-needing-confirmation)).
+
+## Contents
+
+1. [Goals and principles](#1-goals-and-principles)
+2. [System overview](#2-system-overview)
+3. [Folder structure and module boundaries](#3-folder-structure-and-module-boundaries)
+4. [Data model conventions](#4-data-model-conventions)
+5. [ERD](#5-erd)
+6. [Ledger mechanics](#6-ledger-mechanics)
+7. [Tax engine](#7-tax-engine)
+8. [Posting rules](#8-posting-rules)
+9. [RLS strategy and permission model](#9-rls-strategy-and-permission-model)
+10. [Open questions / assumptions needing confirmation](#10-open-questions--assumptions-needing-confirmation)
+
+---
+
+## 1. Goals and principles
+
+LedgerFlow is a multi-tenant, double-entry accounting web app for Philippine SMEs, designed so other
+countries can be added through reference data instead of code changes.
+
+| Principle | What it means in practice |
+|---|---|
+| Ledger is the source of truth | Every financial document posts a balanced `journal_entry`. Reports, balances and aging read `journal_lines`, never document totals. |
+| The database enforces invariants | Balance, period lock, immutability, tenant isolation and numbering are enforced by Postgres (constraints, triggers, RLS), so a bug in app code can't corrupt the books. |
+| Atomic business operations | Posting, voiding, payment allocation and number assignment are single Postgres functions (RPC), each one transaction. |
+| Append-only history | Posted entries are never updated or deleted. Corrections are reversals. Every change is written to `audit_log` by triggers. |
+| Rules are data | Tax rates, invoice wording, chart-of-accounts templates and report layouts live in reference tables seeded by migrations, keyed by country. |
+| Built to extend | One generic `documents` supertype links to downstream effects (journal entries now, stock movements later), so inventory and manufacturing slot in without changing sales/purchase tables. |
+
+## 2. System overview
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["Next.js client components<br/>(RHF + Zod, TanStack Query)"]
+  end
+  subgraph Vercel["Next.js server (Node runtime)"]
+    RSC["Server Components<br/>(reads)"]
+    SA["Server Actions<br/>(writes: validate with Zod, call RPC)"]
+    PDF["Route handlers<br/>PDF render (@react-pdf) and email (Resend)"]
+  end
+  subgraph Supabase
+    AUTH["Auth<br/>(email+password, magic link)"]
+    PG[("Postgres<br/>RLS on every table<br/>RPC: post / void / allocate")]
+    ST["Storage<br/>(attachments, receipts, logos)"]
+    EF["Edge Functions + pg_cron<br/>(recurring docs, reminders)"]
+  end
+  UI --> RSC
+  UI --> SA
+  RSC -->|"user JWT"| PG
+  SA -->|"user JWT"| PG
+  PDF -->|"user JWT"| PG
+  PDF --> ST
+  UI -->|"signed upload URL"| ST
+  SA --> AUTH
+  EF -->|"service role (server only)"| PG
+```
+
+- **All database access from Next.js uses the signed-in user's JWT** (`@supabase/ssr`), so RLS applies
+  to every query. The service-role key is used only in Edge Functions, seed scripts, and a small
+  `server-only` admin module (e.g. invitation acceptance) and is never bundled for the client.
+- **Reads:** Server Components query Postgres directly (views and RPCs for reports). TanStack Query is
+  used only for client-side interactive data (search-as-you-type, line-item pickers, dashboards that refresh).
+- **Writes:** a Server Action parses input with the shared Zod schema, then calls one RPC. The RPC
+  re-validates and does the work in one transaction. The client never makes several calls that must
+  succeed together.
+- **The active organization is in the URL** (`/o/[orgSlug]/...`), which makes switching orgs, deep links
+  and multiple tabs on different orgs work. RLS still checks membership on every row.
+
+## 3. Folder structure and module boundaries
+
+```text
+ledgerflow-web/
+├─ CLAUDE.md
+├─ docs/
+│  ├─ ARCHITECTURE.md        # this file
+│  ├─ ROADMAP.md
+│  ├─ SCHEMA_CHANGELOG.md
+│  └─ adr/                   # NNNN-title.md
+├─ supabase/
+│  ├─ config.toml
+│  ├─ migrations/            # timestamped SQL, the only way the schema changes
+│  ├─ seed.sql               # demo data: 2 orgs (VAT + non-VAT), users, transactions
+│  ├─ tests/                 # pgTAP: RLS, balance trigger, posting rules, lock date
+│  └─ functions/             # Edge Functions (recurring, reminders) — Phase 6
+├─ src/
+│  ├─ app/
+│  │  ├─ (auth)/             # login, signup, magic-link callback, accept-invite
+│  │  ├─ (onboarding)/       # create org + tax profile wizard
+│  │  ├─ o/[orgSlug]/        # authenticated app shell, one segment per module
+│  │  │  ├─ dashboard/  sales/  purchases/  banking/  accountant/  items/  reports/  settings/
+│  │  └─ api/                # route handlers: pdf, webhooks (email, payment gateway)
+│  ├─ features/<module>/     # colocated feature code (see below)
+│  ├─ components/
+│  │  ├─ ui/                 # shadcn/ui primitives (generated)
+│  │  └─ shared/             # app-wide composites: DataTable, MoneyInput, DocumentHeader, ...
+│  ├─ lib/
+│  │  ├─ supabase/           # server.ts, client.ts, admin.ts (server-only), middleware.ts
+│  │  ├─ money/              # decimal.js wrappers, currency formatting, rounding policy
+│  │  ├─ tax/                # TS mirror of the tax calculation (preview only), shared fixtures
+│  │  ├─ permissions/        # permission keys (generated from DB seed), can() helper
+│  │  └─ db.types.ts         # generated: supabase gen types typescript
+│  └─ middleware.ts          # session refresh, auth redirect
+├─ e2e/                      # Playwright specs
+└─ tests/fixtures/           # golden fixtures shared by Vitest + pgTAP (tax, posting)
+```
+
+**Feature module layout** (`src/features/<module>/`, e.g. `sales/invoices`):
+
+```text
+features/sales/invoices/
+├─ schemas.ts        # Zod schemas: shared by the form (client) and the action (server)
+├─ actions.ts        # 'use server' — parse → call RPC → revalidate
+├─ queries.ts        # server-side reads (RSC), typed by db.types.ts
+├─ components/       # InvoiceForm, InvoiceTable, InvoiceStatusBadge, ...
+├─ pdf/              # @react-pdf template, reads wording from DB config
+└─ __tests__/        # Vitest
+```
+
+**Module boundaries**
+
+| Module | Owns | May depend on |
+|---|---|---|
+| `core` (tenancy, auth, settings, roles) | organizations, members, roles, sequences, audit | — |
+| `ledger` (accountant) | accounts, journal entries/lines, manual journals, lock date, opening balances | core |
+| `tax` | tax profiles, tax codes, wording/templates, withholding certificates | core, ledger |
+| `contacts`, `items` | customers/vendors, items | core, tax |
+| `sales`, `purchases` | documents of their types, allocations | core, ledger, tax, contacts, items |
+| `banking` | bank accounts, imports, matching, reconciliation | core, ledger, sales, purchases |
+| `reports` | read-only views/RPCs over the ledger | ledger (+ contacts/items for grouping) |
+| `inventory`, `manufacturing` (planned) | stock movements, warehouses, BOMs | core, ledger, items, documents |
+
+Rules: features never import another feature's `components/` internals; shared UI goes to
+`components/shared`. Cross-module writes happen only through RPCs (e.g. sales calls
+`post_document`, never inserts into `journal_lines`).
+
+## 4. Data model conventions
+
+| Topic | Convention |
+|---|---|
+| Keys | `id uuid primary key default gen_random_uuid()` on every table. |
+| Tenancy | Every business table has `organization_id uuid not null`. Every table also has `unique (id, organization_id)`, and **intra-tenant foreign keys are composite** (`(x_id, organization_id) references x(id, organization_id)`), so a row can never reference another tenant's row, even through a buggy function. |
+| Global reference data | Tables with no `organization_id` (currencies, tax jurisdictions, templates, permissions) are readable by any authenticated user and writable only by migrations. |
+| Money | `numeric(19,4)`. Quantities `numeric(19,6)`. Tax rates `numeric(9,6)` stored as a fraction (`0.12`). Exchange rates `numeric(19,10)`, expressed as *base currency per 1 unit of document currency*. Display rounding follows `currencies.minor_units`. See [ADR-0009](adr/0009-money-and-rounding.md). |
+| Dates | Accounting dates are `date` (the org's local calendar, default `Asia/Manila`). Timestamps are `timestamptz`. |
+| Enums | Postgres enums for closed sets that the code branches on (`account_type`, `document_type`, `item_type`). Lookup tables for sets users configure (payment terms, tax codes). |
+| Timestamps / actors | `created_at`, `created_by`, `updated_at`, `updated_by` on mutable tables (set by trigger from `auth.uid()`). |
+| Deletion | Posted financial rows: never deleted (reverse/void). Drafts: hard-deletable. Master data (accounts, contacts, items): archived with `is_active = false`; hard delete only if unreferenced (FK `on delete restrict`). |
+| Schemas | `public`: tables + RPCs exposed through PostgREST. `private`: helper functions (RLS helpers, trigger functions) not exposed through the API. |
+| Naming | snake_case, plural table names, `<table>_<cols>_idx`, `<table>_<rule>_chk`. RPCs are verbs: `post_document`, `void_document`, `allocate_payment`. |
+
+## 5. ERD
+
+Entities are split by section. A table drawn in more than one section is the same table; only
+key columns are repeated. `organization_id` is present on every org-scoped table even where it is
+omitted from a diagram for space.
+
+### 5.1 Core / Tenancy
+
+```mermaid
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "has"
+  AUTH_USERS ||--o{ ORGANIZATION_MEMBERS : "belongs via"
+  ORGANIZATIONS ||--o{ ORGANIZATION_MEMBERS : "has"
+  ORGANIZATIONS ||--o{ ORGANIZATION_INVITATIONS : "has"
+  ORGANIZATIONS ||--o{ ROLES : "defines"
+  ORGANIZATIONS ||--o{ BRANCHES : "has"
+  ROLES ||--o{ ORGANIZATION_MEMBERS : "assigned to"
+  ROLES ||--o{ ROLE_PERMISSIONS : "grants"
+  PERMISSIONS ||--o{ ROLE_PERMISSIONS : "granted by"
+  ORGANIZATIONS ||--o{ DOCUMENT_SEQUENCES : "numbers with"
+  BRANCHES ||--o{ DOCUMENT_SEQUENCES : "may scope"
+  ORGANIZATIONS ||--o{ PAYMENT_TERMS : "has"
+  CURRENCIES ||--o{ ORGANIZATIONS : "base currency"
+  CURRENCIES ||--o{ EXCHANGE_RATES : "quoted in"
+  ORGANIZATIONS ||--o{ EXCHANGE_RATES : "keeps"
+  ORGANIZATIONS ||--o{ AUDIT_LOG : "records"
+  ORGANIZATIONS ||--o{ ATTACHMENTS : "stores"
+  ORGANIZATIONS ||--o{ COMMENTS : "stores"
+  ORGANIZATIONS ||--o{ ORGANIZATION_SETTINGS : "configures"
+
+  AUTH_USERS {
+    uuid id PK "Supabase auth.users"
+    text email
+  }
+  PROFILES {
+    uuid id PK "= auth.users.id"
+    text full_name
+    text avatar_path
+    uuid last_organization_id "for default redirect"
+  }
+  ORGANIZATIONS {
+    uuid id PK
+    text slug UK "used in URL"
+    text name "display name"
+    text country_code FK "default PH"
+    text base_currency FK "default PHP"
+    smallint fiscal_year_start_month "1-12"
+    text timezone "default Asia/Manila"
+    date books_start_date "opening balances dated the day before"
+    date lock_date "nullable; no postings on or before"
+    text logo_path
+    uuid created_by FK
+  }
+  ORGANIZATION_SETTINGS {
+    uuid organization_id PK, FK
+    boolean prices_include_tax_default
+    boolean withholding_enabled
+    text ewt_recognition "on_bill | on_payment"
+    text rounding_mode "per_line | per_document"
+    jsonb invoice_template "branding, colors, footer"
+  }
+  BRANCHES {
+    uuid id PK
+    uuid organization_id FK
+    text branch_code "BIR branch code, e.g. 000"
+    text name
+    jsonb registered_address
+    boolean is_head_office
+  }
+  ORGANIZATION_MEMBERS {
+    uuid id PK
+    uuid organization_id FK
+    uuid user_id FK
+    uuid role_id FK
+    text status "active | suspended"
+    timestamptz joined_at
+  }
+  ORGANIZATION_INVITATIONS {
+    uuid id PK
+    uuid organization_id FK
+    text email
+    uuid role_id FK
+    text token_hash UK
+    timestamptz expires_at
+    timestamptz accepted_at
+  }
+  ROLES {
+    uuid id PK
+    uuid organization_id FK
+    text name
+    text system_key "admin | accountant | staff | read_only | null for custom"
+  }
+  PERMISSIONS {
+    text key PK "e.g. sales.invoices.post"
+    text module
+    text description
+  }
+  ROLE_PERMISSIONS {
+    uuid role_id PK, FK
+    text permission_key PK, FK
+  }
+  DOCUMENT_SEQUENCES {
+    uuid id PK
+    uuid organization_id FK
+    uuid branch_id FK "nullable"
+    text document_type
+    text prefix "e.g. INV-"
+    integer padding "e.g. 5"
+    bigint next_value
+  }
+  PAYMENT_TERMS {
+    uuid id PK
+    uuid organization_id FK
+    text name "Net 30"
+    text kind "due_on_receipt | net_days | end_of_month"
+    integer days
+    boolean is_default
+  }
+  CURRENCIES {
+    text code PK "ISO 4217"
+    text name
+    smallint minor_units
+    text symbol
+  }
+  EXCHANGE_RATES {
+    uuid id PK
+    uuid organization_id FK
+    text currency_code FK
+    date rate_date
+    numeric rate "base per 1 foreign"
+  }
+  AUDIT_LOG {
+    bigint id PK
+    uuid organization_id FK
+    text table_name
+    uuid record_id
+    text action "insert | update | delete"
+    uuid actor_id
+    timestamptz occurred_at
+    jsonb old_data
+    jsonb new_data
+    text[] changed_columns
+  }
+  ATTACHMENTS {
+    uuid id PK
+    uuid organization_id FK
+    text entity_type "document | contact | item | bank_transaction"
+    uuid entity_id
+    text storage_path "org/{org_id}/..."
+    text file_name
+    text mime_type
+    bigint size_bytes
+  }
+  COMMENTS {
+    uuid id PK
+    uuid organization_id FK
+    text entity_type
+    uuid entity_id
+    uuid author_id FK
+    text body
+  }
+```
+
+> `BRANCHES`: decided (Q1). Every org gets a head-office branch (code `000`); the branch selector stays hidden until a second branch exists.
+
+### 5.2 Ledger
+
+```mermaid
+erDiagram
+  ORGANIZATIONS ||--o{ ACCOUNTS : "chart of accounts"
+  ACCOUNTS ||--o{ ACCOUNTS : "parent of"
+  ORGANIZATIONS ||--o{ DOCUMENTS : "issues"
+  DOCUMENTS ||--o{ JOURNAL_ENTRIES : "posts"
+  JOURNAL_ENTRIES ||--|{ JOURNAL_LINES : "contains (>=2, balanced)"
+  JOURNAL_ENTRIES |o--o| JOURNAL_ENTRIES : "reverses"
+  ACCOUNTS ||--o{ JOURNAL_LINES : "debited / credited"
+  CONTACTS |o--o{ JOURNAL_LINES : "subledger party"
+  DOCUMENTS |o--o{ JOURNAL_LINES : "open item settled"
+  TAX_CODES |o--o{ JOURNAL_LINES : "tax tag for reports"
+
+  ACCOUNTS {
+    uuid id PK
+    uuid organization_id FK
+    text code UK "unique per org"
+    text name
+    account_type account_type "asset | liability | equity | income | expense"
+    account_subtype account_subtype "bank, accounts_receivable, cogs, ..."
+    uuid parent_id FK
+    text system_key "unique per org: accounts_receivable, output_vat, ..."
+    text currency_code "nullable; bank accounts in foreign currency"
+    boolean is_active
+    boolean allow_manual_posting "false for AR/AP control accounts"
+  }
+  DOCUMENTS {
+    uuid id PK
+    document_type document_type
+    text number
+    date document_date
+    document_status status
+  }
+  JOURNAL_ENTRIES {
+    uuid id PK
+    uuid organization_id FK
+    uuid document_id FK "every entry has a source document"
+    text entry_kind "original | reversal | application | fx_revaluation"
+    date entry_date
+    text currency_code "document currency"
+    numeric exchange_rate
+    uuid reverses_entry_id FK "set on reversal entries"
+    uuid reversed_by_entry_id FK "set once, on the original"
+    text memo
+    timestamptz posted_at
+    uuid posted_by FK
+  }
+  JOURNAL_LINES {
+    uuid id PK
+    uuid organization_id FK
+    uuid journal_entry_id FK
+    smallint line_no
+    uuid account_id FK
+    numeric debit "base currency, >= 0"
+    numeric credit "base currency, >= 0"
+    numeric fc_debit "document currency"
+    numeric fc_credit "document currency"
+    uuid contact_id FK "AR/AP/withholding subledger"
+    uuid open_item_document_id FK "invoice/bill/credit this line settles"
+    uuid tax_code_id FK
+    uuid document_line_id FK "nullable: source line"
+    uuid branch_id FK "nullable: future dimension"
+    text description
+  }
+  CONTACTS {
+    uuid id PK
+  }
+  TAX_CODES {
+    uuid id PK
+  }
+```
+
+Notes:
+- `journal_entries` has no `status`. A row exists only once posted; drafts live on the source
+  document. Void = a reversal entry (`entry_kind = reversal`) plus `reversed_by_entry_id` on the
+  original — the only column that may ever change on a posted entry.
+- Manual journals, opening balances and transfers are also `documents` (types `journal`,
+  `opening_balance`, `transfer`), so every entry has numbering, attachments, comments and a timeline.
+- `open_item_document_id` makes AR/AP aging and "balance due" ledger-derived
+  ([ADR-0008](adr/0008-open-item-subledger-on-journal-lines.md)).
+
+### 5.3 Sales
+
+Sales and purchases share one document model ([ADR-0003](adr/0003-documents-supertype.md)):
+`documents` (header) + `document_lines` (lines) for every type, with `document_type` deciding
+behaviour. Payments, credit notes and refunds settle documents through `allocations`.
+
+```mermaid
+erDiagram
+  CONTACTS ||--o{ CONTACT_PERSONS : "has"
+  CONTACTS ||--o{ CONTACT_ADDRESSES : "has"
+  CONTACTS ||--o{ DOCUMENTS : "party to"
+  PAYMENT_TERMS |o--o{ CONTACTS : "default terms"
+  PAYMENT_TERMS |o--o{ DOCUMENTS : "terms"
+  TAX_PROFILES ||--o{ DOCUMENTS : "in effect on date"
+  DOCUMENTS ||--o{ DOCUMENT_LINES : "has"
+  ITEMS |o--o{ DOCUMENT_LINES : "sold as"
+  ACCOUNTS ||--o{ DOCUMENT_LINES : "income / expense account"
+  TAX_CODES |o--o{ DOCUMENT_LINES : "VAT / pct tax"
+  TAX_CODES |o--o{ DOCUMENT_LINES : "withholding"
+  DOCUMENTS ||--o{ DOCUMENT_RELATIONS : "converted from"
+  DOCUMENTS ||--o{ DOCUMENT_RELATIONS : "converted to"
+  DOCUMENTS ||--o{ ALLOCATIONS : "source: payment / credit"
+  DOCUMENTS ||--o{ ALLOCATIONS : "target: invoice / bill"
+  ALLOCATIONS |o--o| JOURNAL_ENTRIES : "application / FX entry"
+  DOCUMENTS ||--o{ EMAIL_MESSAGES : "sent as"
+  DOCUMENTS ||--o{ JOURNAL_ENTRIES : "posts"
+
+  CONTACTS {
+    uuid id PK
+    uuid organization_id FK
+    boolean is_customer
+    boolean is_vendor
+    text display_name
+    text company_name
+    text tin "with branch code"
+    text vat_status "vat_registered | non_vat | exempt | unknown"
+    text currency_code
+    uuid payment_terms_id FK
+    numeric credit_limit
+    boolean is_withholding_agent "customer withholds from us"
+    uuid default_sales_withholding_code_id FK
+    uuid default_purchase_withholding_code_id FK
+    text email
+    text phone
+    boolean is_active
+  }
+  CONTACT_PERSONS {
+    uuid id PK
+    uuid contact_id FK
+    text name
+    text email
+    text phone
+    boolean is_primary
+  }
+  CONTACT_ADDRESSES {
+    uuid id PK
+    uuid contact_id FK
+    text kind "billing | shipping"
+    jsonb address
+    boolean is_default
+  }
+  ITEMS {
+    uuid id PK
+    uuid organization_id FK
+    item_type item_type "service | non_inventory | inventory | assembly"
+    text sku UK
+    text name
+    text unit "free text until UoM module"
+    numeric sales_price
+    uuid sales_account_id FK
+    text sales_vat_treatment "vatable | exempt | zero_rated"
+    numeric purchase_price
+    uuid purchase_account_id FK
+    text purchase_vat_treatment
+    uuid default_withholding_code_id FK
+    uuid inventory_account_id FK "planned"
+    uuid cogs_account_id FK "planned"
+    boolean is_active
+  }
+  DOCUMENTS {
+    uuid id PK
+    uuid organization_id FK
+    document_type document_type "quote, sales_order, invoice, credit_note, customer_payment, customer_refund, ..."
+    document_status status "draft, open, partially_paid, paid, void, accepted, ..."
+    text number "assigned on first post"
+    text reference "PO no., OR no."
+    date document_date
+    date due_date
+    uuid contact_id FK
+    uuid branch_id FK
+    uuid tax_profile_id FK "resolved from date"
+    text currency_code
+    numeric exchange_rate
+    boolean prices_include_tax
+    uuid payment_terms_id FK
+    uuid cash_account_id FK "payments, refunds, expenses"
+    text payment_method
+    numeric subtotal
+    numeric discount_total
+    numeric vatable_amount
+    numeric vat_exempt_amount
+    numeric zero_rated_amount
+    numeric tax_total
+    numeric withholding_total
+    numeric total
+    numeric balance_due "cache; verified against ledger"
+    jsonb billing_address "snapshot"
+    text notes
+    text terms_text
+    uuid current_entry_id FK "latest original entry"
+  }
+  DOCUMENT_LINES {
+    uuid id PK
+    uuid document_id FK
+    smallint line_no
+    uuid item_id FK
+    text description
+    numeric quantity
+    numeric unit_price
+    numeric discount_rate
+    uuid account_id FK
+    uuid tax_code_id FK
+    text vat_treatment "snapshot"
+    numeric tax_rate "snapshot"
+    numeric net_amount "excl. tax, after discount"
+    numeric tax_amount
+    numeric gross_amount
+    uuid withholding_code_id FK
+    numeric withholding_rate "snapshot"
+    numeric withholding_base
+    numeric withholding_amount
+    uuid warehouse_id FK "planned"
+  }
+  DOCUMENT_RELATIONS {
+    uuid id PK
+    uuid from_document_id FK
+    uuid to_document_id FK
+    text relation "converted_to | copied_from | recurring_instance"
+  }
+  ALLOCATIONS {
+    uuid id PK
+    uuid organization_id FK
+    uuid source_document_id FK "payment, credit note, vendor credit"
+    uuid target_document_id FK "invoice, bill, refund"
+    date allocation_date
+    numeric amount "document currency of target"
+    numeric withholding_amount "sales-side CWT, or EWT on payment"
+    uuid withholding_code_id FK
+    numeric fx_gain_loss "base currency"
+    uuid journal_entry_id FK
+    timestamptz reversed_at
+  }
+  EMAIL_MESSAGES {
+    uuid id PK
+    uuid document_id FK
+    text to_addresses
+    text subject
+    text provider_message_id
+    text status "queued | sent | delivered | bounced"
+  }
+  TAX_PROFILES {
+    uuid id PK
+  }
+  TAX_CODES {
+    uuid id PK
+  }
+  ACCOUNTS {
+    uuid id PK
+  }
+  JOURNAL_ENTRIES {
+    uuid id PK
+  }
+  PAYMENT_TERMS {
+    uuid id PK
+  }
+```
+
+`document_type` enum (all phases, so the enum never has to be restructured):
+`quote`, `sales_order`, `invoice`, `credit_note`, `customer_payment`, `customer_refund`,
+`purchase_order`, `bill`, `vendor_credit`, `vendor_payment`, `vendor_refund`, `expense`,
+`journal`, `opening_balance`, `transfer`, `bank_deposit`, and planned `inventory_adjustment`,
+`transfer_order`, `assembly_order`, `work_order`. Non-posting types (`quote`, `sales_order`,
+`purchase_order`) never create journal entries.
+
+### 5.4 Purchases
+
+Same tables as Sales, seen from the vendor side. Purchase-specific behaviour is in the posting
+rules and tax engine, not in separate tables.
+
+```mermaid
+erDiagram
+  CONTACTS ||--o{ DOCUMENTS : "vendor on"
+  DOCUMENTS ||--o{ DOCUMENT_LINES : "has"
+  DOCUMENTS ||--o{ DOCUMENT_RELATIONS : "PO converted to bill"
+  DOCUMENTS ||--o{ ALLOCATIONS : "vendor payment / vendor credit settles bill"
+  DOCUMENTS ||--o{ ATTACHMENTS : "receipt images"
+  DOCUMENTS ||--o{ WITHHOLDING_CERTIFICATES : "EWT certificate issued (2307)"
+  DOCUMENTS ||--o{ RECURRING_SCHEDULES : "template for"
+  ACCOUNTS ||--o{ DOCUMENTS : "paid-through account (expense, payment)"
+
+  CONTACTS {
+    uuid id PK
+    boolean is_vendor
+    text vat_status "drives input VAT eligibility"
+    text tin
+  }
+  DOCUMENTS {
+    uuid id PK
+    document_type document_type "purchase_order, bill, vendor_credit, vendor_payment, vendor_refund, expense"
+    uuid contact_id FK
+    uuid cash_account_id FK
+    numeric withholding_total "EWT"
+  }
+  DOCUMENT_LINES {
+    uuid id PK
+    uuid account_id FK "expense or asset"
+    text vat_treatment "vatable | exempt | zero_rated | non_vat_supplier"
+    numeric tax_amount "input VAT, 0 if not claimable"
+    numeric withholding_amount "EWT"
+  }
+  DOCUMENT_RELATIONS {
+    uuid id PK
+  }
+  ALLOCATIONS {
+    uuid id PK
+  }
+  ATTACHMENTS {
+    uuid id PK
+    text entity_type "document"
+    uuid entity_id
+  }
+  WITHHOLDING_CERTIFICATES {
+    uuid id PK
+  }
+  ACCOUNTS {
+    uuid id PK
+  }
+  RECURRING_SCHEDULES {
+    uuid id PK
+    uuid organization_id FK
+    uuid template_document_id FK
+    text frequency "weekly | monthly | yearly | custom"
+    integer interval_count
+    date next_run_date
+    date end_date
+    boolean auto_post
+    boolean auto_send
+    text status "active | paused | ended"
+  }
+```
+
+### 5.5 Banking
+
+```mermaid
+erDiagram
+  ACCOUNTS ||--o| BANK_ACCOUNTS : "bank / e-wallet / credit card details"
+  BANK_ACCOUNTS ||--o{ BANK_STATEMENT_IMPORTS : "imported into"
+  BANK_STATEMENT_IMPORTS ||--o{ BANK_TRANSACTIONS : "contains"
+  BANK_ACCOUNTS ||--o{ BANK_TRANSACTIONS : "feed for"
+  BANK_TRANSACTIONS ||--o{ BANK_TRANSACTION_MATCHES : "matched by"
+  JOURNAL_LINES ||--o{ BANK_TRANSACTION_MATCHES : "matches"
+  BANK_TRANSACTIONS |o--o| DOCUMENTS : "categorized into (expense, deposit, transfer)"
+  BANK_ACCOUNTS ||--o{ BANK_RULES : "auto-categorize with"
+  BANK_ACCOUNTS ||--o{ BANK_RECONCILIATIONS : "reconciled by"
+  BANK_RECONCILIATIONS ||--o{ BANK_RECONCILIATION_LINES : "clears"
+  JOURNAL_LINES ||--o| BANK_RECONCILIATION_LINES : "cleared as"
+
+  BANK_ACCOUNTS {
+    uuid account_id PK, FK "1:1 with ledger account"
+    uuid organization_id FK
+    text kind "bank | e_wallet | credit_card | cash"
+    text institution "BDO, BPI, GCash, Maya, ..."
+    text account_number_last4
+    text currency_code
+  }
+  BANK_STATEMENT_IMPORTS {
+    uuid id PK
+    uuid bank_account_id FK
+    text format "csv | ofx | qfx"
+    text file_path
+    jsonb column_mapping
+    integer rows_imported
+    integer rows_skipped_duplicate
+  }
+  BANK_TRANSACTIONS {
+    uuid id PK
+    uuid bank_account_id FK
+    uuid import_id FK
+    date txn_date
+    text description
+    text reference
+    numeric amount "signed: + deposit, - withdrawal"
+    text dedupe_hash UK "per bank account"
+    text status "unreviewed | matched | categorized | excluded"
+    uuid created_document_id FK
+  }
+  BANK_TRANSACTION_MATCHES {
+    uuid id PK
+    uuid bank_transaction_id FK
+    uuid journal_line_id FK
+    numeric amount
+  }
+  BANK_RULES {
+    uuid id PK
+    uuid bank_account_id FK "nullable: all accounts"
+    jsonb conditions "description contains, amount range"
+    jsonb action "account, contact, tax code"
+    integer priority
+  }
+  BANK_RECONCILIATIONS {
+    uuid id PK
+    uuid bank_account_id FK
+    date statement_end_date
+    numeric statement_ending_balance
+    numeric cleared_balance
+    text status "in_progress | completed | undone"
+    timestamptz completed_at
+    uuid completed_by FK
+  }
+  BANK_RECONCILIATION_LINES {
+    uuid id PK
+    uuid reconciliation_id FK
+    uuid journal_line_id FK "unique among completed reconciliations"
+  }
+  ACCOUNTS {
+    uuid id PK
+  }
+  JOURNAL_LINES {
+    uuid id PK
+  }
+  DOCUMENTS {
+    uuid id PK
+  }
+```
+
+### 5.6 Tax
+
+Global reference tables (no `organization_id`, seeded per country by migrations) feed the
+org-level copies created at onboarding. See [ADR-0004](adr/0004-tax-profile-history.md) and
+[ADR-0011](adr/0011-tax-rules-as-reference-data.md).
+
+```mermaid
+erDiagram
+  TAX_JURISDICTIONS ||--o{ TAX_CODE_TEMPLATES : "defines"
+  TAX_JURISDICTIONS ||--o{ DOCUMENT_WORDING_TEMPLATES : "requires wording"
+  TAX_JURISDICTIONS ||--o{ COA_TEMPLATES : "offers"
+  COA_TEMPLATES ||--o{ COA_TEMPLATE_ACCOUNTS : "contains"
+  ORGANIZATIONS ||--o{ TAX_PROFILES : "history of registrations"
+  BRANCHES |o--o{ TAX_PROFILES : "optional branch scope"
+  ORGANIZATIONS ||--o{ TAX_CODES : "uses"
+  TAX_CODE_TEMPLATES |o--o{ TAX_CODES : "copied from"
+  ACCOUNTS ||--o{ TAX_CODES : "posts to"
+  TAX_PROFILES ||--o{ DOCUMENTS : "applies to"
+  CONTACTS ||--o{ WITHHOLDING_CERTIFICATES : "issued by / to"
+  WITHHOLDING_CERTIFICATES ||--o{ WITHHOLDING_CERTIFICATE_LINES : "contains"
+  ALLOCATIONS |o--o{ WITHHOLDING_CERTIFICATE_LINES : "sales CWT from payment"
+  DOCUMENTS |o--o{ WITHHOLDING_CERTIFICATE_LINES : "purchase EWT from bill / payment"
+  TAX_CODES ||--o{ WITHHOLDING_CERTIFICATE_LINES : "ATC"
+
+  TAX_JURISDICTIONS {
+    text country_code PK "PH"
+    text name
+    text default_currency
+    jsonb rules "thresholds, filing frequencies, rounding"
+  }
+  TAX_CODE_TEMPLATES {
+    uuid id PK
+    text country_code FK
+    text kind "vat | percentage | withholding"
+    text code "VAT12, VAT0, VATEX, PT3, WC160, WI010, ..."
+    text atc_code "BIR ATC, withholding only"
+    text description
+    numeric rate
+    text direction "sales | purchase | both"
+    text vat_treatment "vatable | exempt | zero_rated"
+    text account_system_key "output_vat, input_vat, ewt_payable, ..."
+    daterange valid_during
+  }
+  DOCUMENT_WORDING_TEMPLATES {
+    uuid id PK
+    text country_code FK
+    text registration_type "vat_registered | non_vat | exempt"
+    text document_type
+    text placement "title | header | footer"
+    text content "template with {{placeholders}}"
+    daterange valid_during
+  }
+  COA_TEMPLATES {
+    uuid id PK
+    text country_code FK
+    text name "PH Standard SME"
+  }
+  COA_TEMPLATE_ACCOUNTS {
+    uuid id PK
+    uuid coa_template_id FK
+    text code
+    text name
+    text account_type
+    text account_subtype
+    text system_key
+    text requires_feature "null | vat | percentage_tax | withholding | inventory"
+  }
+  TAX_PROFILES {
+    uuid id PK
+    uuid organization_id FK
+    uuid branch_id FK "nullable"
+    daterange effective_during "EXCLUDE no overlap per org/branch"
+    text country_code
+    text tin
+    text branch_code
+    text registered_name
+    text business_style
+    jsonb registered_address
+    text registration_type "vat_registered | non_vat | exempt"
+    numeric vat_rate "default 0.12"
+    boolean percentage_tax_enabled
+    numeric percentage_tax_rate
+    text percentage_tax_basis "accrual | collection"
+    text cas_permit_no "BIR CAS / ATP reference"
+    jsonb invoice_wording_overrides
+  }
+  TAX_CODES {
+    uuid id PK
+    uuid organization_id FK
+    uuid template_id FK
+    text kind
+    text code UK
+    text atc_code
+    text description
+    numeric rate
+    text direction
+    text vat_treatment
+    uuid account_id FK
+    boolean is_active
+  }
+  WITHHOLDING_CERTIFICATES {
+    uuid id PK
+    uuid organization_id FK
+    text direction "received | issued"
+    text form_code "2307"
+    uuid contact_id FK
+    date period_from
+    date period_to
+    text status "expected | received | issued"
+    uuid attachment_id FK
+  }
+  WITHHOLDING_CERTIFICATE_LINES {
+    uuid id PK
+    uuid certificate_id FK
+    uuid tax_code_id FK "ATC"
+    uuid allocation_id FK
+    uuid document_id FK
+    numeric income_payment
+    numeric tax_withheld
+    smallint month_of_quarter "1 | 2 | 3"
+  }
+  ORGANIZATIONS {
+    uuid id PK
+  }
+  BRANCHES {
+    uuid id PK
+  }
+  ACCOUNTS {
+    uuid id PK
+  }
+  DOCUMENTS {
+    uuid id PK
+  }
+  CONTACTS {
+    uuid id PK
+  }
+  ALLOCATIONS {
+    uuid id PK
+  }
+```
+
+### 5.7 Planned modules (Inventory, BOM / Assembly, Manufacturing) — NOT BUILT
+
+> ⛔ Nothing in this section exists. Entities carry a `PLANNED` marker attribute and every
+> relationship to or between planned entities is drawn **dashed** (`..`). Existing tables
+> (`ITEMS`, `DOCUMENTS`, `DOCUMENT_LINES`, `JOURNAL_ENTRIES`) are the hooks they attach to.
+> Hooks already in Phase 1–2: `items.item_type` enum includes `inventory` and `assembly`;
+> `items.inventory_account_id` / `cogs_account_id`; `document_lines.warehouse_id` (nullable,
+> FK added when `warehouses` exists); `document_type` enum includes the planned types;
+> `coa_template_accounts.requires_feature = 'inventory'`.
+
+```mermaid
+erDiagram
+  ITEMS ||..o{ STOCK_MOVEMENTS : "moves"
+  WAREHOUSES ||..o{ STOCK_MOVEMENTS : "at"
+  DOCUMENTS ||..o{ STOCK_MOVEMENTS : "source document"
+  DOCUMENT_LINES |o..o{ STOCK_MOVEMENTS : "source line"
+  STOCK_MOVEMENTS |o..o| STOCK_MOVEMENTS : "reverses"
+  STOCK_MOVEMENTS ||..o| COST_LAYERS : "inbound creates (FIFO)"
+  COST_LAYERS ||..o{ COST_LAYER_CONSUMPTIONS : "consumed by"
+  STOCK_MOVEMENTS ||..o{ COST_LAYER_CONSUMPTIONS : "outbound consumes"
+  JOURNAL_ENTRIES |o..o{ STOCK_MOVEMENTS : "valued in"
+  ORGANIZATIONS ||..|| INVENTORY_SETTINGS : "configures"
+  UNITS_OF_MEASURE ||..o{ UOM_CONVERSIONS : "from / to"
+  ITEMS ||..o{ ITEM_UOMS : "sold/bought in"
+  UNITS_OF_MEASURE ||..o{ ITEM_UOMS : "is"
+  ITEMS ||..o{ LOTS : "tracked by"
+  ITEMS ||..o{ SERIAL_NUMBERS : "tracked by"
+  LOTS |o..o{ STOCK_MOVEMENTS : "of lot"
+  SERIAL_NUMBERS |o..o{ STOCK_MOVEMENTS : "of serial"
+  ITEMS ||..o{ BOMS : "assembly item has versions"
+  BOMS ||..|{ BOM_COMPONENTS : "consists of"
+  ITEMS ||..o{ BOM_COMPONENTS : "component"
+  BOMS ||..o{ ASSEMBLY_ORDERS : "built with"
+  DOCUMENTS ||..o| ASSEMBLY_ORDERS : "is a (document_type assembly_order)"
+  DOCUMENTS ||..o| WORK_ORDERS : "is a (document_type work_order)"
+  BOMS ||..o{ WORK_ORDERS : "built with"
+  WORK_ORDERS ||..o{ WORK_ORDER_OPERATIONS : "routed through"
+  WORK_CENTERS ||..o{ WORK_ORDER_OPERATIONS : "performed at"
+
+  INVENTORY_SETTINGS {
+    string PLANNED "NOT BUILT"
+    uuid organization_id PK, FK
+    text costing_method "weighted_average | fifo"
+    boolean allow_negative_stock
+    uuid default_warehouse_id FK
+  }
+  WAREHOUSES {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid organization_id FK
+    uuid branch_id FK
+    text code
+    text name
+    uuid parent_id FK "bins/locations"
+  }
+  UNITS_OF_MEASURE {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid organization_id FK
+    text code "pc, box, kg"
+    text category "count | weight | volume"
+  }
+  UOM_CONVERSIONS {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid from_uom_id FK
+    uuid to_uom_id FK
+    numeric factor
+  }
+  ITEM_UOMS {
+    string PLANNED "NOT BUILT"
+    uuid item_id PK, FK
+    uuid uom_id PK, FK
+    numeric factor_to_base
+    boolean is_base
+  }
+  STOCK_MOVEMENTS {
+    string PLANNED "NOT BUILT - append-only"
+    uuid id PK
+    uuid organization_id FK
+    uuid item_id FK
+    uuid warehouse_id FK
+    uuid document_id FK
+    uuid document_line_id FK
+    date movement_date
+    numeric quantity "signed, base UoM"
+    numeric unit_cost "base currency"
+    numeric total_cost
+    uuid lot_id FK
+    uuid serial_id FK
+    uuid reverses_movement_id FK
+    uuid journal_entry_id FK
+  }
+  COST_LAYERS {
+    string PLANNED "NOT BUILT - FIFO only"
+    uuid id PK
+    uuid inbound_movement_id FK
+    numeric original_qty
+    numeric remaining_qty
+    numeric unit_cost
+  }
+  COST_LAYER_CONSUMPTIONS {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid cost_layer_id FK
+    uuid outbound_movement_id FK
+    numeric quantity
+    numeric cost
+  }
+  LOTS {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid item_id FK
+    text lot_number
+    date expiry_date
+  }
+  SERIAL_NUMBERS {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid item_id FK
+    text serial_number
+    text status "in_stock | sold | returned"
+  }
+  BOMS {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid organization_id FK
+    uuid assembly_item_id FK
+    integer version
+    daterange effective_during
+    boolean is_active
+    numeric output_quantity
+  }
+  BOM_COMPONENTS {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid bom_id FK
+    uuid component_item_id FK
+    numeric quantity
+    uuid uom_id FK
+    numeric scrap_rate
+  }
+  ASSEMBLY_ORDERS {
+    string PLANNED "NOT BUILT"
+    uuid document_id PK, FK
+    uuid bom_id FK
+    numeric quantity_to_build
+    uuid warehouse_id FK
+  }
+  WORK_ORDERS {
+    string PLANNED "NOT BUILT"
+    uuid document_id PK, FK
+    uuid bom_id FK
+    numeric planned_quantity
+    numeric completed_quantity
+    text status "planned | released | in_progress | completed"
+  }
+  WORK_ORDER_OPERATIONS {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid work_order_id FK
+    uuid work_center_id FK
+    numeric planned_hours
+    numeric actual_hours
+  }
+  WORK_CENTERS {
+    string PLANNED "NOT BUILT"
+    uuid id PK
+    uuid organization_id FK
+    text name
+    numeric hourly_cost
+  }
+  ITEMS {
+    uuid id PK "EXISTS"
+  }
+  DOCUMENTS {
+    uuid id PK "EXISTS"
+  }
+  DOCUMENT_LINES {
+    uuid id PK "EXISTS"
+  }
+  JOURNAL_ENTRIES {
+    uuid id PK "EXISTS"
+  }
+  ORGANIZATIONS {
+    uuid id PK "EXISTS"
+  }
+```
+
+Planned inventory design (details for Phase 7+, decided in [ADR-0010](adr/0010-inventory-costing.md)):
+- `stock_movements` is append-only like `journal_lines`. Stock on hand = `sum(quantity)` by item and
+  warehouse; valuation = `sum(total_cost)`. Corrections are reversing movements.
+- Posting a document with inventory lines creates stock movements **and** the journal entry in the
+  same RPC transaction, linked through `document_id`. The invoice/bill tables don't change.
+- Backdated movements trigger cost recalculation of later outbound movements (weighted average), done
+  by a queued job, with the lock date as a hard floor.
+
+## 6. Ledger mechanics
+
+### 6.1 Invariants enforced in the database
+
+| Invariant | Mechanism |
+|---|---|
+| Debits = credits per entry | `CONSTRAINT TRIGGER journal_lines_balanced AFTER INSERT OR UPDATE OR DELETE ON journal_lines DEFERRABLE INITIALLY DEFERRED FOR EACH ROW` calls `private.assert_entry_balanced(entry_id)`: `sum(debit) = sum(credit)`, at least 2 lines, also `sum(fc_debit) = sum(fc_credit)`. Runs at commit, so an RPC can insert lines one by one. |
+| Line shape | `CHECK (debit >= 0 AND credit >= 0 AND (debit = 0) <> (credit = 0))` — exactly one side non-zero. Same for `fc_*`. |
+| Immutable posted entries | `BEFORE UPDATE OR DELETE` triggers on `journal_entries` / `journal_lines` raise, except setting `journal_entries.reversed_by_entry_id` once (from null). |
+| Lock date | `BEFORE INSERT` on `journal_entries` and `BEFORE INSERT OR UPDATE` on `documents` raise if the (old or new) date is `<= organizations.lock_date`. Changing `lock_date` requires `settings.lock_date.manage` and is audited. |
+| Tenant consistency | Composite FKs `(x_id, organization_id)` everywhere (see §4). |
+| Account usability | Trigger rejects lines on inactive accounts, and manual journals on accounts with `allow_manual_posting = false` (AR/AP control, tax accounts can be opened up per org ⚠️ Q9). |
+| Audit | Generic `private.audit_row()` `AFTER INSERT OR UPDATE OR DELETE` trigger on every business table writes `audit_log` (old/new JSON, changed columns, `auth.uid()`). `audit_log` has no update/delete policy or grant. |
+
+### 6.2 Document lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft: create
+  draft --> draft: edit (no ledger effect)
+  draft --> [*]: delete draft (hard delete, audited)
+  draft --> open: post_document() — assigns number, posts entry
+  open --> open: edit posted — reverse old entry + post new entry
+  open --> partially_paid: allocation
+  partially_paid --> paid: allocation
+  paid --> partially_paid: allocation reversed
+  open --> void: void_document() — reversal entry, allocations must be removed first
+  partially_paid --> void: blocked while allocations exist
+  void --> [*]
+```
+
+- **Posting** (`post_document(document_id)`): lock the document row, recalculate totals with the
+  tax engine, resolve the tax profile for the date, assign the number if missing
+  ([ADR-0007](adr/0007-document-numbering.md)), build journal lines from the posting rules, insert,
+  set `current_entry_id`, set status. One transaction.
+- **Editing a posted document** ([ADR-0006](adr/0006-immutability-reversal-and-edit.md)): allowed
+  if the old and new dates are after the lock date and no allocation would be invalidated. The RPC
+  posts a reversal of the current entry and a new original entry, both dated on the document
+  date. GL reports hide superseded pairs by default ("show edit history" toggle). ⚠️ Q2.
+- **Void:** reversal entry dated on the document date (falls back to an error if that date is locked).
+  The number is kept and the document stays visible as `void`.
+- **Balance due** is cached on `documents.balance_due` for list views, but the source of truth is
+  `sum(debit - credit)` of AR/AP lines with that `open_item_document_id`. A pgTAP test and a nightly
+  check assert they match.
+
+### 6.3 Retained earnings and fiscal years
+
+No closing entries are posted. The Balance Sheet computes *current-year earnings* (income − expense
+since the start of the fiscal year containing the report date) and *retained earnings* (all
+income − expense before that, plus the `retained_earnings` account). This avoids year-end jobs and
+lets backdated entries in an open prior year flow through automatically. The lock date is the
+mechanism that "closes" a year.
+
+### 6.4 Opening balances
+
+Entered through an `opening_balance` document dated `books_start_date − 1`. Account balances offset to
+`opening_balance_equity`. Opening AR/AP are entered as individual opening invoices/bills
+(`document_type = invoice`, flagged `is_opening = true`, no tax posting) so aging works from day one.
+
+## 7. Tax engine
+
+### 7.1 Where it runs
+
+The authoritative calculation is a Postgres function (`private.calculate_document(document_id)`),
+called by `save_document` and `post_document`, so no client can post tax amounts that the engine
+didn't compute. A TypeScript mirror in `src/lib/tax` gives instant previews in the form. Both are
+tested against the same golden fixtures in `tests/fixtures/tax/*.json`
+([ADR-0005](adr/0005-calculations-in-postgres.md)).
+
+### 7.2 Resolution order
+
+1. **Profile:** the `tax_profiles` row whose `effective_during` contains `document_date`
+   (branch-specific profile first if branches are enabled). Stored on `documents.tax_profile_id`;
+   re-resolved if the date changes while the document is editable.
+2. **Line VAT treatment:** explicit line `tax_code_id` → item default → `vatable`.
+   - Org profile `non_vat` / `exempt` → treatment forced to `none`; VAT fields hidden; no VAT posted.
+   - Purchases from a contact with `vat_status != vat_registered` → no input VAT
+     (`non_vat_supplier`); full amount goes to the expense/asset account.
+   - Purchases by a `non_vat` org → any VAT on the supplier's invoice is part of cost: the line is
+     entered gross and posts entirely to the expense/asset account.
+3. **Price mode:** `documents.prices_include_tax` (default from `organization_settings`).
+   - Exclusive: `net = qty × price × (1 − discount)`, `vat = round(net × rate, 2)`.
+   - Inclusive: `gross = qty × price × (1 − discount)`, `net = round(gross / (1 + rate), 2)`,
+     `vat = gross − net`.
+   - Document-level discounts are allocated pro-rata to lines **before** VAT. ⚠️ Q6
+4. **Withholding** (only if `organization_settings.withholding_enabled`):
+   - `withholding_base = net_amount` (VAT excluded) ⚠️ Q7; `withholding_amount = round(base × rate, 2)`.
+   - Sales: shown as *expected* CWT on the invoice (memo, not posted). Actual CWT is recorded on the
+     customer payment allocation.
+   - Purchases: posted on the bill (default) or on the payment, per `organization_settings.ewt_recognition`. ⚠️ Q4
+5. **Percentage tax** (non-VAT with `percentage_tax_enabled`): not added to the invoice total. Accrued
+   as an expense on posting (basis `accrual`) or computed from collections in the tax report
+   (basis `collection`). ⚠️ Q5
+6. **Rounding:** per line to the currency's minor units; document totals are sums of rounded lines,
+   so lines always reconcile to totals and to journal lines. ⚠️ Q6
+
+### 7.3 Seeded PH reference data (all to be confirmed with an accountant)
+
+| Code | Kind | Rate | Notes |
+|---|---|---|---|
+| `VAT12` | vat, vatable | 12% | Output (sales) / Input (purchases) |
+| `VAT0` | vat, zero_rated | 0% | Export sales, PEZA-registered buyers, etc. |
+| `VATEX` | vat, exempt | 0% | VAT-exempt transactions under Sec. 109 |
+| `PT3` | percentage | 3% | Sec. 116 percentage tax for non-VAT (the temporary 1% under CREATE ended 30 Jun 2023) ⚠️ |
+| `WI*`/`WC*` | withholding | various | A starter set of common EWT ATCs (professional fees, rentals, contractors, goods/services by top withholding agents). The exact list and rates are to be confirmed ⚠️ Q8 |
+
+Invoice wording (`document_wording_templates`) seeded for `vat_registered` and `non_vat`, e.g. the
+VAT-registered title and "VAT REG TIN" header, the VAT breakdown block (VATable Sales, VAT-Exempt Sales,
+Zero-Rated Sales, VAT Amount, Total), and for non-VAT the "NON-VAT REG TIN" header and the statement
+that the document is not valid for claiming input tax. **The exact wording, title ("Sales Invoice" vs
+"Service Invoice" after the EOPT Act), and required fields (buyer TIN thresholds, CAS/ATP
+acknowledgement number, serial range) must be confirmed** ⚠️ Q3.
+
+### 7.4 Tax reports (Phase 4)
+
+VAT summary (2550Q basis), output/input VAT by period, percentage tax (2551Q basis), EWT summary
+(0619-E/1601-EQ basis), CWT received (SAWT basis), EWT issued (QAP basis), and Summary List of
+Sales / Purchases (SLS/SLP) as CSV. All built from `journal_lines` tagged with `tax_code_id`, with
+contact TIN/name from `contacts`. Report column layouts come from reference data so they can change
+without code changes.
+
+## 8. Posting rules
+
+Conventions: amounts in the example use net ₱100.00, VAT 12% = ₱12.00, withholding 2% of net = ₱2.00.
+"AR"/"AP" lines always carry `contact_id` and `open_item_document_id`. Every tax line carries
+`tax_code_id`. Foreign-currency documents post base amounts at `documents.exchange_rate`.
+System accounts are looked up by `accounts.system_key`.
+
+### 8.1 Sales
+
+| Document | Tax profile | Debit | Credit | Notes |
+|---|---|---|---|---|
+| Quote, Sales order | any | — | — | No ledger effect. |
+| Invoice | VAT-registered, vatable line | AR 112 | Sales (line account) 100; Output VAT 12 | Inclusive pricing gives the same entry from a ₱112 price. |
+| Invoice | VAT-registered, zero-rated / exempt line | AR 100 | Sales 100 | Line tagged `VAT0`/`VATEX` so it appears in the VAT report. |
+| Invoice | Non-VAT, no percentage tax | AR 100 | Sales 100 | |
+| Invoice | Non-VAT, percentage tax, basis = accrual | AR 100; Percentage Tax Expense 3 | Sales 100; Percentage Tax Payable 3 | Tax is not billed to the customer. With basis = collection, nothing posts here (see payment). ⚠️ Q5 |
+| Invoice | Exempt registration | AR 100 | Sales 100 | Same as non-VAT without percentage tax. ⚠️ Q10 |
+| Invoice | any, customer is withholding agent | (as above) | (as above) | Expected CWT shown on the document only; not posted. |
+| Customer payment | any, no withholding | Bank / Undeposited Funds 112 | AR 112 (per invoice) | One AR line per allocation. |
+| Customer payment | any, customer withholds 2% | Bank 110; CWT Receivable 2 | AR 112 | CWT = 2% of the invoice's net (VAT-excluded) base. Creates an *expected* 2307 certificate line. |
+| Customer payment | overpayment / unapplied | Bank (excess) | AR (open item = the payment itself) | The credit stays in AR as an open credit and can later be applied or refunded. |
+| Customer payment | foreign currency | Bank at payment rate | AR at invoice rate; Realized FX Gain *or* Dr Realized FX Loss | Difference per allocation. |
+| Customer payment | non-VAT, percentage tax basis = collection | + Percentage Tax Expense | + Percentage Tax Payable | On the amount collected. ⚠️ Q5 |
+| Credit note | VAT-registered | Sales Returns & Allowances 100; Output VAT 12 | AR 112 (open item = credit note) | |
+| Credit note | Non-VAT (+ percentage tax accrual) | Sales Returns 100 (; Percentage Tax Payable 3) | AR 100 (; Percentage Tax Expense 3) | |
+| Apply credit note / unapplied payment to invoice | any | AR (open item = credit) | AR (open item = invoice) | Zero-net application entry on the same account; moves the open item. |
+| Customer refund | any | AR (open item = credit note or payment) | Bank | |
+| Write-off (bad debt) | any | Bad Debts Expense | AR | Via a credit note with a bad-debt reason (no VAT reversal by default ⚠️ Q11). |
+
+### 8.2 Purchases
+
+| Document | Tax profile | Debit | Credit | Notes |
+|---|---|---|---|---|
+| Purchase order | any | — | — | No ledger effect. |
+| Bill | VAT-registered, VAT supplier, vatable | Expense/Asset 100; Input VAT 12 | AP 112 | |
+| Bill | VAT-registered, non-VAT or exempt supplier | Expense 100 | AP 100 | No input VAT claimable. |
+| Bill | Non-VAT org, VAT supplier | Expense 112 | AP 112 | VAT on the supplier invoice is part of cost. |
+| Bill | any, EWT on bill (default) | Expense 100; Input VAT 12 (if VAT) | AP 110; EWT Payable 2 | EWT base = net of VAT ⚠️ Q7. Creates a 2307 *issued* certificate line. |
+| Vendor payment | EWT on bill | AP 110 | Bank 110 | |
+| Vendor payment | EWT on payment | AP 112 | Bank 110; EWT Payable 2 | ⚠️ Q4 |
+| Vendor payment | foreign currency | AP at bill rate; FX Loss *or* | Bank at payment rate; FX Gain | |
+| Vendor payment | overpayment / prepayment | AP (open item = payment) | Bank | Open debit in AP, applied later. |
+| Vendor credit | VAT-registered | AP 112 | Purchase Returns / Expense 100; Input VAT 12 | |
+| Vendor credit | Non-VAT org | AP 112 | Expense 112 | |
+| Apply vendor credit | any | AP (open item = bill) | AP (open item = vendor credit) | Zero-net application. |
+| Vendor refund | any | Bank | AP (open item = vendor credit/payment) | |
+| Expense (paid directly) | VAT-registered, VAT supplier | Expense 100; Input VAT 12 | Bank / Cash / Credit Card 112 | With EWT: credit Bank 110; EWT Payable 2. |
+| Expense | Non-VAT org | Expense 112 | Bank 112 | |
+
+### 8.3 Accountant and banking
+
+| Document | Debit | Credit | Notes |
+|---|---|---|---|
+| Manual journal | as entered | as entered | Balanced by trigger; control accounts restricted. |
+| Opening balance | asset/expense balances | liability/equity/income balances; difference to Opening Balance Equity | Dated `books_start_date − 1`. |
+| Transfer | Destination bank/e-wallet | Source bank | Foreign currency: difference to FX gain/loss. |
+| Bank deposit (from Undeposited Funds) | Bank | Undeposited Funds | |
+| Credit card payment | Credit Card (liability) | Bank | A `transfer` between a bank and a credit-card account. |
+| Bank feed categorized as expense / deposit | creates an `expense` or `bank_deposit` document | | Posting follows that document's rule. |
+| Void of any document | mirror of the current entry | | `entry_kind = reversal`. |
+| Edit of posted document | reversal of old + new original | | See §6.2. |
+
+### 8.4 Planned (Phase 7+, inventory) — documented now so the core doesn't need to change
+
+| Event | Debit | Credit |
+|---|---|---|
+| Bill / expense for inventory item | Inventory Asset | AP / Bank (VAT and EWT as in 8.2) |
+| Invoice for inventory item | AR; **COGS** (at cost) | Sales; Output VAT; **Inventory Asset** (at cost) |
+| Credit note with return to stock | Sales Returns; Output VAT; **Inventory Asset** | AR; **COGS** |
+| Inventory adjustment (shrinkage / write-down) | Inventory Adjustment Expense | Inventory Asset |
+| Inventory adjustment (found stock) | Inventory Asset | Inventory Adjustment (gain/contra expense) |
+| Assembly order (simple build) | Finished Goods Inventory | Component Inventory; Applied Labor/Overhead (if costed) |
+| Work order — issue materials | Work in Progress | Raw Materials Inventory |
+| Work order — labor/overhead absorbed | Work in Progress | Applied Labor / Applied Overhead |
+| Work order — completion | Finished Goods Inventory | Work in Progress |
+| Work order — close with variance | Production Variance (expense) or WIP | WIP or Production Variance |
+| Weighted-average cost recalculation (backdated) | adjusting COGS / Inventory | adjusting COGS / Inventory |
+
+## 9. RLS strategy and permission model
+
+### 9.1 Roles and permissions
+
+- **Permissions** are global keys `<module>.<resource>.<action>`, seeded by migration, e.g.
+  `sales.invoices.view`, `sales.invoices.create`, `sales.invoices.post`, `sales.invoices.void`,
+  `sales.payments.create`, `accountant.journals.post`, `accountant.accounts.manage`,
+  `banking.reconcile`, `reports.view`, `reports.export`, `settings.organization.manage`,
+  `settings.users.manage`, `settings.tax.manage`, `settings.lock_date.manage`, `audit.view`.
+- **Roles** are per organization. Onboarding creates four system roles (`system_key` set, permissions
+  re-synced by migrations): Admin, Accountant, Staff, Read-only. Admins can create custom roles
+  by ticking permissions (Phase 1 UI may only assign system roles).
+
+| Capability | Admin | Accountant | Staff | Read-only |
+|---|:-:|:-:|:-:|:-:|
+| View documents and reports | ✓ | ✓ | ✓ | ✓ |
+| Create/edit drafts (sales, purchases) | ✓ | ✓ | ✓ | |
+| Post / send documents, record payments | ✓ | ✓ | ✓ ⚠️ | |
+| Void posted documents | ✓ | ✓ | | |
+| Manual journals, chart of accounts, opening balances | ✓ | ✓ | | |
+| Bank reconciliation | ✓ | ✓ | | |
+| Tax settings, numbering, lock date | ✓ | ✓ (lock date ⚠️) | | |
+| Users, roles, organization profile, billing | ✓ | | | |
+| Audit log | ✓ | ✓ | | |
+
+- The last active Admin of an organization can't be removed or demoted (trigger).
+
+### 9.2 RLS policies
+
+Every table has RLS enabled (a pgTAP test fails if any `public` table lacks it). Helper functions
+live in `private`, are `STABLE SECURITY DEFINER SET search_path = ''`, and return sets so that
+Postgres evaluates them once per query instead of once per row:
+
+```sql
+-- orgs the current user is an active member of
+private.user_org_ids() returns setof uuid
+-- orgs where the current user's role grants the permission
+private.user_org_ids_with(permission text) returns setof uuid
+```
+
+| Table class | SELECT | INSERT / UPDATE / DELETE |
+|---|---|---|
+| Org-scoped master data (contacts, items, accounts, tax codes, settings) | `organization_id in (select private.user_org_ids())` | `organization_id in (select private.user_org_ids_with('<module>.<resource>.manage'))` |
+| Documents and lines | member | Direct writes only while `status = 'draft'` and with the `.create` permission; status transitions only through RPCs |
+| Ledger (`journal_entries`, `journal_lines`), `allocations`, `stock_movements` (planned) | member | **No policies → no direct writes.** Only `SECURITY DEFINER` RPCs (`post_document`, `void_document`, `allocate`, `post_manual_journal`) write, after checking `private.has_permission(org, key)` explicitly. |
+| `audit_log` | member with `audit.view` | none (trigger only) |
+| `organizations` | member | insert via `create_organization` RPC (creates org, admin membership, roles, COA, tax profile, sequences atomically); update with `settings.organization.manage` |
+| `organization_members`, `roles`, `role_permissions` | member | `settings.users.manage` (+ last-admin guard) |
+| Global reference data | any `authenticated` | none |
+| Storage bucket `org-files` | path prefix `org/{org_id}/` with `org_id in user_org_ids()` | same, with the attachment permission |
+
+Every RPC that is `SECURITY DEFINER`: sets `search_path = ''`, takes `organization_id` from the
+target row (never trusts a parameter alone), checks membership and permission first, and is
+covered by a pgTAP test that calls it as a user from another org and expects a failure.
+
+### 9.3 Client/server boundary
+
+- `src/lib/supabase/admin.ts` imports `server-only` and is the only file that reads
+  `SUPABASE_SERVICE_ROLE_KEY`. Lint rule forbids importing it from `features/**/components`.
+- The UI hides actions with `can(permission)` from the member's permissions, but this is only
+  convenience; RLS and RPC checks are the enforcement.
+
+## 10. Open questions / assumptions needing confirmation
+
+**Data-model questions for the product owner — ✅ decided 2026-10-28: the defaults below were approved.**
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 ✅ | **Branches.** Do organizations need multiple BIR-registered branches (branch codes 000/001…), each with its own invoice series, address on the invoice, and possibly its own tax profile? | Model `branches` now (one head-office branch auto-created), branch-scoped sequences optional, branch selector hidden until a 2nd branch exists. |
+| Q2 ✅ | **Editing posted documents.** Allow editing a posted invoice/bill (auto reversal + repost, like Zoho), or require void + recreate? | Allow edit when no allocations would be broken and dates are after the lock date. |
+| Q4 ✅ | **EWT timing on purchases.** Recognize EWT on the bill or on payment? | Org setting, default *on bill*. |
+| Q12 ✅ | **Contacts.** One `contacts` table with customer/vendor flags (one entity can be both), or separate customer and vendor records? | One table with flags. |
+| Q13 ✅ | **Approval workflow.** Do you need draft → pending approval → approved before posting (maker-checker)? | Not in Phase 1–3; `pending_approval` is reserved in the status enum. |
+| Q14 ✅ | **Projects / cost centers / tags** on lines for reporting? | Not now; `journal_lines.branch_id` is the only dimension. Adding a `dimension_values` link later is additive. |
+
+**Tax and compliance rules to confirm with an accountant:**
+
+| # | Rule | Current assumption |
+|---|---|---|
+| Q3 | Invoice wording and mandatory fields after the EOPT Act (RA 11976) and its regulations: document title, VAT/non-VAT phrases, buyer TIN requirement thresholds, CAS/ATP or e-invoicing acknowledgement details, serial range printing. **Also: does each user business need its own BIR registration of LedgerFlow as a Computerized Accounting System / e-invoicing system before issuing invoices from it?** | All wording is config. We print fields for CAS acknowledgement no. and serial range if provided. We do not claim BIR accreditation. |
+| Q5 | Percentage tax basis: accrue on invoice (gross sales) or on collection (gross receipts)? Post per document or only compute in the report and let the user post a monthly journal? | Per-org setting; default *accrual on invoice*. |
+| Q6 | VAT rounding: per line vs. on document total; document-level discount allocated before VAT. | Per line, discount allocated pro-rata before VAT. |
+| Q7 | Withholding base is the amount net of VAT, including when a non-VAT org pays a VAT supplier. | Yes, net of VAT whenever the supplier/seller is VAT-registered; gross otherwise. |
+| Q8 | Starter list of EWT/CWT ATC codes and rates to seed. | A small common set, all editable. |
+| Q9 | Should manual journals to AR/AP control and tax accounts be blocked? | Blocked by default; Admin can allow per account. |
+| Q10 | `exempt` registration: any tax obligations (e.g. percentage tax) or invoice wording that differ from `non_vat`? | Treated as non-VAT without percentage tax; wording template separate. |
+| Q11 | Bad-debt write-off: is output VAT reversible? | No automatic VAT reversal. |
+| Q15 | Sales to government: 5% final VAT withheld by government payors. Needed in Phase 2? | Not in Phase 2; the withholding code `kind` can later include `vat_withholding`. |
+| Q16 | Senior citizen / PWD discounts (20% + VAT exemption) for retail. Needed? | Out of scope until requested. |
+| Q17 | VAT on customer advances (deposits before invoicing). | Advances are unapplied payments in AR with no VAT until invoiced. |
+| Q18 | Threshold monitoring: warn a non-VAT org approaching the ₱3,000,000 VAT threshold? | Dashboard warning in Phase 4, threshold in `tax_jurisdictions.rules`. |
+
+**Engineering assumptions:**
+
+- Supabase hosted (Postgres 15+/17), local development with Supabase CLI + Docker Desktop on Windows.
+- Deployment target Vercel (or any Node host). Next.js route handlers that render PDFs use the Node runtime.
+- One currency per document; multi-currency posting is designed in from Phase 1 (`fc_*` columns,
+  `exchange_rate`), UI enabled in Phase 6.
+- Document numbers are assigned on first post, so drafts don't consume numbers ([ADR-0007](adr/0007-document-numbering.md)).
