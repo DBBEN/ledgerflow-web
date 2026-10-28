@@ -10,8 +10,8 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Plan: architecture, ERD, posting rules, ADRs | ✅ approved 2026-10-28 |
-| 1 | Foundation | 🟨 built, in review |
-| 2 | Sales | ⬜ |
+| 1 | Foundation | ✅ approved 2026-10-28 |
+| 2 | Sales | 🟨 built, in review |
 | 3 | Purchases | ⬜ |
 | 4 | Reports & Dashboard | ⬜ |
 | 5 | Banking | ⬜ |
@@ -24,7 +24,7 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 - [x] `docs/SCHEMA_CHANGELOG.md`, `docs/ROADMAP.md`, `CLAUDE.md`
 - [x] Product owner approved defaults for Q1, Q2, Q4, Q12, Q13, Q14 (2026-10-28); tax questions stay open for the accountant
 
-## Phase 1 — Foundation 🟨 built, in review
+## Phase 1 — Foundation ✅
 - [x] Next.js 16 (App Router, TS strict) + Tailwind 4 + shadcn/ui; ESLint, Prettier, Vitest, Playwright
 - [x] Supabase CLI project, 7 migrations, generated types, pgTAP tests (9 files, 113 assertions)
 - [x] Auth: email/password, magic link, password reset, sign out; session-refreshing proxy
@@ -47,14 +47,31 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 Deferred from Phase 1 to Phase 2: payment terms UI (table and defaults exist), invitation emails
 (with the email provider), attachments and comments, custom roles UI, adding branches, logo upload.
 
-## Phase 2 — Sales
-- Contacts (customers), items (`service`, `non_inventory`), CSV import/export
-- Tax engine (SQL + TS mirror, golden fixtures): VAT inclusive/exclusive, exempt, zero-rated,
-  non-VAT, percentage tax, withholding
-- Quotes → invoices, invoices (PDF, email via Resend), customer payments (partial, multi-invoice
-  allocation, overpayment credit, CWT), credit notes (apply, refund), 2307 tracking (received)
-- AR aging, customer statement
-- Tests: posting rules per document × tax profile incl. edit, void, delete-draft
+## Phase 2 — Sales 🟨 built, in review
+- [x] Customers (one contacts table: TIN + branch, VAT status, withholding agent and usual ATC, terms,
+      credit limit, several addresses and contact persons), CSV import/export
+- [x] Items (service / goods not tracked) with default income account and VAT code, CSV import/export
+- [x] Tax engine: pure SQL function + TypeScript mirror, 12 golden fixtures run by both (VAT
+      inclusive/exclusive, exempt, zero-rated, per-line rounding, discounts, withholding net of VAT,
+      non-VAT, percentage tax accrual)
+- [x] Quotes (draft → sent/numbered → accepted/declined → converted to invoice)
+- [x] Invoices: post, edit by reversal (refused below the amount already settled), void, delete
+      draft, opening-balance invoices, PDF with BIR wording from reference data, email with PDF
+- [x] Payments received: partial, several invoices, creditable withholding with expected 2307,
+      overpayment kept as credit, edit and void
+- [x] Credit notes: linked to the invoice, applied to invoices, refunded; unapplied payments can be
+      applied or refunded the same way
+- [x] 2307 tracking (received): per customer and quarter, mark received with certificate number
+- [x] AR aging (summary and detail, CSV) and customer statement, both from the ledger
+- [x] Dashboard: receivables and overdue invoices; payment terms settings; invitation emails
+- [x] Seed: customers, items, invoices, payments with CWT, a credit note, quotes in both demo orgs
+- [x] Tests: pgTAP 13 files / 192 assertions (invoices, payments, credit notes, quotes under VAT,
+      non-VAT + percentage tax and withholding; edit, void, delete draft), Vitest 54, Playwright 6
+      (sales flow with PDF and Mailpit delivery) — all passing on the local Supabase stack
+
+Not in Phase 2 (moved): percentage tax on the collection basis (Phase 4 report, Q19); statement
+PDF/email and payment reminders (Phase 6); attachments and comments (Phase 3, with receipts);
+document-level discounts; sales orders (Phase 6).
 
 ## Phase 3 — Purchases
 - Vendors, purchase orders → bills, bills, expenses (receipt upload), vendor payments (EWT),

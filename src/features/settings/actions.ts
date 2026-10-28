@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { parseInput } from "@/lib/action";
 import { fail, type ActionResult } from "@/lib/errors";
 import { getOrgContext } from "@/lib/org-context";
+import { escapeHtml, sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { nullableArg, numericArg } from "@/lib/supabase/rpc-args";
@@ -108,8 +109,16 @@ export async function inviteMember(orgSlug: string, input: unknown): Promise<Act
   });
   if (error) return fail(error);
   revalidatePath(`/o/${orgSlug}/settings/users`);
-  // Email delivery arrives with the email provider in Phase 2; for now the link is shown to copy.
-  return { ok: true, data: { link: `${siteUrl()}/invite/${token}` } };
+
+  // The link is also shown in the UI, so a failed or unconfigured email isn't an error.
+  const link = `${siteUrl()}/invite/${token}`;
+  await sendEmail({
+    to: [parsed.data.email],
+    subject: `You're invited to ${organization.name} on LedgerFlow`,
+    text: `You've been invited to join ${organization.name} on LedgerFlow. Accept the invitation: ${link}\n\nThe link expires in 7 days.`,
+    html: `<p>You've been invited to join <strong>${escapeHtml(organization.name)}</strong> on LedgerFlow.</p><p><a href="${link}">Accept the invitation</a></p><p style="color:#666">The link expires in 7 days.</p>`,
+  });
+  return { ok: true, data: { link } };
 }
 
 export async function revokeInvitation(orgSlug: string, invitationId: string): Promise<ActionResult> {

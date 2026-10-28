@@ -17,7 +17,7 @@ export function Money({
   const amount = toDecimal(value);
   if (blankZero && amount.isZero()) return <span className={cn("tabular-nums", className)} />;
   return (
-    <span className={cn("tabular-nums", amount.isNegative() && "text-destructive", className)}>
+    <span className={cn("tabular-nums", amount.isNegative() && !amount.isZero() && "text-destructive", className)}>
       {formatMoney(amount, currency)}
     </span>
   );

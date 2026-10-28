@@ -52,7 +52,7 @@ test("new business posts, edits and voids a manual journal", async ({ page }) =>
   // Edit the posted journal: the original is reversed and the corrected entry posted.
   await page.getByRole("link", { name: "Manual journals" }).first().click();
   await page.getByRole("link", { name: "JV-00001" }).click();
-  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
   await page.getByLabel("Debit for line 1").fill("1500");
   await page.getByLabel("Credit for line 2").fill("1500");
   await page.getByRole("button", { name: "Save and re-post" }).click();

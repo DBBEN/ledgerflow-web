@@ -47,7 +47,9 @@ export function equals(a: MoneyInput, b: MoneyInput): boolean {
 // "₱1,234.50" / "-₱1,234.50". Formatting uses the decimal string, not a float.
 export function formatMoney(value: MoneyInput, currency = "PHP", options: { symbol?: boolean; scale?: number } = {}) {
   const scale = options.scale ?? (currency === "JPY" ? 0 : 2);
-  const fixed = round(value, scale).toFixed(scale);
+  const rounded = round(value, scale);
+  // Avoid "-0.00" for negative zero.
+  const fixed = (rounded.isZero() ? rounded.abs() : rounded).toFixed(scale);
   const negative = fixed.startsWith("-");
   const [whole, fraction] = (negative ? fixed.slice(1) : fixed).split(".");
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");

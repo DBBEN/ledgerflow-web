@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { Enums } from "@/lib/db.types";
+import { cn } from "@/lib/utils";
 
 const LABELS: Partial<Record<Enums<"document_status">, string>> = {
   draft: "Draft",
@@ -8,9 +9,28 @@ const LABELS: Partial<Record<Enums<"document_status">, string>> = {
   partially_paid: "Partially paid",
   paid: "Paid",
   void: "Void",
+  accepted: "Accepted",
+  declined: "Declined",
+  expired: "Expired",
+  closed: "Closed",
 };
 
-export function StatusBadge({ status }: { status: Enums<"document_status"> }) {
-  const variant = status === "void" ? "destructive" : status === "draft" ? "outline" : "secondary";
-  return <Badge variant={variant}>{LABELS[status] ?? status}</Badge>;
+export function StatusBadge({
+  status,
+  documentType,
+  dueDate,
+}: {
+  status: Enums<"document_status">;
+  documentType?: Enums<"document_type">;
+  dueDate?: string | null;
+}) {
+  const overdue =
+    documentType === "invoice" && dueDate && (status === "open" || status === "partially_paid") && dueDate < new Date().toISOString().slice(0, 10);
+  const label = overdue ? "Overdue" : documentType === "quote" && status === "open" ? "Sent" : (LABELS[status] ?? status);
+  const variant = status === "void" || overdue ? "destructive" : status === "draft" ? "outline" : "secondary";
+  return (
+    <Badge variant={variant} className={cn(status === "paid" && "bg-emerald-600/15 text-emerald-700 dark:text-emerald-400")}>
+      {label}
+    </Badge>
+  );
 }

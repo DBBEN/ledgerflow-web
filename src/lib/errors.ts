@@ -5,7 +5,7 @@ export type ActionResult<T = undefined> =
   | { ok: true; data: T }
   | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
 
-type DbError = { code?: string; message?: string; details?: string | null } | null | undefined;
+export type DbError = { code?: string; message?: string; details?: string | null } | null | undefined;
 
 const CODE_PREFIX: Record<string, string> = {
   LF001: "This period is locked.",

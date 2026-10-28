@@ -4,7 +4,8 @@
 > and `docs/SCHEMA_CHANGELOG.md` in the same commit.**
 >
 > Status: **Phase 0 approved 2026-10-28** (data-model questions Q1, Q2, Q4, Q12, Q13, Q14 decided as the
-> defaults below). **Phase 1 built, awaiting review** — see §5.0 for which tables exist. Items marked
+> defaults below). Phase 1 approved. **Phase 2 (Sales) built, awaiting review** — see §5.0 for which
+> tables exist. Items marked
 > ⚠️ are assumptions that need confirmation (see [§10 Open questions](#10-open-questions--assumptions-needing-confirmation)).
 
 ## Contents
@@ -1226,11 +1227,13 @@ exactly as through the API.
 
 ### 7.1 Where it runs
 
-The authoritative calculation is a Postgres function (`private.calculate_document(document_id)`),
-called by `save_document` and `post_document`, so no client can post tax amounts that the engine
-didn't compute. A TypeScript mirror in `src/lib/tax` gives instant previews in the form. Both are
-tested against the same golden fixtures in `tests/fixtures/tax/*.json`
-([ADR-0005](adr/0005-calculations-in-postgres.md)).
+The arithmetic is a pure Postgres function, `private.calculate_lines(jsonb) → jsonb`.
+`private.calculate_document(document_id)` resolves the tax profile and tax codes, feeds it, and
+stores the results; `save_sales_document` and `post_document` always call it, so no client can post
+tax amounts the engine didn't compute. `src/lib/tax/calculate.ts` implements the same JSON contract
+in TypeScript (decimal.js) for instant previews. Both run the golden fixtures in
+`tests/fixtures/tax/cases.json`: Vitest directly, pgTAP through `supabase/tests/010_tax_fixtures.sql`,
+which `npm run fixtures:sql` generates from the same file ([ADR-0005](adr/0005-calculations-in-postgres.md)).
 
 ### 7.2 Resolution order
 
@@ -1247,15 +1250,16 @@ tested against the same golden fixtures in `tests/fixtures/tax/*.json`
    - Exclusive: `net = qty × price × (1 − discount)`, `vat = round(net × rate, 2)`.
    - Inclusive: `gross = qty × price × (1 − discount)`, `net = round(gross / (1 + rate), 2)`,
      `vat = gross − net`.
-   - Document-level discounts are allocated pro-rata to lines **before** VAT. ⚠️ Q6
+   - Phase 2 has line-level discounts only (taken before VAT). Document-level discounts, when added,
+     are allocated pro-rata to lines before VAT. ⚠️ Q6
 4. **Withholding** (only if `organization_settings.withholding_enabled`):
    - `withholding_base = net_amount` (VAT excluded) ⚠️ Q7; `withholding_amount = round(base × rate, 2)`.
    - Sales: shown as *expected* CWT on the invoice (memo, not posted). Actual CWT is recorded on the
      customer payment allocation.
    - Purchases: posted on the bill (default) or on the payment, per `organization_settings.ewt_recognition`. ⚠️ Q4
 5. **Percentage tax** (non-VAT with `percentage_tax_enabled`): not added to the invoice total. Accrued
-   as an expense on posting (basis `accrual`) or computed from collections in the tax report
-   (basis `collection`). ⚠️ Q5
+   as an expense on posting (basis `accrual`, built in Phase 2). Basis `collection` posts nothing on
+   invoices or payments yet; it will be computed from collections in the Phase 4 tax report. ⚠️ Q5, Q19
 6. **Rounding:** per line to the currency's minor units; document totals are sums of rounded lines,
    so lines always reconcile to totals and to journal lines. ⚠️ Q6
 
@@ -1306,8 +1310,8 @@ System accounts are looked up by `accounts.system_key`.
 | Customer payment | any, customer withholds 2% | Bank 110; CWT Receivable 2 | AR 112 | CWT = 2% of the invoice's net (VAT-excluded) base. Creates an *expected* 2307 certificate line. |
 | Customer payment | overpayment / unapplied | Bank (excess) | AR (open item = the payment itself) | The credit stays in AR as an open credit and can later be applied or refunded. |
 | Customer payment | foreign currency | Bank at payment rate | AR at invoice rate; Realized FX Gain *or* Dr Realized FX Loss | Difference per allocation. |
-| Customer payment | non-VAT, percentage tax basis = collection | + Percentage Tax Expense | + Percentage Tax Payable | On the amount collected. ⚠️ Q5 |
-| Credit note | VAT-registered | Sales Returns & Allowances 100; Output VAT 12 | AR 112 (open item = credit note) | |
+| Customer payment | non-VAT, percentage tax basis = collection | + Percentage Tax Expense | + Percentage Tax Payable | On the amount collected. **Not built yet** (see §7.2 step 5). ⚠️ Q5, Q19 |
+| Credit note | VAT-registered | Sales Returns & Allowances 100; Output VAT 12 | AR 112 (open item = credit note) | Line account defaults to Sales Returns and Allowances (4100); any income account is allowed. |
 | Credit note | Non-VAT (+ percentage tax accrual) | Sales Returns 100 (; Percentage Tax Payable 3) | AR 100 (; Percentage Tax Expense 3) | |
 | Apply credit note / unapplied payment to invoice | any | AR (open item = credit) | AR (open item = invoice) | Zero-net application entry on the same account; moves the open item. |
 | Customer refund | any | AR (open item = credit note or payment) | Bank | |
@@ -1454,6 +1458,9 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q16 | Senior citizen / PWD discounts (20% + VAT exemption) for retail. Needed? | Out of scope until requested. |
 | Q17 | VAT on customer advances (deposits before invoicing). | Advances are unapplied payments in AR with no VAT until invoiced. |
 | Q18 | Threshold monitoring: warn a non-VAT org approaching the ₱3,000,000 VAT threshold? | Dashboard warning in Phase 4, threshold in `tax_jurisdictions.rules`. |
+| Q19 | Percentage tax on the collection basis: post an accrual per payment, or only report it (and let the user post a monthly journal)? | Report only (Phase 4); nothing is posted for this basis today. |
+| Q20 | Credit memos after the EOPT Act: required title, wording and fields (reference to the original invoice, reason)? | Printed as "CREDIT MEMO" with the customer, lines, VAT breakdown and notes; the original invoice is linked but not printed. |
+| Q21 | 2307 "income payment": taken from the withholding the customer applied ÷ the ATC rate. Should it instead come from the invoice's net amount for the portion paid? | Withheld ÷ rate (matches when the customer withholds exactly the ATC rate). |
 
 **Engineering assumptions:**
 

@@ -48,7 +48,17 @@ npx supabase db reset    # re-apply migrations + seed.sql
 npx supabase test db     # pgTAP tests in supabase/tests
 npx supabase migration new <name>
 npm run db:types         # supabase gen types typescript --local > src/lib/db.types.ts
+npm run fixtures:sql     # regenerate supabase/tests/010_tax_fixtures.sql from tests/fixtures/tax/cases.json
 ```
+
+Local email: with `MAILPIT_URL=http://127.0.0.1:54324` (see `.env.example`) invoices and invitations
+land in the Supabase CLI's inbox at that address; Playwright reads it through Mailpit's API.
+
+## Tax engine
+
+- `private.calculate_lines` (SQL) and `src/lib/tax/calculate.ts` (TS) share one JSON contract. Change
+  both together, add a case to `tests/fixtures/tax/cases.json`, then `npm run fixtures:sql`.
+- Never compute tax or totals anywhere else; forms preview with the TS mirror, the database decides.
 
 ## Seed data
 

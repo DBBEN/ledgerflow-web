@@ -3,6 +3,7 @@ import {
   BarChart3Icon,
   BookOpenIcon,
   LayoutDashboardIcon,
+  PackageIcon,
   ReceiptIcon,
   SettingsIcon,
   ShoppingCartIcon,
@@ -20,7 +21,19 @@ export type NavItem = {
 // `href` values are relative to /o/[orgSlug].
 export const NAV: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
-  { label: "Sales", icon: ReceiptIcon, comingIn: "Phase 2" },
+  { label: "Items", href: "/items", icon: PackageIcon },
+  {
+    label: "Sales",
+    icon: ReceiptIcon,
+    children: [
+      { label: "Customers", href: "/sales/customers" },
+      { label: "Quotes", href: "/sales/quotes" },
+      { label: "Invoices", href: "/sales/invoices" },
+      { label: "Payments received", href: "/sales/payments" },
+      { label: "Credit notes", href: "/sales/credit-notes" },
+      { label: "Withholding (2307)", href: "/sales/withholding" },
+    ],
+  },
   { label: "Purchases", icon: ShoppingCartIcon, comingIn: "Phase 3" },
   { label: "Banking", icon: BanknoteIcon, comingIn: "Phase 5" },
   {
@@ -32,6 +45,10 @@ export const NAV: NavItem[] = [
       { label: "Opening balances", href: "/accountant/opening-balances" },
     ],
   },
-  { label: "Reports", icon: BarChart3Icon, comingIn: "Phase 4" },
+  {
+    label: "Reports",
+    icon: BarChart3Icon,
+    children: [{ label: "AR aging", href: "/reports/ar-aging" }],
+  },
   { label: "Settings", href: "/settings/organization", icon: SettingsIcon },
 ];

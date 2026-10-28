@@ -41,7 +41,7 @@ export default async function AuditLogPage({
               <TableRow key={e.id}>
                 <TableCell className="text-muted-foreground">{new Date(e.occurredAt).toLocaleString("en-PH")}</TableCell>
                 <TableCell>{e.actorName}</TableCell>
-                <TableCell>{describeEvent(e)}</TableCell>
+                <TableCell>{describeEvent(e) ?? `Updated ${e.tableName.replace(/_/g, " ")}`}</TableCell>
               </TableRow>
             ))}
           </TableBody>

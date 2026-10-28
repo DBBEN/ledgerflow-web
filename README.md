@@ -17,7 +17,9 @@ npm run dev                 # http://localhost:3000
 ```
 
 Demo users and the local-only password are listed at the top of [`supabase/seed.sql`](supabase/seed.sql).
-Local auth emails (magic links, password resets) are caught by the local email server at http://127.0.0.1:54324.
+Local auth emails (magic links, password resets) and app emails (invoices, quotes, invitations, with
+`MAILPIT_URL` set) are caught by the local inbox at http://127.0.0.1:54324. Production uses Resend
+(`RESEND_API_KEY`).
 
 ## Checks
 

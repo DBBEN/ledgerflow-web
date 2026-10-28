@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { equals, formatMoney, isMoneyString, round, sum, toAmountString } from ".";
+import { equals, formatMoney, isMoneyString, round, sum, toAmountString, toDecimal } from ".";
 
 describe("money", () => {
   it("adds decimals exactly where floats drift", () => {
@@ -26,6 +26,7 @@ describe("money", () => {
     expect(formatMoney("1234567.891")).toBe("₱1,234,567.89");
     expect(formatMoney("-5000")).toBe("-₱5,000.00");
     expect(formatMoney("0", "USD")).toBe("$0.00");
+    expect(formatMoney(toDecimal(0).neg())).toBe("₱0.00");
     expect(formatMoney("1500", "PHP", { symbol: false })).toBe("1,500.00");
   });
 

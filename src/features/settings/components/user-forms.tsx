@@ -87,7 +87,7 @@ export function InviteForm({ orgSlug, roles }: { orgSlug: string; roles: Role[] 
               <CopyIcon />
             </Button>
           </div>
-          <FieldDescription>Send this link to the person you invited. It works once and expires in 7 days.</FieldDescription>
+          <FieldDescription>We also emailed it (when email is set up). It works once and expires in 7 days.</FieldDescription>
         </Field>
       ) : null}
     </div>

@@ -13,6 +13,7 @@ export default async function SettingsLayout({
   const items = [
     { href: "organization", label: "Organization" },
     { href: "tax", label: "Tax" },
+    { href: "payment-terms", label: "Payment terms" },
     { href: "users", label: "Users & roles" },
     { href: "numbering", label: "Numbering" },
     { href: "lock-date", label: "Lock date" },
