@@ -178,8 +178,8 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | Status | Tables |
 |---|---|
 | ✅ Built (Phase 1) | Reference: `currencies`, `tax_jurisdictions`, `permissions`, `system_role_permissions`, `coa_templates`, `coa_template_accounts`, `tax_code_templates`, `document_wording_templates`, `document_type_defaults`. Tenancy: `profiles`, `organizations`, `organization_settings`, `branches`, `roles`, `role_permissions`, `organization_members`, `organization_invitations`, `audit_log`. Ledger/tax: `accounts`, `payment_terms`, `tax_profiles`, `tax_codes`, `document_sequences`, `documents`, `document_lines`, `journal_entries`, `journal_lines`; view `account_balances`. |
-| ✅ Built, partial columns | `documents` and `document_lines` have the Phase 1 columns (header, debit/credit lines). Sales/purchase columns (`contact_id`, `due_date`, totals, quantity/price/tax/withholding on lines) arrive in Phase 2. `journal_lines.contact_id` / `open_item_document_id` arrive with AR/AP in Phase 2. |
-| ⬜ Later | `contacts`, `contact_persons`, `contact_addresses`, `items`, `document_relations`, `allocations`, `email_messages`, `attachments`, `comments`, `withholding_certificates(_lines)` (Phase 2–3); `exchange_rates` (Phase 6); banking tables (Phase 5); `recurring_schedules` (Phase 6); §5.7 (Phase 7+). |
+| ✅ Built (Phase 2) | `contacts`, `contact_persons`, `contact_addresses`, `items`, `document_relations`, `allocations`, `withholding_certificates` and `withholding_certificate_lines` (received side), `email_messages`; the sales columns of `documents` / `document_lines`; `journal_lines.contact_id` and `open_item_document_id`. Functions `calculate_lines`, `ar_aging`, `customer_statement`. |
+| ⬜ Later | `attachments`, `comments` (Phase 3, with receipts); vendor-side columns and `default_purchase_withholding_code_id` (Phase 3); `exchange_rates` (Phase 6); banking tables (Phase 5); `recurring_schedules` (Phase 6); §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
 
@@ -472,18 +472,22 @@ erDiagram
     uuid organization_id FK
     boolean is_customer
     boolean is_vendor
+    text entity_type "individual | corporation (picks the ATC)"
     text display_name
     text company_name
-    text tin "with branch code"
+    text tin
+    text tin_branch_code
     text vat_status "vat_registered | non_vat | exempt | unknown"
     text currency_code
     uuid payment_terms_id FK
     numeric credit_limit
     boolean is_withholding_agent "customer withholds from us"
     uuid default_sales_withholding_code_id FK
-    uuid default_purchase_withholding_code_id FK
+    uuid default_purchase_withholding_code_id FK "Phase 3"
     text email
     text phone
+    text website
+    text notes
     boolean is_active
   }
   CONTACT_PERSONS {
@@ -492,14 +496,18 @@ erDiagram
     text name
     text email
     text phone
+    text position
     boolean is_primary
   }
   CONTACT_ADDRESSES {
     uuid id PK
     uuid contact_id FK
     text kind "billing | shipping"
-    jsonb address
-    boolean is_default
+    text line1
+    text city
+    text province
+    text postal_code
+    boolean is_default "one per kind"
   }
   ITEMS {
     uuid id PK
@@ -507,14 +515,14 @@ erDiagram
     item_type item_type "service | non_inventory | inventory | assembly"
     text sku UK
     text name
+    text description
     text unit "free text until UoM module"
     numeric sales_price
     uuid sales_account_id FK
-    text sales_vat_treatment "vatable | exempt | zero_rated"
+    uuid sales_tax_code_id FK "default VAT code"
     numeric purchase_price
     uuid purchase_account_id FK
-    text purchase_vat_treatment
-    uuid default_withholding_code_id FK
+    uuid purchase_tax_code_id FK
     uuid inventory_account_id FK "planned"
     uuid cogs_account_id FK "planned"
     boolean is_active
@@ -528,6 +536,7 @@ erDiagram
     text reference "PO no., OR no."
     date document_date
     date due_date
+    date expiry_date "quotes"
     uuid contact_id FK
     uuid branch_id FK
     uuid tax_profile_id FK "resolved from date"
@@ -543,12 +552,15 @@ erDiagram
     numeric vat_exempt_amount
     numeric zero_rated_amount
     numeric tax_total
-    numeric withholding_total
+    numeric withholding_total "expected CWT (invoice) or withheld (payment)"
+    numeric percentage_tax_total "non-VAT accrual"
     numeric total
-    numeric balance_due "cache; verified against ledger"
-    jsonb billing_address "snapshot"
+    numeric balance_due "cache; open item from the ledger"
+    jsonb contact_snapshot "customer name, TIN, address when posted"
     text notes
     text terms_text
+    timestamptz sent_at
+    boolean is_opening "opening invoice"
     uuid current_entry_id FK "latest original entry"
   }
   DOCUMENT_LINES {
@@ -560,6 +572,7 @@ erDiagram
     numeric quantity
     numeric unit_price
     numeric discount_rate
+    numeric line_amount "as entered, after discount"
     uuid account_id FK
     numeric debit "journal-type documents only"
     numeric credit "journal-type documents only"
@@ -571,15 +584,14 @@ erDiagram
     numeric gross_amount
     uuid withholding_code_id FK
     numeric withholding_rate "snapshot"
-    numeric withholding_base
-    numeric withholding_amount
+    numeric withholding_amount "base = net_amount"
     uuid warehouse_id FK "planned"
   }
   DOCUMENT_RELATIONS {
     uuid id PK
     uuid from_document_id FK
     uuid to_document_id FK
-    text relation "converted_to | copied_from | recurring_instance"
+    text relation "converted_to | credit_for | copied_from | recurring_instance"
   }
   ALLOCATIONS {
     uuid id PK
@@ -587,20 +599,24 @@ erDiagram
     uuid source_document_id FK "payment, credit note, vendor credit"
     uuid target_document_id FK "invoice, bill, refund"
     date allocation_date
-    numeric amount "document currency of target"
+    numeric amount "settled, incl. withholding"
     numeric withholding_amount "sales-side CWT, or EWT on payment"
     uuid withholding_code_id FK
-    numeric fx_gain_loss "base currency"
-    uuid journal_entry_id FK
+    numeric fx_gain_loss "base currency, Phase 6"
+    uuid journal_entry_id FK "payment entry or one application entry"
     timestamptz reversed_at
   }
   EMAIL_MESSAGES {
     uuid id PK
+    uuid organization_id FK
     uuid document_id FK
-    text to_addresses
+    text_array to_addresses
     text subject
+    text provider "resend | mailpit | log"
     text provider_message_id
-    text status "queued | sent | delivered | bounced"
+    text status "sent | failed | logged"
+    text error
+    uuid sent_by FK
   }
   TAX_PROFILES {
     uuid id PK
@@ -887,20 +903,21 @@ erDiagram
     text direction "received | issued"
     text form_code "2307"
     uuid contact_id FK
-    date period_from
+    date period_from "calendar quarter"
     date period_to
-    text status "expected | received | issued"
-    uuid attachment_id FK
+    text status "expected | received"
+    text certificate_no
+    date received_date
+    text notes
+    uuid attachment_id FK "Phase 3"
   }
   WITHHOLDING_CERTIFICATE_LINES {
     uuid id PK
     uuid certificate_id FK
     uuid tax_code_id FK "ATC"
-    uuid allocation_id FK
-    uuid document_id FK
+    uuid allocation_id FK "the payment allocation that withheld"
     numeric income_payment
     numeric tax_withheld
-    smallint month_of_quarter "1 | 2 | 3"
   }
   ORGANIZATIONS {
     uuid id PK

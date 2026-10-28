@@ -16,6 +16,55 @@ Entry format:
 
 ---
 
+## 20261029100400_ar_reports.sql
+- What: `ar_aging(org, as_of)` (open AR items from the ledger with aging buckets; credits as negative
+  items) and `customer_statement(org, contact, from, to)` (balance brought forward + AR activity).
+  Both `security invoker`.
+- Why: Phase 2 AR aging and statements; ADR-0008 (reports from the ledger).
+- Data: none.
+- ERD: none (functions).
+
+## 20261029100300_sales_posting.sql
+- What: helpers (`document_permission`, `system_account`, `open_balance`, `refresh_document_balance`,
+  `due_date`, `contact_snapshot`, `add_line`, `new_entry`, `build_sales_entry`, `post_sales_document`,
+  `record_withholding`, `reverse_allocations`); RPCs `save_sales_document` (quotes, invoices, credit
+  notes; editing a posted one re-posts and refuses totals below what is already settled),
+  `mark_document_sent`, `set_quote_status`, `convert_quote_to_invoice`, `save_customer_payment` (with
+  CWT and unapplied credit), `apply_credit`, `remove_allocation`, `refund_credit`. `post_document`,
+  `void_document`, `delete_draft_document` now dispatch by document type.
+- Why: Phase 2 sales; posting rules in ARCHITECTURE §8.1.
+- Data: none.
+- ERD: §6.2 lifecycle.
+
+## 20261029100200_tax_engine.sql
+- What: `private.calculate_lines(jsonb)` (pure; same JSON contract as `src/lib/tax/calculate.ts`),
+  `private.calculate_document(id)`, `public.calculate_tax_preview(jsonb)`.
+- Why: ADR-0005; rounding per line (⚠️ Q6), withholding base net of VAT (⚠️ Q7), percentage tax
+  accrual (⚠️ Q5).
+- Data: none.
+- ERD: none.
+
+## 20261029100100_sales_documents.sql
+- What: sales columns on `documents` (contact, due/expiry dates, terms, cash account, VAT breakdown
+  totals, withholding and percentage tax totals, balance due, contact snapshot, sent_at) and
+  `document_lines` (item, quantity, price, discount, tax snapshot and amounts, withholding);
+  `journal_lines.contact_id` / `open_item_document_id`; tables `document_relations`, `allocations`,
+  `withholding_certificates`, `withholding_certificate_lines`, `email_messages`; lock-date trigger
+  allows settlement cache updates on locked documents. **Fix:** `private.reverse_entry` now copies
+  `contact_id` and `open_item_document_id`, otherwise reversing a payment wouldn't reopen its invoice.
+- Why: Phase 2 sales, ADR-0003, ADR-0008.
+- Data: none.
+- ERD: §5.0, §5.3, §5.6.
+
+## 20261029100000_contacts_items.sql
+- What: `contacts` (customers/vendors in one table, entity type for ATC choice, TIN + branch code,
+  VAT status, withholding agent flag, default terms and ATC), `contact_persons`, `contact_addresses`,
+  `items` (service / non-inventory; `items_type_available_chk` blocks inventory types until Phase 7),
+  `save_contact()` RPC. Contacts and items are archived, never deleted.
+- Why: Phase 2; Q12 (one contacts table).
+- Data: none.
+- ERD: §5.3.
+
 ## 20261028100600_journal_rpcs.sql
 - What: `private.next_document_number()` (row-locked sequence, skips numbers already used),
   `private.reverse_entry()`, `private.post_journal_entry()`, `private.journal_permission()`; public

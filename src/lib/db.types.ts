@@ -61,6 +61,44 @@ isOneToOne: false
       referencedColumns: ["id","organization_id"]
     }
                   ]
+                },"allocations": {
+                  Row: {
+                    "allocation_date": string,"amount": number,"created_at": string,"created_by": string | null,"id": string,"journal_entry_id": string,"organization_id": string,"reversed_at": string | null,"source_document_id": string,"target_document_id": string,"withholding_amount": number,"withholding_code_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allocation_date": string,"amount": number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"journal_entry_id": string,"organization_id": string,"reversed_at"?: string | null,"source_document_id": string,"target_document_id": string,"withholding_amount"?: number,"withholding_code_id"?: string | null
+                  }
+                  Update: {
+                    "allocation_date"?: string,"amount"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"journal_entry_id"?: string,"organization_id"?: string,"reversed_at"?: string | null,"source_document_id"?: string,"target_document_id"?: string,"withholding_amount"?: number,"withholding_code_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "allocations_journal_entry_id_organization_id_fkey"
+      columns: ["journal_entry_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "journal_entries"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "allocations_source_document_id_organization_id_fkey"
+      columns: ["source_document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "allocations_target_document_id_organization_id_fkey"
+      columns: ["target_document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "allocations_withholding_code_id_organization_id_fkey"
+      columns: ["withholding_code_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "tax_codes"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"changed_columns": (string)[],"id": number,"new_data": Json | null,"occurred_at": string,"old_data": Json | null,"organization_id": string | null,"record_id": string | null,"table_name": string
@@ -141,6 +179,84 @@ isOneToOne: false
       referencedColumns: ["country_code"]
     }
                   ]
+                },"contact_addresses": {
+                  Row: {
+                    "city": string,"contact_id": string,"country_code": string,"id": string,"is_default": boolean,"kind": string,"line1": string,"organization_id": string,"postal_code": string,"province": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city"?: string,"contact_id": string,"country_code"?: string,"id"?: string,"is_default"?: boolean,"kind": string,"line1"?: string,"organization_id": string,"postal_code"?: string,"province"?: string
+                  }
+                  Update: {
+                    "city"?: string,"contact_id"?: string,"country_code"?: string,"id"?: string,"is_default"?: boolean,"kind"?: string,"line1"?: string,"organization_id"?: string,"postal_code"?: string,"province"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contact_addresses_contact_id_organization_id_fkey"
+      columns: ["contact_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"contact_persons": {
+                  Row: {
+                    "contact_id": string,"email": string | null,"id": string,"is_primary": boolean,"name": string,"organization_id": string,"phone": string | null,"position": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contact_id": string,"email"?: string | null,"id"?: string,"is_primary"?: boolean,"name": string,"organization_id": string,"phone"?: string | null,"position"?: string | null
+                  }
+                  Update: {
+                    "contact_id"?: string,"email"?: string | null,"id"?: string,"is_primary"?: boolean,"name"?: string,"organization_id"?: string,"phone"?: string | null,"position"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contact_persons_contact_id_organization_id_fkey"
+      columns: ["contact_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"contacts": {
+                  Row: {
+                    "company_name": string | null,"created_at": string,"created_by": string | null,"credit_limit": number | null,"currency_code": string,"default_sales_withholding_code_id": string | null,"display_name": string,"email": string | null,"entity_type": string,"id": string,"is_active": boolean,"is_customer": boolean,"is_vendor": boolean,"is_withholding_agent": boolean,"notes": string | null,"organization_id": string,"payment_terms_id": string | null,"phone": string | null,"tin": string | null,"tin_branch_code": string | null,"updated_at": string,"updated_by": string | null,"vat_status": string,"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit"?: number | null,"currency_code": string,"default_sales_withholding_code_id"?: string | null,"display_name": string,"email"?: string | null,"entity_type"?: string,"id"?: string,"is_active"?: boolean,"is_customer"?: boolean,"is_vendor"?: boolean,"is_withholding_agent"?: boolean,"notes"?: string | null,"organization_id": string,"payment_terms_id"?: string | null,"phone"?: string | null,"tin"?: string | null,"tin_branch_code"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_status"?: string,"website"?: string | null
+                  }
+                  Update: {
+                    "company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit"?: number | null,"currency_code"?: string,"default_sales_withholding_code_id"?: string | null,"display_name"?: string,"email"?: string | null,"entity_type"?: string,"id"?: string,"is_active"?: boolean,"is_customer"?: boolean,"is_vendor"?: boolean,"is_withholding_agent"?: boolean,"notes"?: string | null,"organization_id"?: string,"payment_terms_id"?: string | null,"phone"?: string | null,"tin"?: string | null,"tin_branch_code"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_status"?: string,"website"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contacts_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "contacts_default_sales_withholding_code_id_organization_id_fkey"
+      columns: ["default_sales_withholding_code_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "tax_codes"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "contacts_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contacts_payment_terms_id_organization_id_fkey"
+      columns: ["payment_terms_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "payment_terms"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
                 },"currencies": {
                   Row: {
                     "code": string,"minor_units": number,"name": string,"symbol": string
@@ -157,14 +273,14 @@ isOneToOne: false
                   ]
                 },"document_lines": {
                   Row: {
-                    "account_id": string | null,"branch_id": string | null,"credit": number,"debit": number,"description": string | null,"document_id": string,"id": string,"line_no": number,"organization_id": string,"tax_code_id": string | null
+                    "account_id": string | null,"branch_id": string | null,"credit": number,"debit": number,"description": string | null,"discount_rate": number,"document_id": string,"gross_amount": number,"id": string,"item_id": string | null,"line_amount": number,"line_no": number,"net_amount": number,"organization_id": string,"quantity": number | null,"tax_amount": number,"tax_code_id": string | null,"tax_rate": number,"unit_price": number | null,"vat_treatment": Database["public"]['Enums']["vat_treatment"] | null,"withholding_amount": number,"withholding_code_id": string | null,"withholding_rate": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id"?: string | null,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"document_id": string,"id"?: string,"line_no": number,"organization_id": string,"tax_code_id"?: string | null
+                    "account_id"?: string | null,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"discount_rate"?: number,"document_id": string,"gross_amount"?: number,"id"?: string,"item_id"?: string | null,"line_amount"?: number,"line_no": number,"net_amount"?: number,"organization_id": string,"quantity"?: number | null,"tax_amount"?: number,"tax_code_id"?: string | null,"tax_rate"?: number,"unit_price"?: number | null,"vat_treatment"?: Database["public"]['Enums']["vat_treatment"] | null,"withholding_amount"?: number,"withholding_code_id"?: string | null,"withholding_rate"?: number
                   }
                   Update: {
-                    "account_id"?: string | null,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"document_id"?: string,"id"?: string,"line_no"?: number,"organization_id"?: string,"tax_code_id"?: string | null
+                    "account_id"?: string | null,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"discount_rate"?: number,"document_id"?: string,"gross_amount"?: number,"id"?: string,"item_id"?: string | null,"line_amount"?: number,"line_no"?: number,"net_amount"?: number,"organization_id"?: string,"quantity"?: number | null,"tax_amount"?: number,"tax_code_id"?: string | null,"tax_rate"?: number,"unit_price"?: number | null,"vat_treatment"?: Database["public"]['Enums']["vat_treatment"] | null,"withholding_amount"?: number,"withholding_code_id"?: string | null,"withholding_rate"?: number
                   }
                   Relationships: [
                     {
@@ -192,10 +308,48 @@ isOneToOne: false
       referencedRelation: "documents"
       referencedColumns: ["id","organization_id"]
     },{
+      foreignKeyName: "document_lines_item_fk"
+      columns: ["item_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id","organization_id"]
+    },{
       foreignKeyName: "document_lines_tax_code_id_organization_id_fkey"
       columns: ["tax_code_id","organization_id"]
 isOneToOne: false
       referencedRelation: "tax_codes"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "document_lines_withholding_fk"
+      columns: ["withholding_code_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "tax_codes"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"document_relations": {
+                  Row: {
+                    "created_at": string,"from_document_id": string,"id": string,"organization_id": string,"relation": string,"to_document_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"from_document_id": string,"id"?: string,"organization_id": string,"relation": string,"to_document_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"from_document_id"?: string,"id"?: string,"organization_id"?: string,"relation"?: string,"to_document_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_relations_from_document_id_organization_id_fkey"
+      columns: ["from_document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "document_relations_to_document_id_organization_id_fkey"
+      columns: ["to_document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
       referencedColumns: ["id","organization_id"]
     }
                   ]
@@ -261,14 +415,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "branch_id": string | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"exchange_rate": number,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"posted_at": string | null,"posted_by": string | null,"reference": string | null,"status": Database["public"]['Enums']["document_status"],"tax_profile_id": string | null,"total": number,"updated_at": string,"updated_by": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "balance_due": number,"branch_id": string | null,"cash_account_id": string | null,"contact_id": string | null,"contact_snapshot": Json | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"discount_total": number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string | null,"exchange_rate": number,"expiry_date": string | null,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"payment_method": string | null,"payment_terms_id": string | null,"percentage_tax_total": number,"posted_at": string | null,"posted_by": string | null,"prices_include_tax": boolean,"reference": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["document_status"],"subtotal": number,"tax_profile_id": string | null,"tax_total": number,"terms_text": string | null,"total": number,"updated_at": string,"updated_by": string | null,"vat_exempt_amount": number,"vatable_amount": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"withholding_total": number,"zero_rated_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"exchange_rate"?: number,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"posted_at"?: string | null,"posted_by"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"tax_profile_id"?: string | null,"total"?: number,"updated_at"?: string,"updated_by"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Update: {
-                    "branch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"exchange_rate"?: number,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"posted_at"?: string | null,"posted_by"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"tax_profile_id"?: string | null,"total"?: number,"updated_at"?: string,"updated_by"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Relationships: [
                     {
@@ -276,6 +430,24 @@ isOneToOne: false
       columns: ["branch_id","organization_id"]
 isOneToOne: false
       referencedRelation: "branches"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "documents_cash_account_fk"
+      columns: ["cash_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "account_balances"
+      referencedColumns: ["account_id","organization_id"]
+    },{
+      foreignKeyName: "documents_cash_account_fk"
+      columns: ["cash_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "documents_contact_fk"
+      columns: ["contact_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
       referencedColumns: ["id","organization_id"]
     },{
       foreignKeyName: "documents_currency_code_fkey"
@@ -296,10 +468,122 @@ isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "documents_payment_terms_fk"
+      columns: ["payment_terms_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "payment_terms"
+      referencedColumns: ["id","organization_id"]
+    },{
       foreignKeyName: "documents_tax_profile_id_organization_id_fkey"
       columns: ["tax_profile_id","organization_id"]
 isOneToOne: false
       referencedRelation: "tax_profiles"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"email_messages": {
+                  Row: {
+                    "created_at": string,"document_id": string | null,"error": string | null,"id": string,"organization_id": string,"provider": string,"provider_message_id": string | null,"sent_by": string | null,"status": string,"subject": string,"to_addresses": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"document_id"?: string | null,"error"?: string | null,"id"?: string,"organization_id": string,"provider": string,"provider_message_id"?: string | null,"sent_by"?: string | null,"status": string,"subject": string,"to_addresses": (string)[]
+                  }
+                  Update: {
+                    "created_at"?: string,"document_id"?: string | null,"error"?: string | null,"id"?: string,"organization_id"?: string,"provider"?: string,"provider_message_id"?: string | null,"sent_by"?: string | null,"status"?: string,"subject"?: string,"to_addresses"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_messages_document_id_organization_id_fkey"
+      columns: ["document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "email_messages_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"items": {
+                  Row: {
+                    "cogs_account_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"inventory_account_id": string | null,"is_active": boolean,"item_type": Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"purchase_account_id": string | null,"purchase_price": number | null,"purchase_tax_code_id": string | null,"sales_account_id": string | null,"sales_price": number | null,"sales_tax_code_id": string | null,"sku": string | null,"unit": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"purchase_account_id"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name"?: string,"organization_id"?: string,"purchase_account_id"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "items_cogs_account_id_organization_id_fkey"
+      columns: ["cogs_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "account_balances"
+      referencedColumns: ["account_id","organization_id"]
+    },{
+      foreignKeyName: "items_cogs_account_id_organization_id_fkey"
+      columns: ["cogs_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "items_inventory_account_id_organization_id_fkey"
+      columns: ["inventory_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "account_balances"
+      referencedColumns: ["account_id","organization_id"]
+    },{
+      foreignKeyName: "items_inventory_account_id_organization_id_fkey"
+      columns: ["inventory_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "items_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "items_purchase_account_id_organization_id_fkey"
+      columns: ["purchase_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "account_balances"
+      referencedColumns: ["account_id","organization_id"]
+    },{
+      foreignKeyName: "items_purchase_account_id_organization_id_fkey"
+      columns: ["purchase_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "items_purchase_tax_code_id_organization_id_fkey"
+      columns: ["purchase_tax_code_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "tax_codes"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "items_sales_account_id_organization_id_fkey"
+      columns: ["sales_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "account_balances"
+      referencedColumns: ["account_id","organization_id"]
+    },{
+      foreignKeyName: "items_sales_account_id_organization_id_fkey"
+      columns: ["sales_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "items_sales_tax_code_id_organization_id_fkey"
+      columns: ["sales_tax_code_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "tax_codes"
       referencedColumns: ["id","organization_id"]
     }
                   ]
@@ -349,14 +633,14 @@ isOneToOne: false
                   ]
                 },"journal_lines": {
                   Row: {
-                    "account_id": string,"branch_id": string | null,"credit": number,"debit": number,"description": string | null,"document_line_id": string | null,"fc_credit": number,"fc_debit": number,"id": string,"journal_entry_id": string,"line_no": number,"organization_id": string,"tax_code_id": string | null
+                    "account_id": string,"branch_id": string | null,"contact_id": string | null,"credit": number,"debit": number,"description": string | null,"document_line_id": string | null,"fc_credit": number,"fc_debit": number,"id": string,"journal_entry_id": string,"line_no": number,"open_item_document_id": string | null,"organization_id": string,"tax_code_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"document_line_id"?: string | null,"fc_credit"?: number,"fc_debit"?: number,"id"?: string,"journal_entry_id": string,"line_no": number,"organization_id": string,"tax_code_id"?: string | null
+                    "account_id": string,"branch_id"?: string | null,"contact_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"document_line_id"?: string | null,"fc_credit"?: number,"fc_debit"?: number,"id"?: string,"journal_entry_id": string,"line_no": number,"open_item_document_id"?: string | null,"organization_id": string,"tax_code_id"?: string | null
                   }
                   Update: {
-                    "account_id"?: string,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"document_line_id"?: string | null,"fc_credit"?: number,"fc_debit"?: number,"id"?: string,"journal_entry_id"?: string,"line_no"?: number,"organization_id"?: string,"tax_code_id"?: string | null
+                    "account_id"?: string,"branch_id"?: string | null,"contact_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"document_line_id"?: string | null,"fc_credit"?: number,"fc_debit"?: number,"id"?: string,"journal_entry_id"?: string,"line_no"?: number,"open_item_document_id"?: string | null,"organization_id"?: string,"tax_code_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -378,6 +662,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id","organization_id"]
     },{
+      foreignKeyName: "journal_lines_contact_fk"
+      columns: ["contact_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id","organization_id"]
+    },{
       foreignKeyName: "journal_lines_document_line_id_organization_id_fkey"
       columns: ["document_line_id","organization_id"]
 isOneToOne: false
@@ -388,6 +678,12 @@ isOneToOne: false
       columns: ["journal_entry_id","organization_id"]
 isOneToOne: false
       referencedRelation: "journal_entries"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "journal_lines_open_item_fk"
+      columns: ["open_item_document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
       referencedColumns: ["id","organization_id"]
     },{
       foreignKeyName: "journal_lines_tax_code_id_organization_id_fkey"
@@ -737,6 +1033,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"withholding_certificate_lines": {
+                  Row: {
+                    "allocation_id": string,"certificate_id": string,"id": string,"income_payment": number,"organization_id": string,"tax_code_id": string,"tax_withheld": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allocation_id": string,"certificate_id": string,"id"?: string,"income_payment": number,"organization_id": string,"tax_code_id": string,"tax_withheld": number
+                  }
+                  Update: {
+                    "allocation_id"?: string,"certificate_id"?: string,"id"?: string,"income_payment"?: number,"organization_id"?: string,"tax_code_id"?: string,"tax_withheld"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "withholding_certificate_lines_allocation_id_organization_i_fkey"
+      columns: ["allocation_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "allocations"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "withholding_certificate_lines_certificate_id_organization__fkey"
+      columns: ["certificate_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "withholding_certificates"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "withholding_certificate_lines_tax_code_id_organization_id_fkey"
+      columns: ["tax_code_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "tax_codes"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"withholding_certificates": {
+                  Row: {
+                    "certificate_no": string | null,"contact_id": string,"created_at": string,"direction": string,"form_code": string,"id": string,"notes": string | null,"organization_id": string,"period_from": string,"period_to": string,"received_date": string | null,"status": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "certificate_no"?: string | null,"contact_id": string,"created_at"?: string,"direction"?: string,"form_code"?: string,"id"?: string,"notes"?: string | null,"organization_id": string,"period_from": string,"period_to": string,"received_date"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "certificate_no"?: string | null,"contact_id"?: string,"created_at"?: string,"direction"?: string,"form_code"?: string,"id"?: string,"notes"?: string | null,"organization_id"?: string,"period_from"?: string,"period_to"?: string,"received_date"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "withholding_certificates_contact_id_organization_id_fkey"
+      columns: ["contact_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "withholding_certificates_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -780,6 +1134,66 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"apply_credit":
+{ Args: { "p_allocations": Json,"p_date"?: string,"p_source_document_id": string }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"ar_aging":
+{ Args: { "p_as_of"?: string,"p_organization_id": string }; Returns: {
+              "balance": number,"bucket": string,"contact_id": string,"contact_name": string,"days_overdue": number,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"number": string,"total": number
+            }[]
+                           },
+"calculate_tax_preview":
+{ Args: { "p_input": Json }; Returns: Json
+                           },
 "change_tax_registration":
 { Args: { "p_effective_from": string,"p_organization_id": string,"p_percentage_tax_basis"?: string,"p_percentage_tax_enabled"?: boolean,"p_percentage_tax_rate"?: number,"p_registration_type": Database["public"]['Enums']["registration_type"],"p_vat_rate"?: number }; Returns: {
               "branch_code": string,
@@ -810,6 +1224,58 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"convert_quote_to_invoice":
+{ Args: { "p_document_id": string }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "create_invitation":
 { Args: { "p_email": string,"p_organization_id": string,"p_role_id": string }; Returns: string
                            },
@@ -836,6 +1302,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"customer_statement":
+{ Args: { "p_contact_id": string,"p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "credit": number,"debit": number,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"is_opening": boolean,"number": string
+            }[]
+                           },
 "delete_draft_document":
 { Args: { "p_document_id": string }; Returns: undefined
                            },
@@ -844,32 +1315,243 @@ isOneToOne: false
               "email": string,"expires_at": string,"organization_name": string,"role_name": string
             }[]
                            },
-"post_document":
+"mark_document_sent":
 { Args: { "p_document_id": string }; Returns: {
-              "branch_id": string | null,
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
 "created_at": string,
 "created_by": string | null,
 "currency_code": string,
 "current_entry_id": string | null,
+"discount_total": number,
 "document_date": string,
 "document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
 "exchange_rate": number,
+"expiry_date": string | null,
 "id": string,
 "is_opening": boolean,
 "notes": string | null,
 "number": string | null,
 "organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
 "posted_at": string | null,
 "posted_by": string | null,
+"prices_include_tax": boolean,
 "reference": string | null,
+"sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
 "tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
 "total": number,
 "updated_at": string,
 "updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
 "void_reason": string | null,
 "voided_at": string | null,
-"voided_by": string | null
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"post_document":
+{ Args: { "p_document_id": string }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"refund_credit":
+{ Args: { "p_header": Json,"p_source_document_id": string }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"remove_allocation":
+{ Args: { "p_allocation_id": string }; Returns: undefined
+                           },
+"save_contact":
+{ Args: { "p_addresses"?: Json,"p_contact": Json,"p_contact_id": string,"p_organization_id": string,"p_persons"?: Json }; Returns: {
+              "company_name": string | null,
+"created_at": string,
+"created_by": string | null,
+"credit_limit": number | null,
+"currency_code": string,
+"default_sales_withholding_code_id": string | null,
+"display_name": string,
+"email": string | null,
+"entity_type": string,
+"id": string,
+"is_active": boolean,
+"is_customer": boolean,
+"is_vendor": boolean,
+"is_withholding_agent": boolean,
+"notes": string | null,
+"organization_id": string,
+"payment_terms_id": string | null,
+"phone": string | null,
+"tin": string | null,
+"tin_branch_code": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_status": string,
+"website": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "contacts"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_customer_payment":
+{ Args: { "p_allocations": Json,"p_document_id": string,"p_header": Json,"p_organization_id": string }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
             }
                           SetofOptions: {
         from: "*"
@@ -879,30 +1561,101 @@ isOneToOne: false
       } },
 "save_journal_document":
 { Args: { "p_document_date": string,"p_document_id": string,"p_document_type": Database["public"]['Enums']["document_type"],"p_lines": Json,"p_notes": string,"p_organization_id": string,"p_post"?: boolean,"p_reference": string }; Returns: {
-              "branch_id": string | null,
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
 "created_at": string,
 "created_by": string | null,
 "currency_code": string,
 "current_entry_id": string | null,
+"discount_total": number,
 "document_date": string,
 "document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
 "exchange_rate": number,
+"expiry_date": string | null,
 "id": string,
 "is_opening": boolean,
 "notes": string | null,
 "number": string | null,
 "organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
 "posted_at": string | null,
 "posted_by": string | null,
+"prices_include_tax": boolean,
 "reference": string | null,
+"sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
 "tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
 "total": number,
 "updated_at": string,
 "updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
 "void_reason": string | null,
 "voided_at": string | null,
-"voided_by": string | null
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_sales_document":
+{ Args: { "p_document_id": string,"p_document_type": Database["public"]['Enums']["document_type"],"p_header": Json,"p_lines": Json,"p_organization_id": string,"p_post"?: boolean }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
             }
                           SetofOptions: {
         from: "*"
@@ -930,6 +1683,58 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "organizations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_quote_status":
+{ Args: { "p_document_id": string,"p_status": Database["public"]['Enums']["document_status"] }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -995,30 +1800,49 @@ isOneToOne: false
       } },
 "void_document":
 { Args: { "p_document_id": string,"p_reason"?: string }; Returns: {
-              "branch_id": string | null,
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
 "created_at": string,
 "created_by": string | null,
 "currency_code": string,
 "current_entry_id": string | null,
+"discount_total": number,
 "document_date": string,
 "document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
 "exchange_rate": number,
+"expiry_date": string | null,
 "id": string,
 "is_opening": boolean,
 "notes": string | null,
 "number": string | null,
 "organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
 "posted_at": string | null,
 "posted_by": string | null,
+"prices_include_tax": boolean,
 "reference": string | null,
+"sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
 "tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
 "total": number,
 "updated_at": string,
 "updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
 "void_reason": string | null,
 "voided_at": string | null,
-"voided_by": string | null
+"voided_by": string | null,
+"withholding_total": number,
+"zero_rated_amount": number
             }
                           SetofOptions: {
         from: "*"

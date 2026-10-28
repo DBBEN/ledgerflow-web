@@ -1,0 +1,138 @@
+[
+  {
+    "name": "VAT exclusive, one vatable line",
+    "input": { "prices_include_tax": false, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "1", "unit_price": "100", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": null }
+    ] },
+    "expected": {
+      "lines": [{ "line_amount": "100.00", "net_amount": "100.00", "tax_amount": "12.00", "gross_amount": "112.00", "withholding_base": "0.00", "withholding_amount": "0.00" }],
+      "totals": { "subtotal": "100.00", "discount_total": "0.00", "vatable_amount": "100.00", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "12.00", "total": "112.00", "withholding_total": "0.00", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "VAT inclusive, one vatable line",
+    "input": { "prices_include_tax": true, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "1", "unit_price": "112", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": null }
+    ] },
+    "expected": {
+      "lines": [{ "line_amount": "112.00", "net_amount": "100.00", "tax_amount": "12.00", "gross_amount": "112.00", "withholding_base": "0.00", "withholding_amount": "0.00" }],
+      "totals": { "subtotal": "100.00", "discount_total": "0.00", "vatable_amount": "100.00", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "12.00", "total": "112.00", "withholding_total": "0.00", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "VAT inclusive rounding keeps the gross price",
+    "input": { "prices_include_tax": true, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "3", "unit_price": "33.33", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": null }
+    ] },
+    "expected": {
+      "lines": [{ "line_amount": "99.99", "net_amount": "89.28", "tax_amount": "10.71", "gross_amount": "99.99", "withholding_base": "0.00", "withholding_amount": "0.00" }],
+      "totals": { "subtotal": "89.28", "discount_total": "0.00", "vatable_amount": "89.28", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "10.71", "total": "99.99", "withholding_total": "0.00", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "VAT exclusive rounds per line (Q6)",
+    "input": { "prices_include_tax": false, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "1", "unit_price": "10.05", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": null },
+      { "quantity": "1", "unit_price": "10.05", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": null },
+      { "quantity": "1", "unit_price": "10.05", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": null }
+    ] },
+    "expected": {
+      "lines": [
+        { "line_amount": "10.05", "net_amount": "10.05", "tax_amount": "1.21", "gross_amount": "11.26", "withholding_base": "0.00", "withholding_amount": "0.00" },
+        { "line_amount": "10.05", "net_amount": "10.05", "tax_amount": "1.21", "gross_amount": "11.26", "withholding_base": "0.00", "withholding_amount": "0.00" },
+        { "line_amount": "10.05", "net_amount": "10.05", "tax_amount": "1.21", "gross_amount": "11.26", "withholding_base": "0.00", "withholding_amount": "0.00" }
+      ],
+      "totals": { "subtotal": "30.15", "discount_total": "0.00", "vatable_amount": "30.15", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "3.63", "total": "33.78", "withholding_total": "0.00", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "Vatable, zero-rated and exempt lines",
+    "input": { "prices_include_tax": false, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "1", "unit_price": "1000", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": null },
+      { "quantity": "1", "unit_price": "500", "discount_rate": "0", "vat_treatment": "zero_rated", "tax_rate": "0", "withholding_rate": null },
+      { "quantity": "1", "unit_price": "200", "discount_rate": "0", "vat_treatment": "exempt", "tax_rate": "0", "withholding_rate": null }
+    ] },
+    "expected": {
+      "lines": [
+        { "line_amount": "1000.00", "net_amount": "1000.00", "tax_amount": "120.00", "gross_amount": "1120.00", "withholding_base": "0.00", "withholding_amount": "0.00" },
+        { "line_amount": "500.00", "net_amount": "500.00", "tax_amount": "0.00", "gross_amount": "500.00", "withholding_base": "0.00", "withholding_amount": "0.00" },
+        { "line_amount": "200.00", "net_amount": "200.00", "tax_amount": "0.00", "gross_amount": "200.00", "withholding_base": "0.00", "withholding_amount": "0.00" }
+      ],
+      "totals": { "subtotal": "1700.00", "discount_total": "0.00", "vatable_amount": "1000.00", "vat_exempt_amount": "200.00", "zero_rated_amount": "500.00", "tax_total": "120.00", "total": "1820.00", "withholding_total": "0.00", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "Line discount is taken before VAT",
+    "input": { "prices_include_tax": false, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "2", "unit_price": "250", "discount_rate": "0.1", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": null }
+    ] },
+    "expected": {
+      "lines": [{ "line_amount": "450.00", "net_amount": "450.00", "tax_amount": "54.00", "gross_amount": "504.00", "withholding_base": "0.00", "withholding_amount": "0.00" }],
+      "totals": { "subtotal": "450.00", "discount_total": "50.00", "vatable_amount": "450.00", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "54.00", "total": "504.00", "withholding_total": "0.00", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "Withholding is on the amount net of VAT (Q7)",
+    "input": { "prices_include_tax": false, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "1", "unit_price": "10000", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": "0.02" }
+    ] },
+    "expected": {
+      "lines": [{ "line_amount": "10000.00", "net_amount": "10000.00", "tax_amount": "1200.00", "gross_amount": "11200.00", "withholding_base": "10000.00", "withholding_amount": "200.00" }],
+      "totals": { "subtotal": "10000.00", "discount_total": "0.00", "vatable_amount": "10000.00", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "1200.00", "total": "11200.00", "withholding_total": "200.00", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "Withholding with VAT-inclusive prices",
+    "input": { "prices_include_tax": true, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "1", "unit_price": "11200", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": "0.02" }
+    ] },
+    "expected": {
+      "lines": [{ "line_amount": "11200.00", "net_amount": "10000.00", "tax_amount": "1200.00", "gross_amount": "11200.00", "withholding_base": "10000.00", "withholding_amount": "200.00" }],
+      "totals": { "subtotal": "10000.00", "discount_total": "0.00", "vatable_amount": "10000.00", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "1200.00", "total": "11200.00", "withholding_total": "200.00", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "Non-VAT with 3% percentage tax accrual (Q5)",
+    "input": { "prices_include_tax": false, "minor_units": 2, "percentage_tax_rate": "0.03", "lines": [
+      { "quantity": "1", "unit_price": "1500", "discount_rate": "0", "vat_treatment": "none", "tax_rate": "0", "withholding_rate": null },
+      { "quantity": "1", "unit_price": "2500.50", "discount_rate": "0", "vat_treatment": "none", "tax_rate": "0", "withholding_rate": null }
+    ] },
+    "expected": {
+      "lines": [
+        { "line_amount": "1500.00", "net_amount": "1500.00", "tax_amount": "0.00", "gross_amount": "1500.00", "withholding_base": "0.00", "withholding_amount": "0.00" },
+        { "line_amount": "2500.50", "net_amount": "2500.50", "tax_amount": "0.00", "gross_amount": "2500.50", "withholding_base": "0.00", "withholding_amount": "0.00" }
+      ],
+      "totals": { "subtotal": "4000.50", "discount_total": "0.00", "vatable_amount": "0.00", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "0.00", "total": "4000.50", "withholding_total": "0.00", "percentage_tax_total": "120.02" }
+    }
+  },
+  {
+    "name": "Non-VAT seller, 1% withholding, 4-decimal unit price",
+    "input": { "prices_include_tax": false, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "4", "unit_price": "1234.567", "discount_rate": "0", "vat_treatment": "none", "tax_rate": "0", "withholding_rate": "0.01" }
+    ] },
+    "expected": {
+      "lines": [{ "line_amount": "4938.27", "net_amount": "4938.27", "tax_amount": "0.00", "gross_amount": "4938.27", "withholding_base": "4938.27", "withholding_amount": "49.38" }],
+      "totals": { "subtotal": "4938.27", "discount_total": "0.00", "vatable_amount": "0.00", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "0.00", "total": "4938.27", "withholding_total": "49.38", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "Fractional quantity",
+    "input": { "prices_include_tax": false, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "2.5", "unit_price": "99.99", "discount_rate": "0", "vat_treatment": "vatable", "tax_rate": "0.12", "withholding_rate": null }
+    ] },
+    "expected": {
+      "lines": [{ "line_amount": "249.98", "net_amount": "249.98", "tax_amount": "30.00", "gross_amount": "279.98", "withholding_base": "0.00", "withholding_amount": "0.00" }],
+      "totals": { "subtotal": "249.98", "discount_total": "0.00", "vatable_amount": "249.98", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "30.00", "total": "279.98", "withholding_total": "0.00", "percentage_tax_total": "0.00" }
+    }
+  },
+  {
+    "name": "Half a centavo rounds away from zero",
+    "input": { "prices_include_tax": false, "minor_units": 2, "percentage_tax_rate": null, "lines": [
+      { "quantity": "1", "unit_price": "10.005", "discount_rate": "0", "vat_treatment": "none", "tax_rate": "0", "withholding_rate": null }
+    ] },
+    "expected": {
+      "lines": [{ "line_amount": "10.01", "net_amount": "10.01", "tax_amount": "0.00", "gross_amount": "10.01", "withholding_base": "0.00", "withholding_amount": "0.00" }],
+      "totals": { "subtotal": "10.01", "discount_total": "0.00", "vatable_amount": "0.00", "vat_exempt_amount": "0.00", "zero_rated_amount": "0.00", "tax_total": "0.00", "total": "10.01", "withholding_total": "0.00", "percentage_tax_total": "0.00" }
+    }
+  }
+]

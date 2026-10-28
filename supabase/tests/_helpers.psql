@@ -106,3 +106,59 @@ $$;
 create function pg_temp.document_by_reference(p_org uuid, p_reference text) returns uuid language sql security definer as $$
   select id from public.documents where organization_id = p_org and reference = p_reference;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Sales helpers (Phase 2)
+-- ---------------------------------------------------------------------------
+
+create function pg_temp.customer(p_org uuid, p_name text, p_withholding_agent boolean default false) returns uuid
+language sql security definer as $$
+  insert into public.contacts (organization_id, display_name, currency_code, is_customer, is_withholding_agent, tin)
+  values (p_org, p_name, 'PHP', true, p_withholding_agent, '111-222-333')
+  returning id;
+$$;
+
+create function pg_temp.tax_code(p_org uuid, p_code text) returns uuid language sql security definer as $$
+  select id from public.tax_codes where organization_id = p_org and code = p_code;
+$$;
+
+-- One invoice line as JSON for save_sales_document.
+create function pg_temp.sales_line(p_account uuid, p_price text, p_tax_code uuid default null,
+  p_withholding_code uuid default null, p_quantity text default '1') returns jsonb language sql as $$
+  select jsonb_build_object('description', 'Service', 'quantity', p_quantity, 'unit_price', p_price, 'discount_rate', '0',
+    'account_id', p_account, 'tax_code_id', p_tax_code, 'withholding_code_id', p_withholding_code);
+$$;
+
+create function pg_temp.sales_header(p_customer uuid, p_date text, p_extra jsonb default '{}') returns jsonb language sql as $$
+  select jsonb_build_object('contact_id', p_customer, 'document_date', p_date) || p_extra;
+$$;
+
+-- The document's current journal entry as "code:+debit/-credit" pairs in line order.
+create function pg_temp.entry_of(p_document uuid) returns text language sql security definer as $$
+  select string_agg(a.code || ':' || case when jl.debit > 0 then '+' || jl.debit::numeric(19,2) else '-' || jl.credit::numeric(19,2) end,
+                    ' ' order by jl.line_no)
+  from public.documents d
+  join public.journal_lines jl on jl.journal_entry_id = d.current_entry_id
+  join public.accounts a on a.id = jl.account_id
+  where d.id = p_document;
+$$;
+
+create function pg_temp.doc_row(p_document uuid) returns public.documents language sql security definer as $$
+  select * from public.documents where id = p_document;
+$$;
+
+-- AR control balance of an organization (debit − credit).
+create function pg_temp.ar_balance(p_org uuid) returns numeric language sql security definer as $$
+  select coalesce(sum(jl.debit - jl.credit), 0) from public.journal_lines jl
+  join public.accounts a on a.id = jl.account_id and a.system_key = 'accounts_receivable'
+  where jl.organization_id = p_org;
+$$;
+
+-- Named ids shared between statements of a test (survive role switches).
+create temp table _ids (k text primary key, v uuid);
+create function pg_temp.put(p_key text, p_value uuid) returns uuid language sql security definer as $$
+  insert into _ids values (p_key, p_value) on conflict (k) do update set v = excluded.v returning v;
+$$;
+create function pg_temp.get(p_key text) returns uuid language sql security definer as $$
+  select v from _ids where k = p_key;
+$$;
