@@ -86,7 +86,12 @@ export async function getTopExpenses(organizationId: string, months: PeriodMonth
   const rows = data ?? [];
   const top: ExpenseSlice[] = rows.slice(0, 5).map((r) => ({ label: r.name, code: r.code, amount: r.amount }));
   const rest = rows.slice(5);
-  if (rest.length) top.push({ label: `Other (${rest.length} accounts)`, code: null, amount: sum(rest.map((r) => r.amount)).toFixed(2) });
+  // The five categorical hues go to the top five; the rest share the neutral "other" slice, which
+  // keeps the account's own name when there is only one.
+  if (rest.length) {
+    const label = rest.length === 1 ? rest[0].name : `Other (${rest.length} accounts)`;
+    top.push({ label, code: null, amount: sum(rest.map((r) => r.amount)).toFixed(2) });
+  }
   return { total: sum(rows.map((r) => r.amount)).toFixed(2), slices: top };
 }
 

@@ -13,6 +13,7 @@ import { cashAccounts, getCashFlow, getIncomeExpense, getTopExpenses, parsePerio
 import { CashFlowChart } from "@/features/dashboard/components/cash-flow-chart";
 import { IncomeExpenseChart } from "@/features/dashboard/components/income-expense-chart";
 import { PeriodSelect } from "@/features/dashboard/components/period-select";
+import { TopExpensesChart } from "@/features/dashboard/components/top-expenses-chart";
 import { monthLabel } from "@/features/dashboard/components/chart-utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -54,7 +55,6 @@ export default async function DashboardPage({
     { done: (customers.count ?? 0) > 0, label: "Add your customers", href: `${base}/sales/customers` },
     { done: (members.count ?? 0) > 1, label: "Invite your team or accountant", href: `${base}/settings/users` },
   ];
-  const expenseMax = topExpenses.slices.reduce((m, s) => (toDecimal(s.amount).gt(m) ? toDecimal(s.amount) : m), toDecimal(0));
   const firstMonth = cashFlow.points[0]?.month;
 
   return (
@@ -129,7 +129,7 @@ export default async function DashboardPage({
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Top expenses</CardTitle>
-            <CardDescription>{formatMoney(topExpenses.total, currency)} in total</CardDescription>
+            <CardDescription>Largest expense accounts, accrual basis</CardDescription>
             <CardAction>
               <PeriodSelect param="te" value={periods.te} label="Top expenses" />
             </CardAction>
@@ -138,31 +138,7 @@ export default async function DashboardPage({
             {topExpenses.slices.length === 0 ? (
               <p className="text-sm text-muted-foreground">No expenses in this period.</p>
             ) : (
-              <ul className="space-y-4" aria-label="Top expenses">
-                {topExpenses.slices.map((s) => {
-                  const share = expenseMax.isZero() ? 0 : toDecimal(s.amount).div(expenseMax).times(100).toDecimalPlaces(1).toNumber();
-                  const pct = toDecimal(topExpenses.total).isZero() ? "0" : toDecimal(s.amount).div(toDecimal(topExpenses.total)).times(100).toDecimalPlaces(0).toString();
-                  return (
-                    <li key={s.label} className="text-sm">
-                      <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                        <span className="truncate">
-                          {s.code ? <span className="mr-1.5 font-mono text-xs text-muted-foreground">{s.code}</span> : null}
-                          {s.label}
-                        </span>
-                        <span className="shrink-0 tabular-nums">
-                          {formatMoney(s.amount, currency)} <span className="text-xs text-muted-foreground">{pct}%</span>
-                        </span>
-                      </div>
-                      <div className="h-2 rounded-full bg-muted">
-                        <div
-                          className="h-2 rounded-full"
-                          style={{ width: `${Math.max(share, 1.5)}%`, background: s.code ? "var(--chart-1)" : "var(--chart-other)" }}
-                        />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <TopExpensesChart slices={topExpenses.slices} total={topExpenses.total} currency={currency} />
             )}
           </CardContent>
         </Card>
