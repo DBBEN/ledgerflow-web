@@ -435,3 +435,80 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Banking (Bayani Trading): bank details, a GCash wallet, transfers, bank rules, the October
+-- bank statement imported (most lines matched, a few left to review, including charges and
+-- interest not yet in the books) and September reconciled.
+-- ---------------------------------------------------------------------------
+
+do $$
+declare
+  v_accountant uuid := '22222222-2222-4222-8222-222222222222';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+  v_bank uuid;
+  v_gcash uuid;
+  v_rec uuid;
+  r record;
+begin
+  perform pg_temp.act_as(v_accountant);
+  v_bank := pg_temp.acct(v_vat, '1020');
+  perform public.save_bank_account(v_vat, v_bank,
+    jsonb_build_object('code', '1020', 'name', 'Cash in Bank', 'institution', 'BDO Unibank', 'account_number_last4', '0451'));
+  v_gcash := (public.save_bank_account(v_vat, null,
+    jsonb_build_object('code', '1040', 'name', 'GCash', 'kind', 'e_wallet', 'institution', 'GCash', 'account_number_last4', '7788'))).id;
+
+  perform public.save_transfer(v_vat, null, jsonb_build_object('document_date', '2026-09-15', 'from_account_id', v_bank,
+    'to_account_id', v_gcash, 'amount', '10000', 'notes', 'Top up GCash for deliveries'));
+  perform public.save_transfer(v_vat, null, jsonb_build_object('document_date', '2026-10-03', 'from_account_id', pg_temp.acct(v_vat, '1000'),
+    'to_account_id', v_bank, 'amount', '5000', 'reference', 'DS-1003', 'notes', 'Cash deposit'));
+
+  perform public.save_bank_rule(v_vat, null, jsonb_build_object('name', 'Bank service charges', 'match_text', 'service charge',
+    'direction', 'out', 'category_account_id', pg_temp.acct(v_vat, '6220')));
+  perform public.save_bank_rule(v_vat, null, jsonb_build_object('name', 'Interest earned', 'match_text', 'interest',
+    'direction', 'in', 'category_account_id', pg_temp.acct(v_vat, '4510')));
+
+  -- The October statement: what the bank shows for the book lines of October, plus a service
+  -- charge, interest and withholding on it that the books don't have yet.
+  perform public.import_bank_transactions(v_vat, v_bank, 'BDO-0451-2026-10.csv', 'csv', (
+    select jsonb_agg(row order by d) from (
+      select je.entry_date + case when d.document_type in ('customer_payment') then 1 else 0 end as d,
+             jsonb_build_object(
+               'txn_date', je.entry_date + case when d.document_type in ('customer_payment') then 1 else 0 end,
+               'description', upper(coalesce(case when jl.debit > 0 then 'Deposit ' else 'Payment ' end || c.display_name, je.memo, 'Transfer')),
+               'reference', d.number,
+               'amount', (jl.debit - jl.credit)::numeric(19, 2)) as row
+      from public.journal_lines jl
+      join public.journal_entries je on je.id = jl.journal_entry_id and je.entry_kind = 'original' and je.reversed_by_entry_id is null
+      join public.documents d on d.id = je.document_id
+      left join public.contacts c on c.id = d.contact_id
+      where jl.account_id = v_bank and je.entry_date between '2026-10-01' and '2026-10-28'
+      union all select date '2026-10-28', jsonb_build_object('txn_date', '2026-10-28', 'description', 'SERVICE CHARGE - BELOW MAINTAINING BALANCE', 'amount', -300)
+      union all select date '2026-10-28', jsonb_build_object('txn_date', '2026-10-28', 'description', 'INTEREST EARNED', 'amount', 18.75)
+      union all select date '2026-10-28', jsonb_build_object('txn_date', '2026-10-28', 'description', 'WITHHOLDING TAX ON INTEREST', 'amount', -3.75)
+    ) s));
+
+  -- Match everything dated before the 20th to its book line; later lines stay for review.
+  for r in
+    select t.id, (select c.journal_line_id from public.bank_match_candidates(t.id) c where c.exact and c.number = t.reference limit 1) as line
+    from public.bank_transactions t
+    where t.account_id = v_bank and t.txn_date < '2026-10-20' and t.reference is not null
+  loop
+    if r.line is not null then
+      perform public.match_bank_transaction(r.id, array[r.line]);
+    end if;
+  end loop;
+
+  -- September reconciled: every bank line up to 30 September ticked.
+  v_rec := (public.start_reconciliation(v_vat, v_bank, '2026-09-30',
+    (select coalesce(sum(jl.debit - jl.credit), 0) from public.journal_lines jl
+     join public.journal_entries je on je.id = jl.journal_entry_id
+     where jl.account_id = v_bank and je.entry_date <= '2026-09-30'))).id;
+  perform public.set_reconciliation_lines(v_rec, array(
+    select jl.id from public.journal_lines jl join public.journal_entries je on je.id = jl.journal_entry_id
+    where jl.account_id = v_bank and je.entry_date <= '2026-09-30'), true);
+  perform public.complete_reconciliation(v_rec);
+
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;

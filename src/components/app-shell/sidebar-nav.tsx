@@ -13,8 +13,10 @@ export function SidebarNav({ orgSlug, onNavigate }: { orgSlug: string; onNavigat
     const full = base + href;
     const section = full.split("/").slice(0, 4).join("/");
     if (href.startsWith("/settings")) return pathname.startsWith(section);
-    // "All reports" is the parent of every report page; only highlight it on the index.
+    // "All reports" and banking "Accounts" are parents of sibling pages; highlight them on
+    // their own pages only (an account page is still under Accounts).
     if (href === "/reports") return pathname === full;
+    if (href === "/banking") return pathname === full || (pathname.startsWith(`${full}/`) && !/\/banking\/(transfers|rules)(\/|$)/.test(pathname));
     return pathname === full || pathname.startsWith(`${full}/`);
   };
 

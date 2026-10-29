@@ -13,8 +13,8 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 1 | Foundation | ✅ approved 2026-10-28 |
 | 2 | Sales | ✅ approved 2026-10-29 |
 | 3 | Purchases | ✅ approved 2026-10-29 |
-| 4 | Reports & Dashboard | 🟨 built, in review |
-| 5 | Banking | ⬜ |
+| 4 | Reports & Dashboard | ✅ approved 2026-10-29 |
+| 5 | Banking | 🟨 built, in review |
 | 6 | Advanced | ⬜ |
 | 7+ | Inventory, BOM, manufacturing | ⬜ (design only) |
 
@@ -99,7 +99,7 @@ Not in Phase 3 (moved): comments on documents (Phase 6); EWT reduction on vendor
 attachments on sales documents in the UI (the table and policies support it); recurring bills
 (Phase 6).
 
-## Phase 4 — Reports & Dashboard 🟨 built, in review
+## Phase 4 — Reports & Dashboard ✅
 Must have (product owner, 2026-10-29): **Profit & Loss, Balance Sheet, Cash Flow Statement**, a
 **Sales report** and an **Expenses report**. The rest below are add-ons.
 - [x] Reports page grouped by business overview, sales, expenses, accountant and taxes; filters in
@@ -128,9 +128,31 @@ Not in Phase 4 (moved): purchases by item (purchases mostly post to accounts, no
 with inventory); BIR DAT files for SLS/SLP/QAP/SAWT (⚠️ Q25); scheduled or emailed reports
 (Phase 6); custom report builder (parking lot).
 
-## Phase 5 — Banking
-- Bank, e-wallet, credit card, cash accounts; transfers
-- CSV/OFX import with dedupe; bank rules; match and categorize; reconciliation
+## Phase 5 — Banking 🟨 built, in review
+Not a live connection to banks: statements downloaded from online banking are imported and
+checked against the books (product owner, 2026-10-29).
+- [x] Bank, e-wallet, credit card and cash accounts with bank details; overview with book
+      balance, lines to review and last reconciliation; account register with running balance
+- [x] Transfers between money accounts (deposits, top-ups, credit card payments): post, edit by
+      reversal, void
+- [x] Statement import: CSV with column mapping (guessed first; split or signed amounts; date
+      formats) and OFX/QFX; preview; duplicates skipped on re-import
+- [x] Bank rules (text, direction, amount range, account) that suggest how to record a line
+- [x] Review: match to one or more book transactions (suggested by amount and date), record as
+      expense (with VAT), transfer or journal, exclude, undo
+- [x] Reconciliation: start from the statement end date and balance, tick (matched lines
+      pre-ticked), difference to zero, finish, undo latest; reconciled transactions can't be
+      voided or edited until the reconciliation is undone
+- [x] Seed: BDO details, a GCash wallet, transfers, two rules, the October statement imported
+      (most lines matched, charges and interest to review), September reconciled
+- [x] Tests: pgTAP 18 files / 326 assertions (transfers, import dedupe, rules, matching,
+      categorizing, undo, reconciliation and its guard, permissions, isolation), Vitest statement
+      parsing, Playwright import → record → transfer
+
+Not in Phase 5 (moved): live bank feeds (not planned; no open banking APIs assumed); foreign-
+currency accounts and transfers (Phase 6, multi-currency); auto-applying rules without review
+(parking lot); bank deposit slips grouping several receipts (use a transfer from Undeposited
+Funds).
 
 ## Phase 6 — Advanced
 - Recurring invoices/bills/expenses (pg_cron + Edge Functions)

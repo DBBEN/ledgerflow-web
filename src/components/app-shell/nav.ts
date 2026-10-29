@@ -47,7 +47,15 @@ export const NAV: NavItem[] = [
       { label: "Withholding (2307)", href: "/purchases/withholding" },
     ],
   },
-  { label: "Banking", icon: BanknoteIcon, comingIn: "Phase 5" },
+  {
+    label: "Banking",
+    icon: BanknoteIcon,
+    children: [
+      { label: "Accounts", href: "/banking" },
+      { label: "Transfers", href: "/banking/transfers" },
+      { label: "Bank rules", href: "/banking/rules" },
+    ],
+  },
   {
     label: "Accountant",
     icon: BookOpenIcon,

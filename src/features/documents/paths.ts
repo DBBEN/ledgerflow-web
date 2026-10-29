@@ -17,6 +17,7 @@ const SEGMENTS: Partial<Record<DocumentType, string>> = {
   vendor_refund: "purchases/payments",
   journal: "accountant/journals",
   opening_balance: "accountant/opening-balances",
+  transfer: "banking/transfers",
 };
 
 export const DOCUMENT_TYPE_LABELS: Partial<Record<DocumentType, string>> = {
@@ -33,6 +34,7 @@ export const DOCUMENT_TYPE_LABELS: Partial<Record<DocumentType, string>> = {
   vendor_refund: "Refund",
   journal: "Journal",
   opening_balance: "Opening balance",
+  transfer: "Transfer",
 };
 
 export function documentHref(orgSlug: string, type: DocumentType, id: string) {

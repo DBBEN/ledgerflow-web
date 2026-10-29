@@ -182,7 +182,8 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 2) | `contacts`, `contact_persons`, `contact_addresses`, `items`, `document_relations`, `allocations`, `withholding_certificates` and `withholding_certificate_lines` (received side), `email_messages`; the sales columns of `documents` / `document_lines`; `journal_lines.contact_id` and `open_item_document_id`. Functions `calculate_lines`, `ar_aging`, `customer_statement`, and for the dashboard `cash_balance`, `dashboard_monthly`, `expenses_by_account`. |
 | ✅ Built (Phase 3) | `attachments` (on documents; private Storage bucket `attachments`); `contacts.default_purchase_withholding_code_id`; `documents.withholding_on_payment`; `document_lines.withholding_base`; the issued side of `withholding_certificates` (`issued_date`) and document-based `withholding_certificate_lines` (`document_id`). Functions `save_purchase_document`, `save_vendor_payment`, `set_purchase_order_status`, `convert_purchase_order_to_bill`, `ap_aging`, `vendor_statement`; `apply_credit`, `remove_allocation`, `refund_credit` serve both AR and AP. |
 | ✅ Built (Phase 4) | Reference: `tax_report_definitions`. No business tables. Report functions (all `security invoker`, reading `journal_lines`): `profit_and_loss` (accrual or cash basis), `account_balances_at`, `account_summary`, `cash_flow`, `sales_by`, `expenses_by`, `ledger_lines`, `vat_summary`, `vat_by_contact`, `withholding_summary`, `percentage_tax_summary`, `vat_threshold_status`, `global_search`. |
-| ⬜ Later | `comments` (Phase 6); attachments on contacts, items and bank transactions (with their phases); `exchange_rates` (Phase 6); banking tables (Phase 5); `recurring_schedules` (Phase 6); §5.7 (Phase 7+). |
+| ✅ Built (Phase 5) | `bank_accounts`, `bank_statement_imports`, `bank_transactions`, `bank_transaction_matches`, `bank_rules`, `bank_reconciliations`, `bank_reconciliation_lines`; `documents.transfer_account_id`. RPCs `save_bank_account`, `save_transfer`, `import_bank_transactions`, `save_bank_rule`, `delete_bank_rule`, `match_bank_transaction`, `categorize_bank_transaction`, `exclude_bank_transaction`, `undo_bank_transaction`, `start_reconciliation`, `set_reconciliation_lines`, `complete_reconciliation`, `undo_reconciliation`; reads `bank_accounts_overview`, `bank_register`, `bank_match_candidates`, `reconciliation_lines`. |
+| ⬜ Later | `comments` (Phase 6); attachments on contacts, items and bank transactions (with their phases); `exchange_rates` (Phase 6); `recurring_schedules` (Phase 6); §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
 
@@ -730,76 +731,87 @@ erDiagram
 
 ### 5.5 Banking
 
+Banking tables are keyed by the ledger account (`accounts.id`) of a cash, bank, e-wallet or
+credit-card account (or Undeposited Funds); `bank_accounts` only adds bank details. All of them
+are written by `SECURITY DEFINER` RPCs; members read them through RLS. Rules are in §6.8.
+
 ```mermaid
 erDiagram
-  ACCOUNTS ||--o| BANK_ACCOUNTS : "bank / e-wallet / credit card details"
-  BANK_ACCOUNTS ||--o{ BANK_STATEMENT_IMPORTS : "imported into"
+  ACCOUNTS ||--o| BANK_ACCOUNTS : "bank details"
+  ACCOUNTS ||--o{ BANK_STATEMENT_IMPORTS : "imported into"
   BANK_STATEMENT_IMPORTS ||--o{ BANK_TRANSACTIONS : "contains"
-  BANK_ACCOUNTS ||--o{ BANK_TRANSACTIONS : "feed for"
+  ACCOUNTS ||--o{ BANK_TRANSACTIONS : "statement lines of"
   BANK_TRANSACTIONS ||--o{ BANK_TRANSACTION_MATCHES : "matched by"
-  JOURNAL_LINES ||--o{ BANK_TRANSACTION_MATCHES : "matches"
-  BANK_TRANSACTIONS |o--o| DOCUMENTS : "categorized into (expense, deposit, transfer)"
-  BANK_ACCOUNTS ||--o{ BANK_RULES : "auto-categorize with"
-  BANK_ACCOUNTS ||--o{ BANK_RECONCILIATIONS : "reconciled by"
-  BANK_RECONCILIATIONS ||--o{ BANK_RECONCILIATION_LINES : "clears"
+  JOURNAL_LINES ||--o| BANK_TRANSACTION_MATCHES : "matches"
+  BANK_TRANSACTIONS |o--o| DOCUMENTS : "recorded as (expense, transfer, journal)"
+  BANK_RULES |o--o{ BANK_TRANSACTIONS : "suggests"
+  ACCOUNTS |o--o{ BANK_RULES : "limited to / records to"
+  ACCOUNTS ||--o{ BANK_RECONCILIATIONS : "reconciled by"
+  BANK_RECONCILIATIONS ||--o{ BANK_RECONCILIATION_LINES : "ticks"
   JOURNAL_LINES ||--o| BANK_RECONCILIATION_LINES : "cleared as"
+  DOCUMENTS }o--o| ACCOUNTS : "transfer: cash_account_id (from), transfer_account_id (to)"
 
   BANK_ACCOUNTS {
-    uuid account_id PK, FK "1:1 with ledger account"
+    uuid id PK
     uuid organization_id FK
-    text kind "bank | e_wallet | credit_card | cash"
+    uuid account_id FK, UK "cash / bank / e_wallet / credit_card"
     text institution "BDO, BPI, GCash, Maya, ..."
     text account_number_last4
-    text currency_code
   }
   BANK_STATEMENT_IMPORTS {
     uuid id PK
-    uuid bank_account_id FK
-    text format "csv | ofx | qfx"
-    text file_path
-    jsonb column_mapping
+    uuid account_id FK
+    text file_name
+    text format "csv | ofx"
     integer rows_imported
     integer rows_skipped_duplicate
   }
   BANK_TRANSACTIONS {
     uuid id PK
-    uuid bank_account_id FK
+    uuid account_id FK
     uuid import_id FK
     date txn_date
     text description
     text reference
-    numeric amount "signed: + deposit, - withdrawal"
-    text dedupe_hash UK "per bank account"
+    numeric amount "signed: + money in, - money out"
+    text dedupe_hash "UK with account_id"
     text status "unreviewed | matched | categorized | excluded"
-    uuid created_document_id FK
+    uuid document_id FK "set when categorized"
+    uuid rule_id FK "suggestion"
   }
   BANK_TRANSACTION_MATCHES {
     uuid id PK
     uuid bank_transaction_id FK
-    uuid journal_line_id FK
-    numeric amount
+    uuid journal_line_id FK, UK
   }
   BANK_RULES {
     uuid id PK
-    uuid bank_account_id FK "nullable: all accounts"
-    jsonb conditions "description contains, amount range"
-    jsonb action "account, contact, tax code"
+    uuid account_id FK "null: every account"
+    text name
     integer priority
+    text match_text "description contains, case-insensitive"
+    text direction "in | out | any"
+    numeric amount_min
+    numeric amount_max
+    uuid category_account_id FK
+    uuid contact_id FK
+    uuid tax_code_id FK
+    boolean is_active
   }
   BANK_RECONCILIATIONS {
     uuid id PK
-    uuid bank_account_id FK
+    uuid account_id FK
     date statement_end_date
-    numeric statement_ending_balance
+    numeric opening_balance "last completed ending balance"
+    numeric statement_ending_balance "debit - credit"
     numeric cleared_balance
     text status "in_progress | completed | undone"
     timestamptz completed_at
-    uuid completed_by FK
   }
   BANK_RECONCILIATION_LINES {
     uuid id PK
     uuid reconciliation_id FK
-    uuid journal_line_id FK "unique among completed reconciliations"
+    uuid journal_line_id FK, UK
   }
   ACCOUNTS {
     uuid id PK
@@ -1285,6 +1297,43 @@ the PDF all render, so the three never disagree. Filters are URL parameters.
 - **Row limits.** PostgREST returns at most `max_rows` (1000) rows per call; long detail reports
   (journal, account transactions) read page by page (`fetchAll`).
 
+### 6.8 Banking
+
+Migration `20261029101000_banking.sql`; UI in `src/features/banking`.
+
+- **Money accounts** are ledger accounts of subtype cash, bank, e-wallet or credit card, plus
+  Undeposited Funds (`private.is_money_account`). `save_bank_account` creates one (credit cards
+  are liabilities) with its bank details, or edits name, code and details.
+- **Transfers** (`document_type = transfer`) post when saved: Dr destination / Cr source. Editing
+  re-posts (reversal + new entry); voiding uses `void_document`. Credit card payments and
+  deposits of Undeposited Funds are transfers.
+- **Statement import.** The browser parses CSV (columns mapped by the user after a guess; one
+  signed amount or separate in/out columns; MDY, DMY or ISO dates) or OFX/QFX, and sends the lines
+  to `import_bank_transactions` (at most 5,000). A line is a duplicate when the account already
+  has one with the same date, amount, description (case and spacing ignored), reference and
+  occurrence among identical lines of the file, so two identical charges on one day both import
+  and re-importing a statement adds nothing.
+- **Rules** (`bank_rules`): the active rule with the lowest priority whose text appears in the
+  description and whose direction and amount range fit is stored as the line's suggestion. The
+  user still confirms each line; suggestions refresh when rules change.
+- **Review.** Each statement line is *matched* to one or more journal lines on the account that add
+  up to it (not already matched, not reversed or reversing; candidates within 45 days), or
+  *categorized*: recorded as an expense (amount includes VAT; VAT-registered organizations choose a
+  VAT treatment), a transfer with another money account, or a journal to any other account the
+  user may post to manually; the new document's line is matched to it. Lines can be excluded.
+  Undo removes a match, or voids the document a categorization created.
+- **Reversals.** Reversing an entry drops its lines from matches and from reconciliations in
+  progress; matched statement lines left with nothing go back to review, and a voided categorized
+  document sends its line back too. An edited categorized expense is re-matched to its new line.
+  An entry with a line in a **completed** reconciliation cannot be reversed (LF004): undo the
+  reconciliation first, latest first.
+- **Reconciliation.** Balances are debit − credit (the UI shows a credit card's balance owed as
+  positive). Opening balance = the last completed statement's ending balance (0 for the first, so
+  the opening-balance line is ticked too). Lines matched to statement lines up to the end date
+  start ticked; every tick is saved as it happens. It completes only when opening + ticked lines =
+  statement ending balance. One reconciliation in progress per account; statements end after the
+  last completed one.
+
 ## 7. Tax engine
 
 ### 7.1 Where it runs
@@ -1420,9 +1469,9 @@ System accounts are looked up by `accounts.system_key`.
 | Manual journal | as entered | as entered | Balanced by trigger; control accounts restricted. |
 | Opening balance | asset/expense balances | liability/equity/income balances; difference to Opening Balance Equity | Dated `books_start_date − 1`. |
 | Transfer | Destination bank/e-wallet | Source bank | Foreign currency: difference to FX gain/loss. |
-| Bank deposit (from Undeposited Funds) | Bank | Undeposited Funds | |
+| Deposit of Undeposited Funds | Bank | Undeposited Funds | A `transfer`. |
 | Credit card payment | Credit Card (liability) | Bank | A `transfer` between a bank and a credit-card account. |
-| Bank feed categorized as expense / deposit | creates an `expense` or `bank_deposit` document | | Posting follows that document's rule. |
+| Statement line recorded (categorized) | creates an `expense` (money out), a `transfer`, or a `journal` against the chosen account | | Posting follows that document's rule. The `bank_deposit` type is unused. |
 | Void of any document | mirror of the current entry | | `entry_kind = reversal`. |
 | Edit of posted document | reversal of old + new original | | See §6.2. |
 
@@ -1539,6 +1588,7 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q21 | 2307 "income payment": taken from the withholding the customer applied ÷ the ATC rate. Should it instead come from the invoice's net amount for the portion paid? | Withheld ÷ rate (matches when the customer withholds exactly the ATC rate). |
 | Q25 | SLS / SLP / QAP / SAWT: BIR takes these as DAT files from its own tools (RELIEF, Alphalist data entry). Should LedgerFlow produce those files, and in which version? Do purchases need the goods / services / capital goods split? | We produce the figures per contact on screen, CSV and PDF only, without the goods / services split. |
 | Q26 | Percentage tax on gross receipts: is the withholding a customer deducts part of the receipts for the 2551Q? | Yes; receipts are the amounts payments settled on invoices, withholding included. |
+| Q27 | Bank interest: banks withhold 20% final tax. Record interest gross with the final tax as an expense (or prepaid), or net? | The user records it from the statement as the bank shows it, usually two lines (interest credited, tax withheld), to accounts they choose. |
 
 **Decided by the product owner (2026-10-29):**
 

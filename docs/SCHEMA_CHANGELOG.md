@@ -16,6 +16,25 @@ Entry format:
 
 ---
 
+## 20261029101000_banking.sql
+- What: tables `bank_accounts`, `bank_statement_imports`, `bank_rules`, `bank_transactions`,
+  `bank_transaction_matches`, `bank_reconciliations`, `bank_reconciliation_lines` (RLS read for
+  members, written by RPCs; audit on accounts, rules, reconciliations); `documents.transfer_account_id`
+  and `documents_transfer_chk`; `document_permission` maps transfers to `banking.transactions.manage`.
+  Helpers `private.is_money_account`, `require_money_account`, `matching_rule`,
+  `refresh_rule_suggestions`, `lock_bank_transaction`, `lock_reconciliation`,
+  `reconciliation_cleared`. RPCs `save_bank_account`, `save_transfer`, `save_bank_rule`,
+  `delete_bank_rule`, `import_bank_transactions`, `match_bank_transaction`,
+  `categorize_bank_transaction`, `exclude_bank_transaction`, `undo_bank_transaction`,
+  `start_reconciliation`, `set_reconciliation_lines`, `complete_reconciliation`,
+  `undo_reconciliation`; reads `bank_accounts_overview`, `bank_register`, `bank_match_candidates`,
+  `reconciliation_lines`. Triggers: reversing an entry with reconciled lines is refused (LF004);
+  reversals release matches and in-progress ticks; voids release categorized lines; re-posted
+  categorized documents are re-matched.
+- Why: Phase 5 banking; rules in ARCHITECTURE §6.8; ⚠️ Q27.
+- Data: none (the demo seed adds banking data).
+- ERD: §5.0, §5.5; posting rules §8.3.
+
 ## 20261029100900_financial_reports.sql
 - What: reference table `tax_report_definitions` (RLS, read-only to members) seeded for PH;
   `tax_jurisdictions.rules.vat_threshold_warning_ratio`. Helpers `private.fiscal_year_start`,
