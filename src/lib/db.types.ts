@@ -553,14 +553,14 @@ isOneToOne: false
                   ]
                 },"contacts": {
                   Row: {
-                    "company_name": string | null,"created_at": string,"created_by": string | null,"credit_limit": number | null,"currency_code": string,"default_purchase_withholding_code_id": string | null,"default_sales_withholding_code_id": string | null,"display_name": string,"email": string | null,"entity_type": string,"id": string,"is_active": boolean,"is_customer": boolean,"is_vendor": boolean,"is_withholding_agent": boolean,"notes": string | null,"organization_id": string,"payment_terms_id": string | null,"phone": string | null,"tin": string | null,"tin_branch_code": string | null,"updated_at": string,"updated_by": string | null,"vat_status": string,"website": string | null
+                    "company_name": string | null,"created_at": string,"created_by": string | null,"credit_limit": number | null,"currency_code": string,"default_purchase_withholding_code_id": string | null,"default_sales_withholding_code_id": string | null,"display_name": string,"email": string | null,"entity_type": string,"id": string,"is_active": boolean,"is_customer": boolean,"is_vendor": boolean,"is_withholding_agent": boolean,"notes": string | null,"organization_id": string,"payment_terms_id": string | null,"phone": string | null,"send_reminders": boolean,"tin": string | null,"tin_branch_code": string | null,"updated_at": string,"updated_by": string | null,"vat_status": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit"?: number | null,"currency_code": string,"default_purchase_withholding_code_id"?: string | null,"default_sales_withholding_code_id"?: string | null,"display_name": string,"email"?: string | null,"entity_type"?: string,"id"?: string,"is_active"?: boolean,"is_customer"?: boolean,"is_vendor"?: boolean,"is_withholding_agent"?: boolean,"notes"?: string | null,"organization_id": string,"payment_terms_id"?: string | null,"phone"?: string | null,"tin"?: string | null,"tin_branch_code"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_status"?: string,"website"?: string | null
+                    "company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit"?: number | null,"currency_code": string,"default_purchase_withholding_code_id"?: string | null,"default_sales_withholding_code_id"?: string | null,"display_name": string,"email"?: string | null,"entity_type"?: string,"id"?: string,"is_active"?: boolean,"is_customer"?: boolean,"is_vendor"?: boolean,"is_withholding_agent"?: boolean,"notes"?: string | null,"organization_id": string,"payment_terms_id"?: string | null,"phone"?: string | null,"send_reminders"?: boolean,"tin"?: string | null,"tin_branch_code"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_status"?: string,"website"?: string | null
                   }
                   Update: {
-                    "company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit"?: number | null,"currency_code"?: string,"default_purchase_withholding_code_id"?: string | null,"default_sales_withholding_code_id"?: string | null,"display_name"?: string,"email"?: string | null,"entity_type"?: string,"id"?: string,"is_active"?: boolean,"is_customer"?: boolean,"is_vendor"?: boolean,"is_withholding_agent"?: boolean,"notes"?: string | null,"organization_id"?: string,"payment_terms_id"?: string | null,"phone"?: string | null,"tin"?: string | null,"tin_branch_code"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_status"?: string,"website"?: string | null
+                    "company_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"credit_limit"?: number | null,"currency_code"?: string,"default_purchase_withholding_code_id"?: string | null,"default_sales_withholding_code_id"?: string | null,"display_name"?: string,"email"?: string | null,"entity_type"?: string,"id"?: string,"is_active"?: boolean,"is_customer"?: boolean,"is_vendor"?: boolean,"is_withholding_agent"?: boolean,"notes"?: string | null,"organization_id"?: string,"payment_terms_id"?: string | null,"phone"?: string | null,"send_reminders"?: boolean,"tin"?: string | null,"tin_branch_code"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_status"?: string,"website"?: string | null
                   }
                   Relationships: [
                     {
@@ -1155,14 +1155,14 @@ isOneToOne: false
                   ]
                 },"organization_settings": {
                   Row: {
-                    "ewt_recognition": string,"invoice_template": NonNullable<Json>,"organization_id": string,"prices_include_tax_default": boolean,"rounding_mode": string,"updated_at": string,"updated_by": string | null,"withholding_enabled": boolean
+                    "ewt_recognition": string,"invoice_template": NonNullable<Json>,"organization_id": string,"payment_reminders": NonNullable<Json>,"prices_include_tax_default": boolean,"rounding_mode": string,"updated_at": string,"updated_by": string | null,"withholding_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"organization_id": string,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
+                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"organization_id": string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
                   }
                   Update: {
-                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"organization_id"?: string,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
+                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"organization_id"?: string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -1197,6 +1197,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "tax_jurisdictions"
       referencedColumns: ["country_code"]
+    }
+                  ]
+                },"payment_reminders": {
+                  Row: {
+                    "document_id": string,"id": string,"offset_days": number,"organization_id": string,"outbox_id": string | null,"queued_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "document_id": string,"id"?: string,"offset_days": number,"organization_id": string,"outbox_id"?: string | null,"queued_at"?: string
+                  }
+                  Update: {
+                    "document_id"?: string,"id"?: string,"offset_days"?: number,"organization_id"?: string,"outbox_id"?: string | null,"queued_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_reminders_document_id_organization_id_fkey"
+      columns: ["document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
     }
                   ]
                 },"payment_terms": {
@@ -2183,6 +2203,9 @@ isOneToOne: false
               "account_code": string,"account_name": string,"amount": number,"contact_id": string,"contact_name": string,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"item_id": string,"item_name": string,"number": string,"quantity": number,"status": Database["public"]['Enums']["document_status"],"total": number
             }[]
                            },
+"queue_payment_reminders":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "reconciliation_lines":
 { Args: { "p_reconciliation_id": string }; Returns: {
               "amount": number,"cleared": boolean,"contact_name": string,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"journal_line_id": string,"number": string,"statement_matched": boolean
@@ -2356,6 +2379,7 @@ isOneToOne: false
 "organization_id": string,
 "payment_terms_id": string | null,
 "phone": string | null,
+"send_reminders": boolean,
 "tin": string | null,
 "tin_branch_code": string | null,
 "updated_at": string,

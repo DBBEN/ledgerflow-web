@@ -13,7 +13,7 @@ import { convertQuote, deleteSalesDraft, markSent, postSalesDocument, setQuoteSt
 import { ApplyCreditDialog } from "./apply-credit-dialog";
 import { RefundDialog } from "./refund-dialog";
 import { SendEmailDialog } from "./send-email-dialog";
-import { documentEmailDefaults } from "../email-content";
+import { documentEmailDefaults, reminderEmailDefaults } from "../email-content";
 
 type Doc = {
   id: string;
@@ -57,6 +57,9 @@ export function DocumentActions({
     });
 
   const email = documentEmailDefaults({ ...doc, currency, sellerName });
+  const reminder = doc.dueDate
+    ? reminderEmailDefaults({ ...doc, balance: doc.balance, dueDate: doc.dueDate, today: new Date().toISOString().slice(0, 10), currency, sellerName })
+    : null;
   const isDraft = doc.status === "draft";
   const isVoid = doc.status === "void";
   const posted = !isDraft && !isVoid;
@@ -91,6 +94,17 @@ export function DocumentActions({
           defaultTo={doc.contactEmail ?? ""}
           defaultSubject={email.subject}
           defaultMessage={email.message}
+        />
+      ) : null}
+      {unpaid && reminder && permissions.post ? (
+        <SendEmailDialog
+          orgSlug={orgSlug}
+          documentId={doc.id}
+          defaultTo={doc.contactEmail ?? ""}
+          defaultSubject={reminder.subject}
+          defaultMessage={reminder.message}
+          triggerLabel="Send reminder"
+          title="Send a payment reminder"
         />
       ) : null}
       <Button variant="outline" asChild>

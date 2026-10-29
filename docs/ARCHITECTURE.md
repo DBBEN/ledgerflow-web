@@ -188,6 +188,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 6) | `recurring_schedules`, `documents.recurring_schedule_id`, `email_outbox`. RPCs `save_recurring_schedule`, `set_recurring_schedule_status`, `delete_recurring_schedule`, `run_recurring_schedules`; service role only: `run_due_recurring_schedules`, `claim_outbox_emails`, `complete_outbox_email`. |
 | ✅ Built (Phase 6) | Multi-currency: `exchange_rates`, `allocations.fx_gain_loss`; contacts' currency editable until they have documents. Functions `exchange_rate_on`; `ar_aging` / `ap_aging` add `currency_code`, `total_fc`, `balance_fc` (ADR-0015). |
 | ✅ Built (Phase 6) | Budgets: `budgets`, `budget_lines` (§5.2). RPCs `save_budget`, `delete_budget`; reads `account_monthly_actuals`, `budget_vs_actual`. |
+| ✅ Built (Phase 6) | Payment reminders: `organization_settings.payment_reminders`, `contacts.send_reminders`, `payment_reminders`; service role only `queue_payment_reminders`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -247,6 +248,7 @@ erDiagram
     text ewt_recognition "on_bill | on_payment"
     text rounding_mode "per_line | per_document"
     jsonb invoice_template "branding, colors, footer"
+    jsonb payment_reminders "{enabled, days: offsets from the due date}"
   }
   BRANCHES {
     uuid id PK
@@ -493,6 +495,8 @@ erDiagram
   ALLOCATIONS |o--o| JOURNAL_ENTRIES : "application / FX entry"
   DOCUMENTS ||--o{ EMAIL_MESSAGES : "sent as"
   DOCUMENTS ||--o{ EMAIL_OUTBOX : "waiting to be sent"
+  DOCUMENTS ||--o{ PAYMENT_REMINDERS : "reminded"
+  EMAIL_OUTBOX |o--o| PAYMENT_REMINDERS : "sent as"
   DOCUMENTS ||--o{ JOURNAL_ENTRIES : "posts"
 
   CONTACTS {
@@ -510,6 +514,7 @@ erDiagram
     uuid payment_terms_id FK
     numeric credit_limit
     boolean is_withholding_agent "customer withholds from us"
+    boolean send_reminders "payment reminders (Phase 6)"
     uuid default_sales_withholding_code_id FK
     uuid default_purchase_withholding_code_id FK "Phase 3"
     text email
@@ -655,6 +660,14 @@ erDiagram
     text_array to_addresses
     text status "pending | processing | done | failed"
     integer attempts
+  }
+  PAYMENT_REMINDERS {
+    uuid id PK
+    uuid organization_id FK
+    uuid document_id FK "the invoice"
+    integer offset_days "days from the due date; UK with the invoice"
+    uuid outbox_id FK
+    timestamptz queued_at
   }
   TAX_PROFILES {
     uuid id PK
@@ -1440,6 +1453,21 @@ report *Budget vs actual* (`src/features/reports/builders/budget.ts`, readable w
 - *Budget vs actual* sums the budget for every month the period touches (whole months) and the
   ledger for the exact dates (accrual), per account, with the difference (positive = favourable)
   and actual as % of budget; totals for income, expenses and net profit.
+
+### 6.12 Payment reminders
+
+Migration `20261029105000_payment_reminders.sql`; settings under Settings › Payment reminders
+(`settings.organization.manage`); wording in `src/features/sales/documents/email-content.ts`.
+
+- An organization turns reminders on and picks up to 6 days relative to the due date (from 30
+  before to 365 after; offered: 7 and 3 before, on the day, 1, 3, 7, 14, 30 and 60 after).
+- The daily job (§6.9) calls `queue_payment_reminders`: for each posted, unpaid, non-opening
+  invoice whose customer has an email and reminders on, a day whose date fell in the last 3 days
+  (a missed run catches up) and has no reminder yet is queued in `email_outbox`; when several
+  days qualify for one invoice, only the latest goes. `payment_reminders` makes each one go once.
+- The email ("Reminder" before or on the due date, "Overdue" after) names the invoice, its due
+  date and open balance in the invoice currency, with the PDF attached, and is logged on the
+  invoice like any email. *Send reminder* on an unpaid invoice sends one by hand.
 
 ## 7. Tax engine
 

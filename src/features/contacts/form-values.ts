@@ -19,6 +19,7 @@ export function toContactFormValues({ contact: c, persons, addresses }: NonNulla
     paymentTermsId: c.payment_terms_id ?? "",
     creditLimit: c.credit_limit ?? "",
     isWithholdingAgent: c.is_withholding_agent,
+    sendReminders: c.send_reminders,
     defaultSalesWithholdingCodeId: c.default_sales_withholding_code_id ?? "",
     defaultPurchaseWithholdingCodeId: c.default_purchase_withholding_code_id ?? "",
     notes: c.notes ?? "",

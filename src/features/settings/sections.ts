@@ -1,11 +1,12 @@
 import { ACCESS, type Access } from "@/lib/access";
 
-// Settings sections and who sees them. Organization is shown, read-only, to anyone who has any
-// settings access; the rest only to those who can manage them.
+// Settings sections and who sees them, in menu order. Organization is shown, read-only, to anyone
+// who has any settings access; the rest only to those who can manage them.
 export const SETTINGS_SECTIONS = [
   { href: "organization", label: "Organization", access: ACCESS.settings },
   { href: "tax", label: "Tax", access: ["settings.tax.manage"] },
   { href: "payment-terms", label: "Payment terms", access: ["settings.organization.manage"] },
+  { href: "reminders", label: "Payment reminders", access: ["settings.organization.manage"] },
   { href: "currencies", label: "Currencies", access: ["settings.currencies.manage"] },
   { href: "users", label: "Users & roles", access: ["settings.users.manage"] },
   { href: "numbering", label: "Numbering", access: ["settings.numbering.manage"] },

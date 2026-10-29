@@ -17,12 +17,16 @@ export function SendEmailDialog({
   defaultTo,
   defaultSubject,
   defaultMessage,
+  triggerLabel = "Send",
+  title = "Send by email",
 }: {
   orgSlug: string;
   documentId: string;
   defaultTo: string;
   defaultSubject: string;
   defaultMessage: string;
+  triggerLabel?: string;
+  title?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState(defaultTo);
@@ -36,12 +40,12 @@ export function SendEmailDialog({
       <DialogTrigger asChild>
         <Button variant="outline">
           <MailIcon />
-          Send
+          {triggerLabel}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Send by email</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>The PDF is attached.</DialogDescription>
         </DialogHeader>
         <FormError message={error} />

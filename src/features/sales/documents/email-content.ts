@@ -22,3 +22,24 @@ export function documentEmailHtml(message: string, sellerName: string, escape: (
   const paragraphs = message.split(/\n{2,}/).map((p) => `<p>${escape(p).replace(/\n/g, "<br>")}</p>`).join("");
   return `${paragraphs}<p style="color:#666;font-size:12px">${escape(sellerName)} · sent with LedgerFlow</p>`;
 }
+
+// A payment reminder for an unpaid invoice: before its due date, on it, or after it.
+export function reminderEmailDefaults(d: {
+  number: string | null;
+  contactName: string;
+  balance: string;
+  dueDate: string;
+  today: string;
+  currency: string;
+  sellerName: string;
+}) {
+  const days = Math.round((Date.parse(`${d.today}T00:00:00Z`) - Date.parse(`${d.dueDate}T00:00:00Z`)) / 86_400_000);
+  const amount = formatMoney(d.balance, d.currency);
+  const number = d.number ?? "";
+  const when =
+    days < 0 ? `is due on ${d.dueDate}` : days === 0 ? "is due today" : `was due on ${d.dueDate} (${days} day${days === 1 ? "" : "s"} ago)`;
+  return {
+    subject: `${days > 0 ? "Overdue" : "Reminder"}: invoice ${number} from ${d.sellerName}`.replace(/\s+/g, " "),
+    message: `Hi ${d.contactName},\n\nThis is a friendly reminder that invoice ${number} ${when}. The balance of ${amount} is still open; the invoice is attached.\n\nIf you have already paid, thank you, and please ignore this message.\n\n${d.sellerName}`,
+  };
+}

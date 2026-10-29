@@ -40,7 +40,7 @@ select is((select status || ' ' || occurrences || ' ' || coalesce(next_run_date:
 select is((select count(distinct created_by)::int || ' ' || bool_and(created_by = pg_temp.uid('staff_a'))
            from public.documents where recurring_schedule_id = pg_temp.get('monthly')),
           '1 true', 'documents are created as the member who set up the schedule');
-select is((select count(*)::int from public.email_outbox), 0, 'nothing is emailed unless auto-send is on');
+select is((select count(*)::int from public.email_outbox where organization_id = pg_temp.get('a')), 0, 'nothing is emailed unless auto-send is on');
 
 -- ---------------------------------------------------------------- validation and permissions
 select pg_temp.login(pg_temp.uid('staff_a'));
@@ -89,7 +89,7 @@ select pg_temp.put('nomail', (public.save_recurring_schedule(pg_temp.get('a'), n
 select pg_temp.logout();
 select private.run_recurring_schedule(pg_temp.get('sent'), '2026-04-30');
 select private.run_recurring_schedule(pg_temp.get('nomail'), '2026-04-30');
-select is((select string_agg(o.kind || ' ' || o.status || ' ' || array_to_string(o.to_addresses, ','), ', ') from public.email_outbox o),
+select is((select string_agg(o.kind || ' ' || o.status || ' ' || array_to_string(o.to_addresses, ','), ', ') from public.email_outbox o where o.organization_id = pg_temp.get('a')),
           'document pending ap@acme.test', 'auto-sent invoices wait in the outbox for the scheduled job');
 select is((select status || ': ' || error from public.email_messages where document_id in
              (select id from public.documents where recurring_schedule_id = pg_temp.get('nomail'))),

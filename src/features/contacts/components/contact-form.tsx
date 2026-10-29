@@ -207,6 +207,20 @@ export function ContactForm({
             )}
           />
           <FieldError errors={[errors.isCustomer]} />
+          {isCustomer ? (
+            <Controller
+              control={form.control}
+              name="sendReminders"
+              render={({ field }) => (
+                <Field orientation="horizontal">
+                  <Checkbox id="sendReminders" checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
+                  <FieldLabel htmlFor="sendReminders" className="font-normal">
+                    Send payment reminders for unpaid invoices (when reminders are on in Settings)
+                  </FieldLabel>
+                </Field>
+              )}
+            />
+          ) : null}
         </FieldGroup>
       </FieldSet>
 

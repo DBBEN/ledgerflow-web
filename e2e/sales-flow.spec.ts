@@ -39,8 +39,8 @@ test("accountant invoices a customer, emails the PDF and records the payment", a
   expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
 
   // Email it; Mailpit receives the message with the PDF attached.
-  await page.getByRole("button", { name: "Send" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Email sent")).toBeVisible();
   const search = await page.request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"${number}"`)}`);
   const found = (await search.json()) as { messages: { Attachments: number; To: { Address: string }[] }[] };

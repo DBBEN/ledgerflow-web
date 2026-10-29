@@ -187,7 +187,11 @@ Funds).
       account (started blank or from last year's actuals; same amount every month in one click);
       *Budget vs actual* report with differences and % of budget, CSV and PDF. pgTAP 22 files /
       403 assertions; Playwright: edit the plan → see it in the report.
-- Payment reminders; customer portal with pluggable payment gateway
+- [x] Payment reminders: Settings › Payment reminders (on/off, up to 6 days before or after the
+      due date), opt-out per customer, queued by the daily job and emailed with the invoice PDF
+      (each once; a missed day catches up), *Send reminder* by hand on unpaid invoices. pgTAP 23
+      files / 413 assertions; Playwright: settings + manual reminder delivered to Mailpit.
+- Customer portal with pluggable payment gateway
 - Sales orders, approvals (if confirmed)
 
 ## Phase 7+ — Inventory & BOM (future)

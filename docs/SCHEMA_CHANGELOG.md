@@ -16,6 +16,16 @@ Entry format:
 
 ---
 
+## 20261029105000_payment_reminders.sql
+- What: `organization_settings.payment_reminders` (`{enabled, days}`, checked by
+  `private.valid_reminder_settings`), `contacts.send_reminders` (default true; `save_contact`
+  replaced to set it), table `payment_reminders` (one row per invoice and day; RLS read only),
+  service-role function `queue_payment_reminders` (queues `email_outbox` rows of kind `reminder`).
+- Why: Phase 6 payment reminders; delivered by the scheduled job (ADR-0014).
+- Data: the demo seed turns reminders on for Bayani Trading (3 days before; 1, 7, 30 after).
+- ERD: §5.0, §5.1 (`ORGANIZATION_SETTINGS`), §5.3 (`CONTACTS.send_reminders`, `PAYMENT_REMINDERS`);
+  §6.12 added.
+
 ## 20261029104000_budgets.sql
 - What: permission `accountant.budgets.manage` (Admin, Accountant; synced to every org). Tables
   `budgets` (name unique per org, fiscal year start) and `budget_lines` (account, month, amount);

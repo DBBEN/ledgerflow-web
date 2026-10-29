@@ -646,3 +646,8 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- Payment reminders (Phase 6): on for Bayani Trading, 3 days before and 1, 7 and 30 days after
+-- the due date; the scheduled job sends them to Mailpit locally.
+update public.organization_settings set payment_reminders = '{"enabled": true, "days": [-3, 1, 7, 30]}'
+where organization_id = (select id from public.organizations where slug = 'bayani-trading');
