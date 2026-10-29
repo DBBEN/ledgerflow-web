@@ -16,6 +16,9 @@ npx supabase db reset       # migrations + seed (two demo organizations)
 npm run dev                 # http://localhost:3000
 ```
 
+Setting up on a new computer, resetting the stack or troubleshooting Docker: see
+[`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md).
+
 Demo users and the local-only password are listed at the top of [`supabase/seed.sql`](supabase/seed.sql).
 Local auth emails (magic links, password resets) and app emails (invoices, quotes, invitations, with
 `MAILPIT_URL` set) are caught by the local inbox at http://127.0.0.1:54324. Production uses Resend
