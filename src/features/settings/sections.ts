@@ -8,6 +8,7 @@ export const SETTINGS_SECTIONS = [
   { href: "payment-terms", label: "Payment terms", access: ["settings.organization.manage"] },
   { href: "reminders", label: "Payment reminders", access: ["settings.organization.manage"] },
   { href: "online-payments", label: "Online payments", access: ["settings.organization.manage"] },
+  { href: "approvals", label: "Approvals", access: ["settings.organization.manage"] },
   { href: "currencies", label: "Currencies", access: ["settings.currencies.manage"] },
   { href: "users", label: "Users & roles", access: ["settings.users.manage"] },
   { href: "numbering", label: "Numbering", access: ["settings.numbering.manage"] },

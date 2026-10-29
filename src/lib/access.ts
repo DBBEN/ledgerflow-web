@@ -11,6 +11,7 @@ export const ACCESS = {
   journals: ["accountant.journals.create", "accountant.journals.post", "accountant.journals.void"],
   openingBalances: ["accountant.opening_balances.manage"],
   budgets: ["accountant.budgets.manage"],
+  approvals: ["approvals.documents.approve"],
   reports: ["reports.financial.view"],
   settings: [
     "settings.organization.manage",

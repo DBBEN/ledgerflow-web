@@ -45,9 +45,10 @@ async function call<T>(orgSlug: string, run: (supabase: Awaited<ReturnType<typeo
 }
 
 // Posts a bill, expense or vendor credit; issues a purchase order.
-export async function postPurchaseDocument(orgSlug: string, documentId: string): Promise<ActionResult> {
+// The status after posting: pending_approval when it was sent for approval instead.
+export async function postPurchaseDocument(orgSlug: string, documentId: string): Promise<ActionResult<{ status: string }>> {
   const r = await call(orgSlug, (s) => s.rpc("post_document", { p_document_id: documentId }));
-  return r.ok ? { ok: true, data: undefined } : r;
+  return r.ok ? { ok: true, data: { status: r.data?.status ?? "" } } : r;
 }
 
 export async function voidPurchaseDocument(orgSlug: string, documentId: string, reason: string): Promise<ActionResult> {

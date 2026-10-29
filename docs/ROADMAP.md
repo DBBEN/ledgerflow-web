@@ -202,7 +202,11 @@ Funds).
       reopened); quote → sales order → invoice with the lines, currency and reference carried over;
       PDF "SALES ORDER". pgTAP 25 files / 442 assertions; Playwright: confirm → convert to invoice.
       Not built: partial invoicing and back orders.
-- Approvals (if confirmed)
+- [x] Approvals (maker-checker, Q13): Settings › Approvals picks the document types and an
+      optional amount; posting by a member who can't approve sends the document for approval (no
+      number, no ledger entry); Admins and Accountants approve (it posts) or reject with a reason,
+      from the document or the Approvals page; the submitter can withdraw. pgTAP 26 files / 458
+      assertions; Playwright: staff's large bill → accountant approves → numbered and posted.
 
 ## Phase 7+ — Inventory & BOM (future)
 - Warehouses, UoM, stock movements ledger, costing (weighted average / FIFO), adjustments

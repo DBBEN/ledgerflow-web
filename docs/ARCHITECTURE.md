@@ -194,6 +194,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 6) | Payment reminders: `organization_settings.payment_reminders`, `contacts.send_reminders`, `payment_reminders`; service role only `queue_payment_reminders`. |
 | ✅ Built (Phase 6) | Customer portal and online payments: `organization_settings.online_payments`, `customer_portal_links`, `payment_intents`. RPCs `create_portal_link`, `revoke_portal_link`, `save_online_payment_settings`; service role only `portal_summary`, `portal_document`, `portal_start_payment`, `portal_payment_intent`, `attach_payment_checkout`, `record_gateway_payment`. |
 | ✅ Built (Phase 6) | Sales orders: no new tables (`document_type = sales_order`). RPCs `set_sales_order_status`, `convert_quote_to_sales_order`, `convert_sales_order_to_invoice`; `save_sales_document` and `post_document` take sales orders. |
+| ✅ Built (Phase 6) | Approvals: `organization_settings.approvals`; `documents.submitted_at/_by`, `approved_at/_by`, `approval_note`; status `pending_approval` used. RPCs `approve_document`, `reject_document`, `withdraw_approval_request`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -255,6 +256,7 @@ erDiagram
     jsonb invoice_template "branding, colors, footer"
     jsonb payment_reminders "{enabled, days: offsets from the due date}"
     jsonb online_payments "{enabled, provider, account_id, run_as}"
+    jsonb approvals "{enabled, document_types, min_amount}"
   }
   BRANCHES {
     uuid id PK
@@ -599,6 +601,11 @@ erDiagram
     numeric total
     numeric balance_due "cache; open item from the ledger"
     uuid recurring_schedule_id FK "the schedule that created it"
+    timestamptz submitted_at "sent for approval"
+    uuid submitted_by FK
+    timestamptz approved_at
+    uuid approved_by FK
+    text approval_note "why it was rejected"
     jsonb contact_snapshot "customer name, TIN, address when posted"
     text notes
     text terms_text
@@ -1289,6 +1296,9 @@ stateDiagram-v2
   draft --> [*]: delete draft (hard delete, audited)
   draft --> posted: post_document() — journals, opening balances, expenses
   draft --> open: post_document() — invoices, bills, credits (Phase 2+)
+  draft --> pending_approval: post_document() by a member who can't approve (Phase 6, when required)
+  pending_approval --> open: approve_document() — posts it
+  pending_approval --> draft: reject_document() / withdraw_approval_request()
   posted --> posted: edit posted — reverse old entry + post new entry
   posted --> void: void_document() — reversal entry
   open --> open: edit posted — reverse old entry + post new entry
@@ -1529,6 +1539,21 @@ invoices (Sales › Sales orders).
   currency and rate, its number as the invoice reference), linked by `converted_to`. Partial
   invoicing and back orders are not built.
 
+### 6.15 Approvals
+
+Migration `20261029108000_approvals.sql`; Settings › Approvals; the Approvals page lists what is
+waiting (permission `approvals.documents.approve`: Admin, Accountant). Decides Q13.
+
+- An organization chooses which of invoices, sales receipts, credit notes, bills, expenses and
+  vendor credits need approval, optionally only from a base-currency amount (foreign totals at
+  their rate). Posting one (by hand, with *Save and post*, or by a recurring schedule) as a member
+  without the approve permission sets `pending_approval` instead: calculated, not numbered, no
+  ledger entry, not editable. Members who can approve post their own directly.
+- *Approve* (not by the submitter) posts it as entered (number, entry, status) and records the
+  approver; *Reject* needs a reason and returns it to draft with the reason shown; the submitter
+  (anyone who may edit drafts of its kind) can *Withdraw* it to draft.
+- Not covered: edits of documents already posted, payments, journals, multi-level approval.
+
 ## 7. Tax engine
 
 ### 7.1 Where it runs
@@ -1709,6 +1734,7 @@ System accounts are looked up by `accounts.system_key`.
 | Void posted documents | ✓ | ✓ | | |
 | Manual journals, chart of accounts, opening balances | ✓ | ✓ | | |
 | Bank reconciliation | ✓ | ✓ | | |
+| Approve documents sent for approval; budgets; exchange rates (Phase 6) | ✓ | ✓ | | |
 | Tax settings, numbering, lock date | ✓ | ✓ (lock date ⚠️) | | |
 | Users, roles, organization profile, billing | ✓ | | | |
 | Audit log | ✓ | ✓ | | |
@@ -1770,7 +1796,7 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q2 ✅ | **Editing posted documents.** Allow editing a posted invoice/bill (auto reversal + repost, like Zoho), or require void + recreate? | Allow edit when no allocations would be broken and dates are after the lock date. |
 | Q4 ✅ | **EWT timing on purchases.** Recognize EWT on the bill or on payment? | Org setting, default *on bill*. |
 | Q12 ✅ | **Contacts.** One `contacts` table with customer/vendor flags (one entity can be both), or separate customer and vendor records? | One table with flags. |
-| Q13 ✅ | **Approval workflow.** Do you need draft → pending approval → approved before posting (maker-checker)? | Not in Phase 1–3; `pending_approval` is reserved in the status enum. |
+| Q13 ✅ | **Approval workflow.** Do you need draft → pending approval → approved before posting (maker-checker)? | Not in Phase 1–3; `pending_approval` is reserved in the status enum. Built in Phase 6 as an option per organization (§6.15). |
 | Q14 ✅ | **Projects / cost centers / tags** on lines for reporting? | Not now; `journal_lines.branch_id` is the only dimension. Adding a `dimension_values` link later is additive. |
 
 **Tax and compliance rules to confirm with an accountant:**

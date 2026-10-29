@@ -8,6 +8,7 @@ import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { can, getOrgContext } from "@/lib/org-context";
+import { ApprovalBanner } from "@/features/approvals/components/approval-banner";
 import { trimRate } from "@/features/currencies/rates";
 import { toBase, toDecimal } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -90,6 +91,7 @@ export default async function PurchaseDocumentPage({ params }: { params: Promise
               create: can(context, "purchases.documents.create"),
               post: can(context, "purchases.documents.post"),
               void: can(context, "purchases.documents.void"),
+              approve: can(context, "approvals.documents.approve") && doc.submitted_by !== context.userId,
             }}
             doc={{
               id: doc.id,
@@ -105,6 +107,7 @@ export default async function PurchaseDocumentPage({ params }: { params: Promise
         }
       />
       {doc.status === "void" && doc.void_reason ? <p className="mb-4 text-sm text-muted-foreground">Void reason: {doc.void_reason}</p> : null}
+      <ApprovalBanner doc={doc} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

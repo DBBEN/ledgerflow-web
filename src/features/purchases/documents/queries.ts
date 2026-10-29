@@ -37,7 +37,7 @@ export async function getPurchaseDocument(organizationId: string, documentId: st
   const { data: doc } = await supabase
     .from("documents")
     .select(
-      "id, document_type, number, status, document_date, due_date, reference, notes, prices_include_tax, is_opening, contact_id, payment_terms_id, tax_profile_id, subtotal::text, discount_total::text, vatable_amount::text, vat_exempt_amount::text, zero_rated_amount::text, tax_total::text, withholding_total::text, total::text, balance_due::text, withholding_on_payment, contact_snapshot, posted_at, void_reason, currency_code, cash_account_id, payment_method, current_entry_id, recurring_schedule_id, exchange_rate::text, cash_account:accounts!documents_cash_account_fk(code, name)",
+      "id, document_type, number, status, document_date, due_date, reference, notes, prices_include_tax, is_opening, contact_id, payment_terms_id, tax_profile_id, subtotal::text, discount_total::text, vatable_amount::text, vat_exempt_amount::text, zero_rated_amount::text, tax_total::text, withholding_total::text, total::text, balance_due::text, withholding_on_payment, contact_snapshot, posted_at, void_reason, currency_code, cash_account_id, payment_method, current_entry_id, recurring_schedule_id, exchange_rate::text, submitted_at, submitted_by, approved_at, approved_by, approval_note, cash_account:accounts!documents_cash_account_fk(code, name)",
     )
     .eq("organization_id", organizationId)
     .eq("id", documentId)

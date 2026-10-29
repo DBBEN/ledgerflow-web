@@ -695,3 +695,21 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- Approvals (Phase 6): at Bayani Trading, invoices and bills from 50,000 need an Admin's or
+-- Accountant's approval when Staff post them; one bill from Staff is waiting.
+do $$
+declare
+  v_staff uuid := '33333333-3333-4333-8333-333333333333';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+begin
+  update public.organization_settings set approvals = '{"enabled": true, "document_types": ["invoice", "bill"], "min_amount": 50000}'
+  where organization_id = v_vat;
+  perform pg_temp.act_as(v_staff);
+  perform pg_temp.purchase(v_vat, 'bill', jsonb_build_object(
+      'contact_id', (select id from public.contacts where organization_id = v_vat and display_name = 'Metro Power and Water'),
+      'document_date', '2026-10-28', 'reference', 'Generator overhaul', 'payment_terms_id', pg_temp.terms(v_vat, 'Due on receipt')),
+    jsonb_build_array(pg_temp.buy(v_vat, '6110', 'Standby generator overhaul', 68000, 'VAT12')));
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;

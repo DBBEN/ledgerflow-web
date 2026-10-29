@@ -13,6 +13,7 @@ import { convertQuote, convertQuoteToSalesOrder, convertSalesOrder, deleteSalesD
 import { ApplyCreditDialog } from "./apply-credit-dialog";
 import { RefundDialog } from "./refund-dialog";
 import { SendEmailDialog } from "./send-email-dialog";
+import { ApprovalActions } from "@/features/approvals/components/approval-actions";
 import { documentEmailDefaults, reminderEmailDefaults } from "../email-content";
 
 type Doc = {
@@ -42,7 +43,7 @@ export function DocumentActions({
   orgSlug: string;
   doc: Doc;
   base: string;
-  permissions: { create: boolean; post: boolean; void: boolean };
+  permissions: { create: boolean; post: boolean; void: boolean; approve: boolean };
   currency: string;
   sellerName: string;
   cashAccounts: { id: string; code: string; name: string }[];
@@ -62,7 +63,8 @@ export function DocumentActions({
     : null;
   const isDraft = doc.status === "draft";
   const isVoid = doc.status === "void";
-  const posted = !isDraft && !isVoid;
+  const awaiting = doc.status === "pending_approval";
+  const posted = !isDraft && !isVoid && !awaiting;
   const hasCredit = doc.type === "credit_note" && doc.status === "open" && toDecimal(doc.balance).gt(0);
   const unpaid = doc.type === "invoice" && (doc.status === "open" || doc.status === "partially_paid");
   const isOrder = doc.type === "sales_order";
@@ -75,9 +77,21 @@ export function DocumentActions({
   return (
     <>
       {isDraft && doc.type !== "quote" && permissions.post ? (
-        <Button disabled={pending} onClick={() => run(isOrder ? "Sales order confirmed" : `${doc.label} posted`, () => postSalesDocument(orgSlug, doc.id))}>
+        <Button
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              const result = await postSalesDocument(orgSlug, doc.id);
+              if (!result.ok) toast.error(result.error);
+              else toast.success(result.data.status === "pending_approval" ? "Sent for approval" : isOrder ? "Sales order confirmed" : `${doc.label} posted`);
+            })
+          }
+        >
           {isOrder ? "Confirm" : "Post"}
         </Button>
+      ) : null}
+      {awaiting ? (
+        <ApprovalActions orgSlug={orgSlug} documentId={doc.id} label={doc.label} canApprove={permissions.approve} canWithdraw={permissions.create} />
       ) : null}
       {isOrder && ["draft", "open"].includes(doc.status) && permissions.create ? (
         <Button disabled={pending} onClick={() => run("Invoice created", () => convertSalesOrder(orgSlug, doc.id))}>

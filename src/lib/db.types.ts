@@ -779,14 +779,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "balance_due": number,"branch_id": string | null,"cash_account_id": string | null,"contact_id": string | null,"contact_snapshot": Json | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"discount_total": number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string | null,"exchange_rate": number,"expiry_date": string | null,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"payment_method": string | null,"payment_terms_id": string | null,"percentage_tax_total": number,"posted_at": string | null,"posted_by": string | null,"prices_include_tax": boolean,"recurring_schedule_id": string | null,"reference": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["document_status"],"subtotal": number,"tax_profile_id": string | null,"tax_total": number,"terms_text": string | null,"total": number,"transfer_account_id": string | null,"updated_at": string,"updated_by": string | null,"vat_exempt_amount": number,"vatable_amount": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"withholding_on_payment": boolean,"withholding_total": number,"zero_rated_amount": number
+                    "approval_note": string | null,"approved_at": string | null,"approved_by": string | null,"balance_due": number,"branch_id": string | null,"cash_account_id": string | null,"contact_id": string | null,"contact_snapshot": Json | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"discount_total": number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string | null,"exchange_rate": number,"expiry_date": string | null,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"payment_method": string | null,"payment_terms_id": string | null,"percentage_tax_total": number,"posted_at": string | null,"posted_by": string | null,"prices_include_tax": boolean,"recurring_schedule_id": string | null,"reference": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["document_status"],"submitted_at": string | null,"submitted_by": string | null,"subtotal": number,"tax_profile_id": string | null,"tax_total": number,"terms_text": string | null,"total": number,"transfer_account_id": string | null,"updated_at": string,"updated_by": string | null,"vat_exempt_amount": number,"vatable_amount": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"withholding_on_payment": boolean,"withholding_total": number,"zero_rated_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
+                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Update: {
-                    "balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
+                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Relationships: [
                     {
@@ -1181,14 +1181,14 @@ isOneToOne: false
                   ]
                 },"organization_settings": {
                   Row: {
-                    "ewt_recognition": string,"invoice_template": NonNullable<Json>,"online_payments": NonNullable<Json>,"organization_id": string,"payment_reminders": NonNullable<Json>,"prices_include_tax_default": boolean,"rounding_mode": string,"updated_at": string,"updated_by": string | null,"withholding_enabled": boolean
+                    "approvals": NonNullable<Json>,"ewt_recognition": string,"invoice_template": NonNullable<Json>,"online_payments": NonNullable<Json>,"organization_id": string,"payment_reminders": NonNullable<Json>,"prices_include_tax_default": boolean,"rounding_mode": string,"updated_at": string,"updated_by": string | null,"withholding_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"online_payments"?: NonNullable<Json>,"organization_id": string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
+                    "approvals"?: NonNullable<Json>,"ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"online_payments"?: NonNullable<Json>,"organization_id": string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
                   }
                   Update: {
-                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"online_payments"?: NonNullable<Json>,"organization_id"?: string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
+                    "approvals"?: NonNullable<Json>,"ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"online_payments"?: NonNullable<Json>,"organization_id"?: string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -1706,7 +1706,10 @@ isOneToOne: false
                            },
 "apply_credit":
 { Args: { "p_allocations": Json,"p_date"?: string,"p_source_document_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -1736,6 +1739,68 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"transfer_account_id": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_on_payment": boolean,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"approve_document":
+{ Args: { "p_document_id": string }; Returns: {
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -1901,7 +1966,10 @@ isOneToOne: false
       } },
 "convert_purchase_order_to_bill":
 { Args: { "p_document_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -1931,6 +1999,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -1956,7 +2026,10 @@ isOneToOne: false
       } },
 "convert_quote_to_invoice":
 { Args: { "p_document_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -1986,6 +2059,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2011,7 +2086,10 @@ isOneToOne: false
       } },
 "convert_quote_to_sales_order":
 { Args: { "p_document_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2041,6 +2119,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2066,7 +2146,10 @@ isOneToOne: false
       } },
 "convert_sales_order_to_invoice":
 { Args: { "p_document_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2096,6 +2179,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2242,7 +2327,10 @@ isOneToOne: false
                            },
 "mark_document_sent":
 { Args: { "p_document_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2272,6 +2360,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2382,7 +2472,10 @@ isOneToOne: false
                            },
 "post_document":
 { Args: { "p_document_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2412,6 +2505,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2480,7 +2575,10 @@ isOneToOne: false
       } },
 "refund_credit":
 { Args: { "p_header": Json,"p_source_document_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2510,6 +2608,68 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"transfer_account_id": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_on_payment": boolean,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"reject_document":
+{ Args: { "p_document_id": string,"p_reason": string }; Returns: {
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2665,7 +2825,10 @@ isOneToOne: false
       } },
 "save_customer_payment":
 { Args: { "p_allocations": Json,"p_document_id": string,"p_header": Json,"p_organization_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2695,6 +2858,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2720,7 +2885,10 @@ isOneToOne: false
       } },
 "save_journal_document":
 { Args: { "p_document_date": string,"p_document_id": string,"p_document_type": Database["public"]['Enums']["document_type"],"p_lines": Json,"p_notes": string,"p_organization_id": string,"p_post"?: boolean,"p_reference": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2750,6 +2918,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2778,7 +2948,10 @@ isOneToOne: false
                            },
 "save_purchase_document":
 { Args: { "p_document_id": string,"p_document_type": Database["public"]['Enums']["document_type"],"p_header": Json,"p_lines": Json,"p_organization_id": string,"p_post"?: boolean }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2808,6 +2981,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2867,7 +3042,10 @@ isOneToOne: false
       } },
 "save_sales_document":
 { Args: { "p_document_id": string,"p_document_type": Database["public"]['Enums']["document_type"],"p_header": Json,"p_lines": Json,"p_organization_id": string,"p_post"?: boolean }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2897,6 +3075,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2922,7 +3102,10 @@ isOneToOne: false
       } },
 "save_transfer":
 { Args: { "p_document_id": string,"p_header": Json,"p_organization_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2952,6 +3135,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -2977,7 +3162,10 @@ isOneToOne: false
       } },
 "save_vendor_payment":
 { Args: { "p_allocations": Json,"p_document_id": string,"p_header": Json,"p_organization_id": string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3007,6 +3195,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -3055,7 +3245,10 @@ isOneToOne: false
       } },
 "set_purchase_order_status":
 { Args: { "p_document_id": string,"p_status": Database["public"]['Enums']["document_status"] }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3085,6 +3278,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -3110,7 +3305,10 @@ isOneToOne: false
       } },
 "set_quote_status":
 { Args: { "p_document_id": string,"p_status": Database["public"]['Enums']["document_status"] }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3140,6 +3338,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -3202,7 +3402,10 @@ isOneToOne: false
       } },
 "set_sales_order_status":
 { Args: { "p_document_id": string,"p_status": Database["public"]['Enums']["document_status"] }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3232,6 +3435,8 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,
@@ -3407,7 +3612,10 @@ isOneToOne: false
                            },
 "void_document":
 { Args: { "p_document_id": string,"p_reason"?: string }; Returns: {
-              "balance_due": number,
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3437,6 +3645,68 @@ isOneToOne: false
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"transfer_account_id": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_on_payment": boolean,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"withdraw_approval_request":
+{ Args: { "p_document_id": string }; Returns: {
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
 "subtotal": number,
 "tax_profile_id": string | null,
 "tax_total": number,

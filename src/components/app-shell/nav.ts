@@ -3,6 +3,7 @@ import {
   BanknoteIcon,
   BarChart3Icon,
   BookOpenIcon,
+  ClipboardCheckIcon,
   LayoutDashboardIcon,
   PackageIcon,
   ReceiptIcon,
@@ -25,6 +26,7 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
   { label: "Items", href: "/items", icon: PackageIcon },
+  { label: "Approvals", href: "/approvals", icon: ClipboardCheckIcon, access: ACCESS.approvals },
   {
     label: "Sales",
     icon: ReceiptIcon,

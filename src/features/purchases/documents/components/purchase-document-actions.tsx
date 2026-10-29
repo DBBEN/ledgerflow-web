@@ -11,6 +11,7 @@ import type { ActionResult } from "@/lib/errors";
 import { ApplyCreditDialog } from "@/features/sales/documents/components/apply-credit-dialog";
 import { RefundDialog } from "@/features/sales/documents/components/refund-dialog";
 import { convertPurchaseOrder, deletePurchaseDraft, postPurchaseDocument, setPurchaseOrderStatus, voidPurchaseDocument } from "../actions";
+import { ApprovalActions } from "@/features/approvals/components/approval-actions";
 
 type Doc = {
   id: string;
@@ -34,7 +35,7 @@ export function PurchaseDocumentActions({
   orgSlug: string;
   doc: Doc;
   base: string;
-  permissions: { create: boolean; post: boolean; void: boolean };
+  permissions: { create: boolean; post: boolean; void: boolean; approve: boolean };
   currency: string;
   cashAccounts: { id: string; code: string; name: string }[];
 }) {
@@ -50,7 +51,8 @@ export function PurchaseDocumentActions({
   const isDraft = doc.status === "draft";
   const isVoid = doc.status === "void";
   const isPo = doc.type === "purchase_order";
-  const posted = !isDraft && !isVoid && !isPo;
+  const awaiting = doc.status === "pending_approval";
+  const posted = !isDraft && !isVoid && !isPo && !awaiting;
   const hasCredit = doc.type === "vendor_credit" && doc.status === "open" && toDecimal(doc.balance).gt(0);
   const unpaid = doc.type === "bill" && (doc.status === "open" || doc.status === "partially_paid");
   const editable = isPo ? ["draft", "open"].includes(doc.status) && permissions.create : isDraft ? permissions.create : posted && permissions.post;
@@ -58,9 +60,21 @@ export function PurchaseDocumentActions({
   return (
     <>
       {isDraft && permissions.post ? (
-        <Button disabled={pending} onClick={() => run(isPo ? "Purchase order issued" : `${doc.label} posted`, () => postPurchaseDocument(orgSlug, doc.id))}>
+        <Button
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              const result = await postPurchaseDocument(orgSlug, doc.id);
+              if (!result.ok) toast.error(result.error);
+              else toast.success(result.data.status === "pending_approval" ? "Sent for approval" : isPo ? "Purchase order issued" : `${doc.label} posted`);
+            })
+          }
+        >
           {isPo ? "Issue" : "Post"}
         </Button>
+      ) : null}
+      {awaiting ? (
+        <ApprovalActions orgSlug={orgSlug} documentId={doc.id} label={doc.label} canApprove={permissions.approve} canWithdraw={permissions.create} />
       ) : null}
       {unpaid && permissions.post ? (
         <Button asChild>

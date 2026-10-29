@@ -18,11 +18,11 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
 }
 
 const FILTERS: Record<string, { key?: string; label: string }[]> = {
-  invoice: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "unpaid", label: "Unpaid" }, { key: "overdue", label: "Overdue" }, { key: "paid", label: "Paid" }, { key: "void", label: "Void" }],
-  sales_receipt: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "paid", label: "Paid" }, { key: "void", label: "Void" }],
+  invoice: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "pending_approval", label: "Awaiting approval" }, { key: "unpaid", label: "Unpaid" }, { key: "overdue", label: "Overdue" }, { key: "paid", label: "Paid" }, { key: "void", label: "Void" }],
+  sales_receipt: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "pending_approval", label: "Awaiting approval" }, { key: "paid", label: "Paid" }, { key: "void", label: "Void" }],
   quote: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "open", label: "Sent" }, { key: "accepted", label: "Accepted" }, { key: "closed", label: "Converted" }],
   sales_order: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "open", label: "Confirmed" }, { key: "closed", label: "Closed" }],
-  credit_note: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "open", label: "Open" }, { key: "closed", label: "Closed" }, { key: "void", label: "Void" }],
+  credit_note: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "pending_approval", label: "Awaiting approval" }, { key: "open", label: "Open" }, { key: "closed", label: "Closed" }, { key: "void", label: "Void" }],
 };
 
 export default async function SalesDocumentsPage({

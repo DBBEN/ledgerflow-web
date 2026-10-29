@@ -18,10 +18,10 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
 }
 
 const FILTERS: Record<string, { key?: string; label: string }[]> = {
-  bill: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "unpaid", label: "Unpaid" }, { key: "overdue", label: "Overdue" }, { key: "paid", label: "Paid" }, { key: "void", label: "Void" }],
+  bill: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "pending_approval", label: "Awaiting approval" }, { key: "unpaid", label: "Unpaid" }, { key: "overdue", label: "Overdue" }, { key: "paid", label: "Paid" }, { key: "void", label: "Void" }],
   purchase_order: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "open", label: "Issued" }, { key: "closed", label: "Closed" }],
-  expense: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "posted", label: "Posted" }, { key: "void", label: "Void" }],
-  vendor_credit: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "open", label: "Open" }, { key: "closed", label: "Closed" }, { key: "void", label: "Void" }],
+  expense: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "pending_approval", label: "Awaiting approval" }, { key: "posted", label: "Posted" }, { key: "void", label: "Void" }],
+  vendor_credit: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "pending_approval", label: "Awaiting approval" }, { key: "open", label: "Open" }, { key: "closed", label: "Closed" }, { key: "void", label: "Void" }],
 };
 
 export default async function PurchaseDocumentsPage({

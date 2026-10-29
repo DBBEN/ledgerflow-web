@@ -29,6 +29,7 @@ export const PERMISSIONS = [
   "reports.financial.export",
   "audit.log.view",
   "attachments.files.manage",
+  "approvals.documents.approve",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

@@ -16,6 +16,22 @@ Entry format:
 
 ---
 
+## 20261029108000_approvals.sql
+- What: permission `approvals.documents.approve` (Admin, Accountant; synced to every org).
+  `organization_settings.approvals` (`{enabled, document_types, min_amount}`, checked by
+  `private.valid_approval_settings`). `documents.submitted_at`, `submitted_by`, `approved_at`,
+  `approved_by`, `approval_note`; `documents_check` replaced by `documents_number_chk` (no number
+  while `draft` or `pending_approval`). `private.needs_approval`, `private.submit_for_approval`;
+  `post_sales_document` and `post_purchase_document` send for approval when needed;
+  `save_sales_document` / `save_purchase_document` refuse edits while pending;
+  `run_recurring_schedule` emails only posted invoices. RPCs `approve_document`,
+  `reject_document`, `withdraw_approval_request`.
+- Why: Phase 6 approvals (Q13).
+- Data: the demo seed requires approval at Bayani for invoices and bills from 50,000 and leaves
+  one bill from Staff waiting.
+- ERD: §5.0, §5.1 (`ORGANIZATION_SETTINGS`), §5.3 (`DOCUMENTS` approval columns); §6.2 lifecycle;
+  §6.15 added; §10 Q13.
+
 ## 20261029107000_sales_orders.sql
 - What: `documents_contact_chk` requires a customer on sales orders. `private.confirm_sales_order`;
   `save_sales_document` (sales orders: expected date, confirm on save, editable while open, not

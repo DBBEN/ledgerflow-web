@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 const LABELS: Partial<Record<Enums<"document_status">, string>> = {
   draft: "Draft",
+  pending_approval: "Awaiting approval",
   posted: "Posted",
   open: "Open",
   partially_paid: "Partially paid",
