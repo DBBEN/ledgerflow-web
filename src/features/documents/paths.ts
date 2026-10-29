@@ -6,6 +6,7 @@ type DocumentType = Enums<"document_type">;
 const SEGMENTS: Partial<Record<DocumentType, string>> = {
   quote: "sales/quotes",
   invoice: "sales/invoices",
+  sales_receipt: "sales/receipts",
   credit_note: "sales/credit-notes",
   customer_payment: "sales/payments",
   customer_refund: "sales/payments",
@@ -23,6 +24,7 @@ const SEGMENTS: Partial<Record<DocumentType, string>> = {
 export const DOCUMENT_TYPE_LABELS: Partial<Record<DocumentType, string>> = {
   quote: "Quote",
   invoice: "Invoice",
+  sales_receipt: "Sales receipt",
   credit_note: "Credit note",
   customer_payment: "Payment",
   customer_refund: "Refund",

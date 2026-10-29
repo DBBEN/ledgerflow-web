@@ -5,7 +5,8 @@ import { toDecimal, type Decimal } from "@/lib/money";
 // while rendering.
 
 export type ColumnKind = "text" | "money" | "number" | "percent";
-export type ReportColumn = { key: string; label: string; kind: ColumnKind };
+// nowrap: keep the first column on one line (dates); it wraps by default (account names).
+export type ReportColumn = { key: string; label: string; kind: ColumnKind; nowrap?: boolean };
 
 export type RowType = "section" | "row" | "subtotal" | "total";
 export type ReportRow = {
@@ -31,6 +32,14 @@ export const money = (value: Decimal | string | null | undefined) => toDecimal(v
 
 export function moneyColumns(columns: { key: string; label: string }[]): ReportColumn[] {
   return columns.map((c) => ({ ...c, kind: "money" as const }));
+}
+
+// How many columns a row's first cell spans: itself plus the empty cells right after it, so
+// headings and subtotal labels aren't squeezed into a narrow first column.
+export function firstCellSpan(row: ReportRow, columns: ReportColumn[]) {
+  let span = 1;
+  while (span < columns.length && (row.cells[columns[span].key] ?? null) === null) span++;
+  return row.type === "section" || row.type === "subtotal" || row.type === "total" ? span : 1;
 }
 
 export function percent(part: Decimal, whole: Decimal) {

@@ -5,6 +5,7 @@ import { fetchAll, unwrap, type BuildContext } from "../context";
 import { money, percent, type ReportModel, type ReportRow } from "../model";
 import { formatDate, monthLabel, rangeLabel } from "../periods";
 import { paramsQuery, type ReportParams } from "../params";
+import { expensesByItem, salesByItem } from "./item-detail";
 
 const basisLabel = (p: ReportParams) => (p.basis === "cash" ? "Cash basis" : "Accrual basis");
 
@@ -14,58 +15,47 @@ const basisLabel = (p: ReportParams) => (p.basis === "cash" ? "Cash basis" : "Ac
 
 export const SALES_GROUPS = [
   { key: "customer", label: "Customer" },
-  { key: "item", label: "Item" },
   { key: "month", label: "Month" },
 ] as const;
 
+// By item (the default) lists every transaction; see item-detail.ts.
 export async function salesReport(ctx: BuildContext, p: ReportParams): Promise<ReportModel> {
-  const byItem = p.group === "item";
-  const basis = byItem ? "accrual" : p.basis;
+  if (p.group === "item") return salesByItem(ctx, p);
   const data = unwrap(
     await ctx.supabase
-      .rpc("sales_by", { p_organization_id: ctx.organizationId, p_from: p.range.from, p_to: p.range.to, p_group: p.group, p_basis: basis })
+      .rpc("sales_by", { p_organization_id: ctx.organizationId, p_from: p.range.from, p_to: p.range.to, p_group: p.group, p_basis: p.basis })
       .select("group_key, label, document_count, quantity::text, amount::text"),
   );
   const total = sum(data.map((r) => r.amount));
   const groupLabel = SALES_GROUPS.find((g) => g.key === p.group)?.label ?? "Customer";
   const rows: ReportRow[] = data.map((r) => ({
     cells: {
-      name: p.group === "month" ? monthLabel(r.label ?? r.group_key ?? "") : (r.label ?? (byItem ? "No item (description only)" : "No customer")),
+      name: p.group === "month" ? monthLabel(r.label ?? r.group_key ?? "") : (r.label ?? "Walk-in customers"),
       count: String(r.document_count),
-      ...(byItem ? { quantity: toDecimal(r.quantity).toFixed(2) } : {}),
       amount: money(r.amount),
       share: percent(toDecimal(r.amount), total),
     },
-    links:
-      r.group_key && p.group === "customer"
-        ? { name: `/o/${ctx.orgSlug}/sales/customers/${r.group_key}` }
-        : r.group_key && byItem
-          ? { name: `/o/${ctx.orgSlug}/items/${r.group_key}` }
-          : undefined,
+    links: r.group_key && p.group === "customer" ? { name: `/o/${ctx.orgSlug}/sales/customers/${r.group_key}` } : undefined,
   }));
   if (rows.length) {
     rows.push({
       type: "total",
-      cells: { name: "Total", count: String(data.reduce((n, r) => n + Number(r.document_count), 0)), ...(byItem ? { quantity: null } : {}), amount: money(total), share: null },
+      cells: { name: "Total", count: String(data.reduce((n, r) => n + Number(r.document_count), 0)), amount: money(total), share: null },
     });
   }
   return {
     title: `Sales by ${groupLabel.toLowerCase()}`,
-    subtitle: `${rangeLabel(p.range)} · ${byItem ? "Accrual basis" : basisLabel({ ...p, basis })} · Net of VAT`,
+    subtitle: `${rangeLabel(p.range)} · ${basisLabel(p)} · Net of VAT`,
     currency: ctx.currency,
     columns: [
       { key: "name", label: groupLabel, kind: "text" },
-      { key: "count", label: "Invoices", kind: "number" },
-      ...(byItem ? [{ key: "quantity", label: "Quantity", kind: "number" as const }] : []),
+      { key: "count", label: "Invoices and receipts", kind: "number" },
       { key: "amount", label: "Sales", kind: "money" },
       { key: "share", label: "% of sales", kind: "percent" },
     ],
     rows,
     empty: "No sales in this period.",
-    notes: [
-      "Sales are income from invoices less credit notes, excluding VAT.",
-      ...(byItem && p.basis === "cash" ? ["Sales by item are always on the accrual basis."] : []),
-    ],
+    notes: ["Sales are income from invoices and sales receipts less credit notes, excluding VAT."],
   };
 }
 
@@ -76,6 +66,7 @@ export const EXPENSE_GROUPS = [
 ] as const;
 
 export async function expensesReport(ctx: BuildContext, p: ReportParams): Promise<ReportModel> {
+  if (p.group === "item") return expensesByItem(ctx, p);
   const data = unwrap(
     await ctx.supabase
       .rpc("expenses_by", { p_organization_id: ctx.organizationId, p_from: p.range.from, p_to: p.range.to, p_group: p.group, p_basis: p.basis })

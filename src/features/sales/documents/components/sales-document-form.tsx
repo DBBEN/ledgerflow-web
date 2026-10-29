@@ -19,7 +19,8 @@ import { profileOn } from "../../tax-context";
 import { saveSalesDocument } from "../actions";
 import { SALES_KINDS, type SalesKindKey } from "../kinds";
 import { decimalForInput } from "../form-defaults";
-import { emptySalesLine, previewInput, salesDocumentSchema, type SalesDocumentInput, type SalesDocumentValues } from "../schemas";
+import { PAYMENT_METHODS } from "../../payments/schemas";
+import { emptySalesLine, previewInput, salesDocumentSchemaFor, type SalesDocumentInput, type SalesDocumentValues } from "../schemas";
 
 const NONE = "none";
 
@@ -47,7 +48,11 @@ export function SalesDocumentForm({
   const [pending, startTransition] = useTransition();
   const [mode, setMode] = useState<"draft" | "post">("draft");
 
-  const form = useForm<SalesDocumentInput, unknown, SalesDocumentValues>({ resolver: zodResolver(salesDocumentSchema), defaultValues });
+  const form = useForm<SalesDocumentInput, unknown, SalesDocumentValues>({
+    resolver: zodResolver(salesDocumentSchemaFor(kind.type)),
+    defaultValues,
+  });
+  const isReceipt = kind.type === "sales_receipt";
   const { errors } = form.formState;
   const lineArray = useFieldArray({ control: form.control, name: "lines" });
   const [contactId, documentDate, pricesIncludeTax, isOpening, lines] = useWatch({
@@ -58,7 +63,8 @@ export function SalesDocumentForm({
   const profile = profileOn(lookups.taxProfiles, documentDate || "");
   const isVat = profile?.isVat ?? false;
   const customer = lookups.customers.find((c) => c.id === contactId);
-  const showWithholding = lookups.withholdingEnabled && kind.type !== "credit_note";
+  // Withholding is expected on invoices (recorded when paid); a receipt is paid on the spot.
+  const showWithholding = lookups.withholdingEnabled && kind.type !== "credit_note" && kind.type !== "sales_receipt";
   const defaultVat = lookups.vatCodes.find((c) => c.vat_treatment === "vatable")?.id ?? "";
   const defaultAccount = kind.type === "credit_note" ? (lookups.salesReturnsAccountId ?? lookups.defaultSalesAccountId) : lookups.defaultSalesAccountId;
 
@@ -124,13 +130,13 @@ export function SalesDocumentForm({
 
       <FieldGroup className="grid gap-4 md:grid-cols-3">
         <Field data-invalid={!!errors.contactId} className="md:col-span-2">
-          <FieldLabel>Customer</FieldLabel>
+          <FieldLabel>{isReceipt ? "Customer (optional)" : "Customer"}</FieldLabel>
           <Combobox
             ariaLabel="Customer"
             value={contactId}
             onChange={onCustomerChange}
             invalid={!!errors.contactId}
-            placeholder="Choose a customer"
+            placeholder={isReceipt ? "Walk-in customer" : "Choose a customer"}
             options={lookups.customers.map((c) => ({ value: c.id, label: c.display_name, hint: c.email ?? undefined }))}
           />
           <FieldError errors={[errors.contactId]} />
@@ -172,6 +178,50 @@ export function SalesDocumentForm({
               <FieldLabel htmlFor="dueDate">Due date</FieldLabel>
               <Input id="dueDate" type="date" {...form.register("dueDate")} />
               <FieldDescription>Leave empty to use the terms.</FieldDescription>
+            </Field>
+          </>
+        ) : null}
+        {isReceipt ? (
+          <>
+            <Field data-invalid={!!errors.cashAccountId}>
+              <FieldLabel>Received into</FieldLabel>
+              <Controller
+                control={form.control}
+                name="cashAccountId"
+                render={({ field }) => (
+                  <Combobox
+                    ariaLabel="Received into"
+                    value={field.value}
+                    onChange={field.onChange}
+                    invalid={!!errors.cashAccountId}
+                    placeholder="Cash, bank or e-wallet"
+                    options={lookups.cashAccounts.map((a) => ({ value: a.id, label: `${a.code} ${a.name}` }))}
+                  />
+                )}
+              />
+              <FieldError errors={[errors.cashAccountId]} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="paymentMethod">Paid by</FieldLabel>
+              <Controller
+                control={form.control}
+                name="paymentMethod"
+                render={({ field }) => (
+                  <Select value={field.value || NONE} onValueChange={(v) => field.onChange(v === NONE ? "" : v)}>
+                    <SelectTrigger id="paymentMethod" className="w-full">
+                      <SelectValue>{field.value || "Not recorded"}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>Not recorded</SelectItem>
+                      {PAYMENT_METHODS.map((m) => (
+                        <SelectItem key={m} value={m}>
+                          {m}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </Field>
           </>
         ) : null}

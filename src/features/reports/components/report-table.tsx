@@ -3,7 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { EmptyState } from "@/components/shared/empty-state";
 import { Money } from "@/components/shared/money";
 import { cn } from "@/lib/utils";
-import type { ReportColumn, ReportModel, ReportRow } from "../model";
+import { firstCellSpan, type ReportColumn, type ReportModel, type ReportRow } from "../model";
 
 const ROW_STYLES: Record<NonNullable<ReportRow["type"]>, string> = {
   section: "bg-muted/40 font-medium hover:bg-muted/40",
@@ -12,7 +12,7 @@ const ROW_STYLES: Record<NonNullable<ReportRow["type"]>, string> = {
   total: "border-t-2 font-semibold",
 };
 
-function Cell({ column, row, currency, first }: { column: ReportColumn; row: ReportRow; currency: string; first: boolean }) {
+function Cell({ column, row, currency, first, span = 1 }: { column: ReportColumn; row: ReportRow; currency: string; first: boolean; span?: number }) {
   const value = row.cells[column.key];
   const href = row.links?.[column.key];
   let content: React.ReactNode = value;
@@ -31,7 +31,8 @@ function Cell({ column, row, currency, first }: { column: ReportColumn; row: Rep
   const numeric = column.kind !== "text";
   return (
     <TableCell
-      className={cn(numeric && "text-right", first && "whitespace-normal")}
+      colSpan={span > 1 ? span : undefined}
+      className={cn(numeric && "text-right", first && (span > 1 || !column.nowrap) && "whitespace-normal")}
       style={first && row.depth ? { paddingLeft: `${0.5 + row.depth * 1.25}rem` } : undefined}
     >
       {content}
@@ -54,13 +55,16 @@ export function ReportTable({ model }: { model: ReportModel }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {model.rows.map((row, i) => (
-            <TableRow key={i} className={ROW_STYLES[row.type ?? "row"]}>
-              {model.columns.map((c, j) => (
-                <Cell key={c.key} column={c} row={row} currency={model.currency} first={j === 0} />
-              ))}
-            </TableRow>
-          ))}
+          {model.rows.map((row, i) => {
+            const span = firstCellSpan(row, model.columns);
+            return (
+              <TableRow key={i} className={ROW_STYLES[row.type ?? "row"]}>
+                {model.columns.map((c, j) =>
+                  j > 0 && j < span ? null : <Cell key={c.key} column={c} row={row} currency={model.currency} first={j === 0} span={j === 0 ? span : 1} />,
+                )}
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>

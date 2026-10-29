@@ -32,11 +32,12 @@ const PNL_GROUPS = [
   { key: "month", label: "By month" },
 ] as const;
 export const SALES_GROUP_OPTIONS = [
-  { key: "customer", label: "By customer" },
   { key: "item", label: "By item" },
+  { key: "customer", label: "By customer" },
   { key: "month", label: "By month" },
 ] as const;
 export const EXPENSE_GROUP_OPTIONS = [
+  { key: "item", label: "By item" },
   { key: "account", label: "By category" },
   { key: "vendor", label: "By vendor" },
   { key: "month", label: "By month" },
@@ -72,20 +73,20 @@ export const CATALOG: CatalogEntry[] = [
   {
     key: "sales",
     title: "Sales",
-    description: "Sales net of VAT by customer, item or month.",
+    description: "Every sale by item with its date, number, customer, status and total; or totals by customer or month.",
     category: "sales",
     filters: ["range", "group", "basis"],
-    defaults: { preset: "year_to_date", group: "customer", groups: keys(SALES_GROUP_OPTIONS) },
+    defaults: { preset: "year_to_date", group: "item", groups: keys(SALES_GROUP_OPTIONS) },
     groups: SALES_GROUP_OPTIONS,
   },
   { key: "ar-aging", title: "AR aging", description: "Unpaid invoices by customer and days past due.", category: "sales", filters: [], href: "/reports/ar-aging" },
   {
     key: "expenses",
     title: "Expenses",
-    description: "Expenses by category, vendor or month.",
+    description: "Every purchase by item with its date, number, vendor, status and total; or totals by category, vendor or month.",
     category: "expenses",
     filters: ["range", "group", "basis"],
-    defaults: { preset: "year_to_date", group: "account", groups: keys(EXPENSE_GROUP_OPTIONS) },
+    defaults: { preset: "year_to_date", group: "item", groups: keys(EXPENSE_GROUP_OPTIONS) },
     groups: EXPENSE_GROUP_OPTIONS,
   },
   { key: "ap-aging", title: "AP aging", description: "Unpaid bills by vendor and days past due.", category: "expenses", filters: [], href: "/reports/ap-aging" },

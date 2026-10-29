@@ -41,12 +41,16 @@ test("accountant reads the financial statements and exports them", async ({ page
   await expect(page.getByRole("row", { name: /^Cash at end of period/ })).toBeVisible();
   await expect(page.getByText(/does not equal ending cash/)).toHaveCount(0);
 
-  // Sales by item and CSV export.
-  await page.goto("/o/bayani-trading/reports/sales?group=item");
+  // Sales open by item, transaction by transaction; CSV export.
+  await page.goto("/o/bayani-trading/reports/sales");
   await expect(page.getByRole("heading", { name: "Sales by item" })).toBeVisible();
-  const csv = await page.request.get("/api/reports/bayani-trading/sales?group=item&format=csv");
+  await expect(page.getByRole("row", { name: /^Total Bond paper A4 \(ream\)/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /SR-\d{5}.*Sales receipt.*Walk-in.*Paid/ }).first()).toBeVisible();
+  const csv = await page.request.get("/api/reports/bayani-trading/sales?format=csv");
   expect(csv.headers()["content-type"]).toContain("text/csv");
-  expect((await csv.text()).split("\r\n")[0]).toBe("Item,Invoices,Quantity,Sales,% of sales");
+  expect((await csv.text()).split("\r\n")[0]).toBe("Date,Transaction #,Type,Customer,Status,Qty,Amount (excl. VAT),Total");
+  await page.goto("/o/bayani-trading/reports/expenses");
+  await expect(page.getByRole("heading", { name: "Expenses by item" })).toBeVisible();
 
   const pdf = await page.request.get("/api/reports/bayani-trading/balance-sheet?format=pdf");
   expect(pdf.headers()["content-type"]).toBe("application/pdf");

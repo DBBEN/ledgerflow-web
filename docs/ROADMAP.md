@@ -154,6 +154,17 @@ currency accounts and transfers (Phase 6, multi-currency); auto-applying rules w
 (parking lot); bank deposit slips grouping several receipts (use a transfer from Undeposited
 Funds).
 
+### After the Phase 5 review (product owner feedback, 2026-10-29)
+- [x] Sales and Expenses reports open **by item**, one row per transaction line: date,
+      transaction #, type, customer or vendor, status, quantity, amount and total, with a subtotal
+      per item (the customer / category / vendor / month totals remain)
+- [x] **Sales receipts** under Sales for quick walk-in sales: paid on the spot into cash, bank or
+      e-wallet, customer optional, VAT and percentage tax as on invoices, PDF marked paid
+      (⚠️ Q28); counted in sales, VAT, SLS, percentage tax and the VAT threshold
+- [x] Tests: pgTAP 19 files / 344 assertions (sales receipts for VAT and non-VAT organizations:
+      post, edit, void, delete draft; item reports), Playwright walk-in receipt and the new report
+      defaults
+
 ## Phase 6 — Advanced
 - Recurring invoices/bills/expenses (pg_cron + Edge Functions)
 - Multi-currency UI, exchange rates, realized FX (unrealized revaluation optional)
@@ -163,6 +174,18 @@ Funds).
 ## Phase 7+ — Inventory & BOM (future)
 - Warehouses, UoM, stock movements ledger, costing (weighted average / FIFO), adjustments
 - Lots/serials, assemblies/BOMs, later work orders
+
+## Future — Point of sale (POS) (product owner note, 2026-10-29; not scheduled)
+- A POS screen that turns the web app into a till: pick items (search or barcode), quantities and
+  prices from the item list, take payment (cash with change, GCash/Maya, card) and print or send
+  the receipt. Each sale posts as a **sales receipt** (built after Phase 5), so the ledger, VAT
+  and reports need no changes.
+- Role-based: a cashier role that can use the POS (and perhaps see its own sales) but not the
+  books, through the existing permission model (`roles` / `role_permissions`), e.g. a new
+  `pos.sales.create` permission; open/close a till session with a cash count.
+- Needs inventory (Phase 7) for stock on hand; works without it for services and non-stock items.
+- To decide with the product owner and accountant: BIR rules for POS/CRM machines and
+  e-receipts (permit to use, Z-readings) — likely part of ⚠️ Q3.
 
 ## Deferred / parking lot
 - Custom roles UI (schema supports it from Phase 1)

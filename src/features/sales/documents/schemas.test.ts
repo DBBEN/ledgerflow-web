@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { calculateLines } from "@/lib/tax/calculate";
-import { discountRate, emptySalesLine, previewInput, salesDocumentSchema, toRpcSalesDocument } from "./schemas";
+import { discountRate, emptySalesLine, previewInput, salesDocumentSchema, salesDocumentSchemaFor, toRpcSalesDocument } from "./schemas";
 
 const header = {
   contactId: "c1", documentDate: "2026-02-01", dueDate: "", expiryDate: "", paymentTermsId: "", reference: "", notes: "",
-  termsText: "", pricesIncludeTax: false, isOpening: false, creditForInvoiceId: "",
+  termsText: "", pricesIncludeTax: false, isOpening: false, creditForInvoiceId: "", cashAccountId: "", paymentMethod: "",
 };
 
 describe("sales document schema", () => {
@@ -15,6 +15,13 @@ describe("sales document schema", () => {
     });
     expect(toRpcSalesDocument(v).lines[0]).toMatchObject({ quantity: "2", unit_price: "1250.50", discount_rate: "0.125" });
     expect(discountRate("")).toBe("0");
+  });
+
+  it("needs a customer, except on a sales receipt, which needs the account paid into", () => {
+    const lines = [{ ...emptySalesLine(), description: "Coffee", unitPrice: "120" }];
+    expect(salesDocumentSchemaFor("invoice").safeParse({ ...header, contactId: "", lines }).success).toBe(false);
+    expect(salesDocumentSchemaFor("sales_receipt").safeParse({ ...header, contactId: "", lines }).success).toBe(false);
+    expect(salesDocumentSchemaFor("sales_receipt").safeParse({ ...header, contactId: "", cashAccountId: "cash", lines }).success).toBe(true);
   });
 
   it("requires an item or a description, and a positive quantity", () => {

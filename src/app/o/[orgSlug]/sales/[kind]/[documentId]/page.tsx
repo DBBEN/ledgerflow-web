@@ -62,8 +62,16 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
               <Link href={`/o/${orgSlug}/sales/customers/${contact.id}`} className="font-medium text-foreground hover:underline">
                 {contact.display_name}
               </Link>
+            ) : doc.document_type === "sales_receipt" ? (
+              <span className="font-medium text-foreground">Walk-in customer</span>
             ) : null}
             <span>{doc.document_date}</span>
+            {doc.document_type === "sales_receipt" ? (
+              <span>
+                · received into {lookups.cashAccounts.find((a) => a.id === doc.cash_account_id)?.name ?? "—"}
+                {doc.payment_method ? ` by ${doc.payment_method.toLowerCase()}` : ""}
+              </span>
+            ) : null}
             {doc.due_date ? <span>· due {doc.due_date}</span> : null}
             {doc.expiry_date ? <span>· valid until {doc.expiry_date}</span> : null}
             {doc.is_opening ? <span>· opening balance</span> : null}
@@ -167,7 +175,7 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
             </dl>
           </div>
 
-          {doc.document_type !== "quote" && doc.status !== "draft" ? (
+          {doc.document_type !== "quote" && doc.document_type !== "sales_receipt" && doc.status !== "draft" ? (
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">{doc.document_type === "invoice" ? "Payments and credits" : "Applied and refunded"}</CardTitle>

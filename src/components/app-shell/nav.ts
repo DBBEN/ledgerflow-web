@@ -29,6 +29,7 @@ export const NAV: NavItem[] = [
       { label: "Customers", href: "/sales/customers" },
       { label: "Quotes", href: "/sales/quotes" },
       { label: "Invoices", href: "/sales/invoices" },
+      { label: "Sales receipts", href: "/sales/receipts" },
       { label: "Payments received", href: "/sales/payments" },
       { label: "Credit notes", href: "/sales/credit-notes" },
       { label: "Withholding (2307)", href: "/sales/withholding" },

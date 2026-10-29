@@ -44,6 +44,8 @@ export function toFormValues(detail: SalesDocumentDetail, creditForInvoiceId = "
     pricesIncludeTax: doc.prices_include_tax,
     isOpening: doc.is_opening,
     creditForInvoiceId,
+    cashAccountId: doc.cash_account_id ?? "",
+    paymentMethod: doc.payment_method ?? "",
     lines: lines.map((l) => ({
       itemId: l.item_id ?? "",
       description: l.description ?? "",

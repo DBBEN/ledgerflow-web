@@ -1996,6 +1996,11 @@ isOneToOne: false
               "account_id": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"account_type": Database["public"]['Enums']["account_type"],"amount": number,"code": string,"month": string,"name": string,"parent_id": string
             }[]
                            },
+"purchase_lines_report":
+{ Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "account_code": string,"account_name": string,"amount": number,"contact_id": string,"contact_name": string,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"item_id": string,"item_name": string,"number": string,"quantity": number,"status": Database["public"]['Enums']["document_status"],"total": number
+            }[]
+                           },
 "reconciliation_lines":
 { Args: { "p_reconciliation_id": string }; Returns: {
               "amount": number,"cleared": boolean,"contact_name": string,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"journal_line_id": string,"number": string,"statement_matched": boolean
@@ -2061,6 +2066,11 @@ isOneToOne: false
 "sales_by":
 { Args: { "p_basis"?: string,"p_from": string,"p_group": string,"p_organization_id": string,"p_to": string }; Returns: {
               "amount": number,"document_count": number,"group_key": string,"label": string,"quantity": number
+            }[]
+                           },
+"sales_lines_report":
+{ Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "amount": number,"contact_id": string,"contact_name": string,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"item_id": string,"item_name": string,"number": string,"quantity": number,"status": Database["public"]['Enums']["document_status"],"total": number
             }[]
                            },
 "save_bank_account":
@@ -2817,7 +2827,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_subtype": "cash"|"bank"|"e_wallet"|"accounts_receivable"|"other_current_asset"|"input_tax"|"withholding_receivable"|"inventory"|"fixed_asset"|"accumulated_depreciation"|"other_asset"|"accounts_payable"|"credit_card"|"other_current_liability"|"output_tax"|"tax_payable"|"long_term_liability"|"equity"|"retained_earnings"|"opening_balance_equity"|"income"|"other_income"|"cost_of_goods_sold"|"expense"|"other_expense","account_type": "asset"|"liability"|"equity"|"income"|"expense","document_status": "draft"|"pending_approval"|"posted"|"open"|"partially_paid"|"paid"|"void"|"accepted"|"declined"|"expired"|"closed","document_type": "quote"|"sales_order"|"invoice"|"credit_note"|"customer_payment"|"customer_refund"|"purchase_order"|"bill"|"vendor_credit"|"vendor_payment"|"vendor_refund"|"expense"|"journal"|"opening_balance"|"transfer"|"bank_deposit"|"inventory_adjustment"|"transfer_order"|"assembly_order"|"work_order","entry_kind": "original"|"reversal"|"application"|"fx_revaluation","item_type": "service"|"non_inventory"|"inventory"|"assembly","member_status": "active"|"suspended","registration_type": "vat_registered"|"non_vat"|"exempt","tax_kind": "vat"|"percentage"|"withholding","vat_treatment": "vatable"|"exempt"|"zero_rated"|"non_vat_supplier"|"none"
+            "account_subtype": "cash"|"bank"|"e_wallet"|"accounts_receivable"|"other_current_asset"|"input_tax"|"withholding_receivable"|"inventory"|"fixed_asset"|"accumulated_depreciation"|"other_asset"|"accounts_payable"|"credit_card"|"other_current_liability"|"output_tax"|"tax_payable"|"long_term_liability"|"equity"|"retained_earnings"|"opening_balance_equity"|"income"|"other_income"|"cost_of_goods_sold"|"expense"|"other_expense","account_type": "asset"|"liability"|"equity"|"income"|"expense","document_status": "draft"|"pending_approval"|"posted"|"open"|"partially_paid"|"paid"|"void"|"accepted"|"declined"|"expired"|"closed","document_type": "quote"|"sales_order"|"invoice"|"credit_note"|"customer_payment"|"customer_refund"|"sales_receipt"|"purchase_order"|"bill"|"vendor_credit"|"vendor_payment"|"vendor_refund"|"expense"|"journal"|"opening_balance"|"transfer"|"bank_deposit"|"inventory_adjustment"|"transfer_order"|"assembly_order"|"work_order","entry_kind": "original"|"reversal"|"application"|"fx_revaluation","item_type": "service"|"non_inventory"|"inventory"|"assembly","member_status": "active"|"suspended","registration_type": "vat_registered"|"non_vat"|"exempt","tax_kind": "vat"|"percentage"|"withholding","vat_treatment": "vatable"|"exempt"|"zero_rated"|"non_vat_supplier"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2937,7 +2947,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_subtype": ["cash", "bank", "e_wallet", "accounts_receivable", "other_current_asset", "input_tax", "withholding_receivable", "inventory", "fixed_asset", "accumulated_depreciation", "other_asset", "accounts_payable", "credit_card", "other_current_liability", "output_tax", "tax_payable", "long_term_liability", "equity", "retained_earnings", "opening_balance_equity", "income", "other_income", "cost_of_goods_sold", "expense", "other_expense"],"account_type": ["asset", "liability", "equity", "income", "expense"],"document_status": ["draft", "pending_approval", "posted", "open", "partially_paid", "paid", "void", "accepted", "declined", "expired", "closed"],"document_type": ["quote", "sales_order", "invoice", "credit_note", "customer_payment", "customer_refund", "purchase_order", "bill", "vendor_credit", "vendor_payment", "vendor_refund", "expense", "journal", "opening_balance", "transfer", "bank_deposit", "inventory_adjustment", "transfer_order", "assembly_order", "work_order"],"entry_kind": ["original", "reversal", "application", "fx_revaluation"],"item_type": ["service", "non_inventory", "inventory", "assembly"],"member_status": ["active", "suspended"],"registration_type": ["vat_registered", "non_vat", "exempt"],"tax_kind": ["vat", "percentage", "withholding"],"vat_treatment": ["vatable", "exempt", "zero_rated", "non_vat_supplier", "none"]
+            "account_subtype": ["cash", "bank", "e_wallet", "accounts_receivable", "other_current_asset", "input_tax", "withholding_receivable", "inventory", "fixed_asset", "accumulated_depreciation", "other_asset", "accounts_payable", "credit_card", "other_current_liability", "output_tax", "tax_payable", "long_term_liability", "equity", "retained_earnings", "opening_balance_equity", "income", "other_income", "cost_of_goods_sold", "expense", "other_expense"],"account_type": ["asset", "liability", "equity", "income", "expense"],"document_status": ["draft", "pending_approval", "posted", "open", "partially_paid", "paid", "void", "accepted", "declined", "expired", "closed"],"document_type": ["quote", "sales_order", "invoice", "credit_note", "customer_payment", "customer_refund", "sales_receipt", "purchase_order", "bill", "vendor_credit", "vendor_payment", "vendor_refund", "expense", "journal", "opening_balance", "transfer", "bank_deposit", "inventory_adjustment", "transfer_order", "assembly_order", "work_order"],"entry_kind": ["original", "reversal", "application", "fx_revaluation"],"item_type": ["service", "non_inventory", "inventory", "assembly"],"member_status": ["active", "suspended"],"registration_type": ["vat_registered", "non_vat", "exempt"],"tax_kind": ["vat", "percentage", "withholding"],"vat_treatment": ["vatable", "exempt", "zero_rated", "non_vat_supplier", "none"]
           }
         }
 } as const

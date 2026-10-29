@@ -2,7 +2,7 @@ import "server-only";
 import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { toCsv } from "@/lib/csv";
 import { formatMoney } from "@/lib/money";
-import type { ReportModel } from "./model";
+import { firstCellSpan, type ReportModel } from "./model";
 
 // CSV: one line per row with raw decimal amounts; nesting shown by indenting the first column.
 export function reportCsv(model: ReportModel) {
@@ -36,10 +36,10 @@ const s = StyleSheet.create({
 function ReportPdf({ model, organization, generatedAt }: { model: ReportModel; organization: string; generatedAt: string }) {
   const wide = model.columns.length > 5;
   const first = model.columns.length > 6 ? 2.2 : 3;
-  const cell = (key: string, i: number, value: string | null | undefined, kind: string) => {
+  const cell = (key: string, i: number, value: string | null | undefined, kind: string, span = 1) => {
     const text = value === null || value === undefined ? "" : kind === "money" ? formatMoney(value, model.currency, { symbol: false }) : kind === "percent" ? `${value}%` : value;
     return (
-      <Text key={key} style={{ flex: i === 0 ? first : 1, textAlign: kind === "text" ? "left" : "right", paddingRight: 4 }}>
+      <Text key={key} style={{ flex: (i === 0 ? first : 1) + (span - 1), textAlign: kind === "text" ? "left" : "right", paddingRight: 4 }}>
         {text}
       </Text>
     );
@@ -58,7 +58,10 @@ function ReportPdf({ model, organization, generatedAt }: { model: ReportModel; o
         {model.rows.length === 0 ? <Text style={{ marginTop: 8 }}>{model.empty ?? "Nothing to show."}</Text> : null}
         {model.rows.map((r, n) => (
           <View key={n} style={[s.row, r.type && r.type !== "row" ? s[r.type] : {}, { paddingLeft: (r.depth ?? 0) * 10 }]} wrap={false}>
-            {model.columns.map((c, i) => cell(c.key, i, r.cells[c.key], c.kind))}
+            {model.columns.map((c, i) => {
+              const span = firstCellSpan(r, model.columns);
+              return i > 0 && i < span ? null : cell(c.key, i, r.cells[c.key], c.kind, i === 0 ? span : 1);
+            })}
           </View>
         ))}
         {model.notes?.map((note) => (

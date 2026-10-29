@@ -42,7 +42,9 @@ export async function loadPdfData(organizationId: string, documentId: string) {
   const values = { tin: profile?.tin ?? "", branch_code: profile?.branch_code ?? "000" };
   const overrides = (profile?.invoice_wording_overrides ?? {}) as Record<string, string>;
   const byPlacement = Object.fromEntries((templates ?? []).map((t) => [t.placement, t.content]));
+  // A sales receipt prints as an invoice (wording from reference data) marked paid ⚠️ Q28.
   const docType = detail.doc.document_type;
+  const asInvoice = docType === "invoice" || docType === "sales_receipt";
 
   return {
     ...detail,
@@ -55,9 +57,9 @@ export async function loadPdfData(organizationId: string, documentId: string) {
       vatRate: profile?.vat_rate ?? null,
     },
     wording: {
-      title: docType === "invoice" ? fill(overrides.title ?? byPlacement.title ?? DEFAULT_TITLES.invoice, values) : DEFAULT_TITLES[docType] ?? docType,
+      title: asInvoice ? fill(overrides.title ?? byPlacement.title ?? DEFAULT_TITLES.invoice, values) : DEFAULT_TITLES[docType] ?? docType,
       header: fill(overrides.header ?? byPlacement.header ?? "TIN: {{tin}}-{{branch_code}}", values),
-      footer: docType === "invoice" ? fill(overrides.footer ?? byPlacement.footer ?? "", values) : "",
+      footer: asInvoice ? fill(overrides.footer ?? byPlacement.footer ?? "", values) : "",
     },
     currency: org?.base_currency ?? "PHP",
   };

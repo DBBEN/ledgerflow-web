@@ -65,7 +65,9 @@ function DocumentPdf({ data }: { data: PdfData }) {
 
         <View style={s.box}>
           <Text style={s.label}>{isPo ? "Vendor" : doc.document_type === "credit_note" ? "Credited to" : "Sold to"}</Text>
-          <Text style={{ fontFamily: "Helvetica-Bold" }}>{buyer.company_name || buyer.display_name || data.contact?.display_name}</Text>
+          <Text style={{ fontFamily: "Helvetica-Bold" }}>
+            {buyer.company_name || buyer.display_name || data.contact?.display_name || (doc.document_type === "sales_receipt" ? "Walk-in customer" : "")}
+          </Text>
           {buyer.tin ? <Text>TIN: {buyer.tin}{buyer.tin_branch_code ? `-${buyer.tin_branch_code}` : ""}</Text> : null}
           {buyer.address ? <Text style={s.muted}>{formatAddress(buyer.address)}</Text> : null}
         </View>
@@ -107,7 +109,16 @@ function DocumentPdf({ data }: { data: PdfData }) {
             </>
           ) : null}
           {nonZero(doc.discount_total) ? <TotalRow label="Less discount (included)" value={money(doc.discount_total, currency)} /> : null}
-          <TotalRow label={isPo ? "Total" : doc.document_type === "credit_note" ? "Total Credit" : "Total Amount Due"} value={money(doc.total, currency)} strong />
+          <TotalRow
+            label={isPo ? "Total" : doc.document_type === "credit_note" ? "Total Credit" : doc.document_type === "sales_receipt" ? "Total Amount" : "Total Amount Due"}
+            value={money(doc.total, currency)}
+            strong
+          />
+          {doc.document_type === "sales_receipt" && doc.status === "paid" ? (
+            <Text style={{ textAlign: "right", marginTop: 4, fontFamily: "Helvetica-Bold" }}>
+              PAID{doc.payment_method ? ` · ${doc.payment_method}` : ""}
+            </Text>
+          ) : null}
           {nonZero(doc.withholding_total) && doc.document_type === "invoice" ? (
             <>
               <TotalRow label="Less: Withholding tax (2307)" value={money(doc.withholding_total, currency)} />

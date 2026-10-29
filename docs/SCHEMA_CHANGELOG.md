@@ -16,6 +16,26 @@ Entry format:
 
 ---
 
+## 20261029101200_sales_receipts_and_item_reports.sql
+- What: `document_type_defaults` row for `sales_receipt` (`SR-`). Replaced to handle sales
+  receipts: `document_permission`, `calculate_document` (percentage tax), `build_sales_entry`
+  (Dr the account received into instead of AR), `post_sales_document` (status `paid`),
+  `save_sales_document` (customer optional, `cash_account_id` and `payment_method` required/kept),
+  `post_document`; and so that reports count them as sales: `sales_by`, `private.vat_lines`,
+  `vat_by_contact`, `percentage_tax_summary` (receipts are collections too), `vat_threshold_status`.
+  New `sales_lines_report` and `purchase_lines_report` (by item, one row per posted line).
+- Why: product owner feedback after Phase 5 — quick walk-in sales, and sales and expenses reports
+  by item with date, number, customer/vendor, status, type and total; ⚠️ Q28.
+- Data: none (the demo seed adds sales receipts).
+- ERD: §5.3 (document types); posting rules §8.1; reports §6.7.
+
+## 20261029101100_sales_receipt_type.sql
+- What: `document_type` enum value `sales_receipt` (its own migration: a new enum value must be
+  committed before use).
+- Why: sales receipts.
+- Data: none.
+- ERD: §5.3.
+
 ## 20261029101000_banking.sql
 - What: tables `bank_accounts`, `bank_statement_imports`, `bank_rules`, `bank_transactions`,
   `bank_transaction_matches`, `bank_reconciliations`, `bank_reconciliation_lines` (RLS read for

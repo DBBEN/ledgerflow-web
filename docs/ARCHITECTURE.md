@@ -533,7 +533,7 @@ erDiagram
   DOCUMENTS {
     uuid id PK
     uuid organization_id FK
-    document_type document_type "quote, sales_order, invoice, credit_note, customer_payment, customer_refund, ..."
+    document_type document_type "quote, sales_order, invoice, sales_receipt, credit_note, customer_payment, customer_refund, ..."
     document_status status "draft, posted, open, partially_paid, paid, void, accepted, ..."
     text number "assigned on first post"
     text reference "PO no., OR no."
@@ -640,7 +640,7 @@ erDiagram
 
 `document_type` enum (all phases, so the enum never has to be restructured):
 `quote`, `sales_order`, `invoice`, `credit_note`, `customer_payment`, `customer_refund`,
-`purchase_order`, `bill`, `vendor_credit`, `vendor_payment`, `vendor_refund`, `expense`,
+`sales_receipt` (added after Phase 5), `purchase_order`, `bill`, `vendor_credit`, `vendor_payment`, `vendor_refund`, `expense`,
 `journal`, `opening_balance`, `transfer`, `bank_deposit`, and planned `inventory_adjustment`,
 `transfer_order`, `assembly_order`, `work_order`. Non-posting types (`quote`, `sales_order`,
 `purchase_order`) never create journal entries.
@@ -1287,8 +1287,12 @@ the PDF all render, so the three never disagree. Filters are URL parameters.
   (fixed and other assets) or financing (long-term liabilities, equity). Opening-balance documents
   and opening invoices/bills are part of beginning cash. Beginning cash plus the sections equals
   ending cash by construction; the page says so if it ever doesn't.
-- **Sales by item** reads the posted lines of current entries (the entry is built from those
-  lines, so totals agree with the ledger; pgTAP checks it). It is accrual only.
+- **Sales and expenses by item** (the default view of both reports) list every posted line of
+  current entries — date, number, type, customer or vendor, status as of today, quantity, amount
+  excluding VAT and total — grouped by item, or by description for lines without one
+  (`sales_lines_report`, `purchase_lines_report`). The entries are built from those lines, so
+  totals agree with the ledger (pgTAP checks it). Accrual only. The other groupings (customer,
+  month; category, vendor, month) come from `journal_lines` and also take the cash basis.
 - **Tax reports** take titles, BIR form codes and columns from `tax_report_definitions`. VAT
   figures come from lines tagged with a VAT code (base = income/expense/asset lines, tax = the
   code's VAT account), with the document line's treatment (`non_vat_supplier` shown apart).
@@ -1430,6 +1434,7 @@ System accounts are looked up by `accounts.system_key`.
 | Invoice | Non-VAT, no percentage tax | AR 100 | Sales 100 | |
 | Invoice | Non-VAT, percentage tax, basis = accrual | AR 100; Percentage Tax Expense 3 | Sales 100; Percentage Tax Payable 3 | Tax is not billed to the customer. With basis = collection, nothing posts here (see payment). ⚠️ Q5 |
 | Invoice | Exempt registration | AR 100 | Sales 100 | Same as non-VAT without percentage tax. ⚠️ Q10 |
+| Sales receipt | any | Cash / Bank / E-wallet (received into) 112 | Sales 100; Output VAT 12 (as the invoice) | Paid on the spot: no AR, status `paid`, customer optional (walk-in). Percentage tax accrues as on invoices; no withholding. Printed with the invoice wording, marked paid ⚠️ Q28. |
 | Invoice | any, customer is withholding agent | (as above) | (as above) | Expected CWT shown on the document only; not posted. |
 | Customer payment | any, no withholding | Bank / Undeposited Funds 112 | AR 112 (per invoice) | One AR line per allocation. |
 | Customer payment | any, customer withholds 2% | Bank 110; CWT Receivable 2 | AR 112 | CWT = 2% of the invoice's net (VAT-excluded) base. Creates an *expected* 2307 certificate line. |
@@ -1589,6 +1594,7 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q25 | SLS / SLP / QAP / SAWT: BIR takes these as DAT files from its own tools (RELIEF, Alphalist data entry). Should LedgerFlow produce those files, and in which version? Do purchases need the goods / services / capital goods split? | We produce the figures per contact on screen, CSV and PDF only, without the goods / services split. |
 | Q26 | Percentage tax on gross receipts: is the withholding a customer deducts part of the receipts for the 2551Q? | Yes; receipts are the amounts payments settled on invoices, withholding included. |
 | Q27 | Bank interest: banks withhold 20% final tax. Record interest gross with the final tax as an expense (or prepaid), or net? | The user records it from the statement as the bank shows it, usually two lines (interest credited, tax withheld), to accounts they choose. |
+| Q28 | Cash sales after the EOPT Act: the invoice is the primary document for goods and services. Is a printed "sales receipt" valid, or must it carry the Sales Invoice title and fields? | The sales receipt prints with the invoice wording from reference data (title, VAT phrases) and "PAID". |
 
 **Decided by the product owner (2026-10-29):**
 

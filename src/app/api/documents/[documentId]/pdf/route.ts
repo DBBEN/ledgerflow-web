@@ -5,12 +5,12 @@ import { pdfFilename, renderDocumentPdf } from "@/features/sales/pdf/document-pd
 
 export const runtime = "nodejs";
 
-// PDF of a quote, invoice, credit note or purchase order. RLS decides whether the signed-in user may see it.
+// PDF of a quote, invoice, sales receipt, credit note or purchase order. RLS decides whether the signed-in user may see it.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ documentId: string }> }) {
   const { documentId } = await params;
   const supabase = await createClient();
   const { data: doc } = await supabase.from("documents").select("organization_id, document_type").eq("id", documentId).maybeSingle();
-  if (!doc || !["quote", "invoice", "credit_note", "purchase_order"].includes(doc.document_type)) {
+  if (!doc || !["quote", "invoice", "sales_receipt", "credit_note", "purchase_order"].includes(doc.document_type)) {
     return new NextResponse("Not found", { status: 404 });
   }
   const data = await loadPdfData(doc.organization_id, documentId);

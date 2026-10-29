@@ -24,7 +24,7 @@ export const salesLineSchema = z
 export type SalesLineInput = z.input<typeof salesLineSchema>;
 
 export const salesDocumentSchema = z.object({
-  contactId: z.string().min(1, "Choose a customer"),
+  contactId: z.string(),
   documentDate: z.iso.date("Choose a date"),
   dueDate: z.union([z.iso.date(), z.literal("")]),
   expiryDate: z.union([z.iso.date(), z.literal("")]),
@@ -35,8 +35,20 @@ export const salesDocumentSchema = z.object({
   pricesIncludeTax: z.boolean(),
   isOpening: z.boolean(),
   creditForInvoiceId: z.string(),
+  // Sales receipts: the account the money was received into, and how it was paid.
+  cashAccountId: z.string(),
+  paymentMethod: z.string().trim().max(60),
   lines: z.array(salesLineSchema).min(1, "Add at least one line"),
 });
+
+// A sales receipt may be for a walk-in customer but needs the account it was paid into; every
+// other document needs a customer.
+export function salesDocumentSchemaFor(type: string) {
+  return salesDocumentSchema.superRefine((v, ctx) => {
+    if (type !== "sales_receipt" && !v.contactId) ctx.addIssue({ code: "custom", path: ["contactId"], message: "Choose a customer" });
+    if (type === "sales_receipt" && !v.cashAccountId) ctx.addIssue({ code: "custom", path: ["cashAccountId"], message: "Choose where the money went" });
+  });
+}
 
 export type SalesDocumentInput = z.input<typeof salesDocumentSchema>;
 export type SalesDocumentValues = z.output<typeof salesDocumentSchema>;
@@ -66,6 +78,8 @@ export function toRpcSalesDocument(v: SalesDocumentValues) {
       prices_include_tax: v.pricesIncludeTax,
       is_opening: v.isOpening,
       credit_for_invoice_id: v.creditForInvoiceId,
+      cash_account_id: v.cashAccountId,
+      payment_method: v.paymentMethod,
     },
     lines: v.lines.map((l) => ({
       item_id: l.itemId || null,

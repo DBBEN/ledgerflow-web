@@ -45,6 +45,8 @@ export default async function NewSalesDocumentPage({
     pricesIncludeTax: source?.doc.prices_include_tax ?? (isVat && lookups.pricesIncludeTaxDefault),
     isOpening: false,
     creditForInvoiceId: source?.doc.document_type === "invoice" ? source.doc.id : "",
+    cashAccountId: kind.type === "sales_receipt" ? (lookups.cashAccounts.find((a) => a.system_key === "cash_on_hand") ?? lookups.cashAccounts[0])?.id ?? "" : "",
+    paymentMethod: kind.type === "sales_receipt" ? "Cash" : "",
     lines: source
       ? source.lines.map((l) => ({
           itemId: l.item_id ?? "",

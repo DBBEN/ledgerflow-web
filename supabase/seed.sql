@@ -512,3 +512,42 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Sales receipts: walk-in counter sales at Bayani (cash and GCash) and a paid-on-the-spot job
+-- at Lakbay.
+-- ---------------------------------------------------------------------------
+
+do $$
+declare
+  v_owner uuid := '11111111-1111-4111-8111-111111111111';
+  v_accountant uuid := '22222222-2222-4222-8222-222222222222';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+  v_nonvat uuid := (select id from public.organizations where slug = 'lakbay-design');
+  v_paper uuid := (select id from public.items where organization_id = v_vat and name = 'Bond paper A4 (ream)');
+  v_pens uuid := (select id from public.items where organization_id = v_vat and name = 'Ballpoint pens (box of 50)');
+  v_sari uuid := (select id from public.contacts where organization_id = v_vat and display_name = 'Sari-Sari Hub');
+  v_logo uuid := (select id from public.items where organization_id = v_nonvat and name = 'Logo design package');
+begin
+  perform pg_temp.act_as(v_accountant);
+  perform public.save_sales_document(v_vat, null, 'sales_receipt',
+    jsonb_build_object('document_date', '2026-10-06', 'cash_account_id', pg_temp.acct(v_vat, '1000'), 'payment_method', 'Cash',
+                       'prices_include_tax', true),
+    jsonb_build_array(pg_temp.sale(v_vat, v_paper, '4'), pg_temp.sale(v_vat, v_pens, '1')), true);
+  perform public.save_sales_document(v_vat, null, 'sales_receipt',
+    jsonb_build_object('document_date', '2026-10-14', 'cash_account_id', pg_temp.acct(v_vat, '1040'), 'payment_method', 'GCash',
+                       'prices_include_tax', true),
+    jsonb_build_array(pg_temp.sale(v_vat, v_paper, '10')), true);
+  perform public.save_sales_document(v_vat, null, 'sales_receipt',
+    jsonb_build_object('contact_id', v_sari, 'document_date', '2026-10-22', 'cash_account_id', pg_temp.acct(v_vat, '1000'),
+                       'payment_method', 'Cash', 'reference', 'Counter sale'),
+    jsonb_build_array(pg_temp.sale(v_vat, v_pens, '3')), true);
+
+  perform pg_temp.act_as(v_owner);
+  perform public.save_sales_document(v_nonvat, null, 'sales_receipt',
+    jsonb_build_object('document_date', '2026-10-09', 'cash_account_id', pg_temp.acct(v_nonvat, '1020'), 'payment_method', 'GCash',
+                       'reference', 'Rush logo, paid upfront'),
+    jsonb_build_array(pg_temp.sale(v_nonvat, v_logo, '1')), true);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;

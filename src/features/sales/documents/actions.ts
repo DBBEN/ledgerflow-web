@@ -8,7 +8,7 @@ import { getOrgContext } from "@/lib/org-context";
 import { createClient } from "@/lib/supabase/server";
 import { nullableArg } from "@/lib/supabase/rpc-args";
 import { SALES_KINDS, segmentFor, type SalesKindKey } from "./kinds";
-import { salesDocumentSchema, toRpcSalesDocument } from "./schemas";
+import { salesDocumentSchemaFor, toRpcSalesDocument } from "./schemas";
 import { openInvoicesFor, type OpenInvoice } from "./queries";
 
 function revalidateSales(orgSlug: string) {
@@ -26,9 +26,9 @@ export async function saveSalesDocument(
   post: boolean,
 ): Promise<ActionResult> {
   const { organization } = await getOrgContext(orgSlug);
-  const parsed = parseInput(salesDocumentSchema, input);
-  if (!parsed.ok) return parsed;
   const kind = SALES_KINDS[kindKey];
+  const parsed = parseInput(salesDocumentSchemaFor(kind.type), input);
+  if (!parsed.ok) return parsed;
   const rpc = toRpcSalesDocument(parsed.data);
 
   const supabase = await createClient();
