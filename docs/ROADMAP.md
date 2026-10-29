@@ -178,6 +178,27 @@ Funds).
 - Warehouses, UoM, stock movements ledger, costing (weighted average / FIFO), adjustments
 - Lots/serials, assemblies/BOMs, later work orders
 
+## Future — Data migration and bulk import (product owner note, 2026-10-29; not scheduled)
+Move a business onto LedgerFlow from Zoho Books, QuickBooks (Online or Desktop) or spreadsheets.
+- **Bulk CSV import for every record type**, with a downloadable template, column mapping (as the
+  bank statement import does), a preview, row-by-row errors and dedupe on re-import:
+  chart of accounts, opening balances, customers and vendors (already importable), items (already
+  importable), invoices, sales receipts, credit notes, bills, expenses, vendor credits, payments
+  and their applications, manual journals. Documents import as drafts or posted, through the same
+  RPCs as the screens, so tax, numbering, the lock date and the ledger rules all apply.
+- **Migration from Zoho Books / QuickBooks**: read their standard exports (CSV/XLS) or their
+  APIs with the user's consent (OAuth), map their accounts, tax codes and ATCs to LedgerFlow's,
+  and keep their document numbers as references. Two approaches to choose between: full history
+  (every transaction) or cut-over (opening balances at a date plus open invoices and bills, the
+  usual and simpler path).
+- **Attachments**: bring receipts and files along (from the export archive or the API) into the
+  private attachments bucket, linked to their documents; plus a bulk upload that matches files to
+  documents by number in the file name.
+- A migration report: counts and totals per type, trial balance compared with the source's, and
+  anything skipped.
+- To decide: which source systems and versions first; full history or cut-over; whether
+  migrated tax data needs to reconcile to filed BIR returns.
+
 ## Future — Point of sale (POS) (product owner note, 2026-10-29; not scheduled)
 - A POS screen that turns the web app into a till: pick items (search or barcode), quantities and
   prices from the item list, take payment (cash with change, GCash/Maya, card) and print or send
