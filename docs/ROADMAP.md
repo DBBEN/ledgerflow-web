@@ -191,7 +191,13 @@ Funds).
       due date), opt-out per customer, queued by the daily job and emailed with the invoice PDF
       (each once; a missed day catches up), *Send reminder* by hand on unpaid invoices. pgTAP 23
       files / 413 assertions; Playwright: settings + manual reminder delivered to Mailpit.
-- Customer portal with pluggable payment gateway
+- [x] Customer portal and online payments: a private link per customer (created from the customer
+      page, shown once, revocable) with open and paid invoices, PDFs and *Pay*; gateways behind one
+      interface: PayMongo (GCash, Maya, cards, QR Ph) and a test gateway for development; paid
+      events record the customer payment automatically, once ([ADR-0016](adr/0016-customer-portal-and-payments.md)).
+      pgTAP 24 files / 429 assertions; Vitest PayMongo signature and amounts; Playwright: portal →
+      pay → invoice paid. The PayMongo calls follow its API documentation but have not been run
+      against PayMongo itself (needs test keys).
 - Sales orders, approvals (if confirmed)
 
 ## Phase 7+ — Inventory & BOM (future)

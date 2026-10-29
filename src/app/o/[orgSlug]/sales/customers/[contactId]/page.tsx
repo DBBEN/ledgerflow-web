@@ -11,6 +11,7 @@ import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { can, getOrgContext } from "@/lib/org-context";
+import { PortalLinkCard } from "@/features/portal/components/portal-link-card";
 import { sum, toDecimal } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { getContact } from "@/features/contacts/queries";
@@ -45,10 +46,11 @@ export default async function CustomerPage({
   const to = sp.to && /^\d{4}-\d{2}-\d{2}$/.test(sp.to) ? sp.to : today;
 
   const supabase = await createClient();
-  const [{ data: open }, { data: statement }, documents] = await Promise.all([
+  const [{ data: open }, { data: statement }, documents, { data: portalLink }] = await Promise.all([
     supabase.rpc("ar_aging", { p_organization_id: orgId }).select("document_id, document_type, number, document_date, due_date, balance::text, bucket").eq("contact_id", contactId),
     supabase.rpc("customer_statement", { p_organization_id: orgId, p_contact_id: contactId, p_from: from, p_to: to }).select("entry_date, document_id, document_type, number, description, debit::text, credit::text, is_opening"),
     listSalesDocuments(orgId, ["quote", "invoice", "credit_note", "customer_payment", "customer_refund"], { contactId, limit: 20 }),
+    supabase.from("customer_portal_links").select("created_at, last_viewed_at").eq("contact_id", contactId).is("revoked_at", null).maybeSingle(),
   ]);
 
   const receivable = sum((open ?? []).filter((o) => toDecimal(o.balance).gt(0)).map((o) => o.balance));
@@ -210,7 +212,8 @@ export default async function CustomerPage({
           </Card>
         </div>
 
-        <Card className="h-fit">
+        <div className="h-fit space-y-6">
+        <Card>
           <CardHeader>
             <CardTitle className="text-base">Details</CardTitle>
           </CardHeader>
@@ -231,6 +234,8 @@ export default async function CustomerPage({
             </dl>
           </CardContent>
         </Card>
+        <PortalLinkCard orgSlug={orgSlug} contactId={contact.id} active={portalLink ?? null} canManage={can(context, "sales.documents.post")} />
+        </div>
       </div>
     </>
   );

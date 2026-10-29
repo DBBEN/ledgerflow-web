@@ -95,6 +95,15 @@ curl -H "Authorization: Bearer <your CRON_SECRET>" http://localhost:3000/api/cro
 Emails it sends land in Mailpit. In the app, *Run what's due* on the recurring pages creates due
 documents without the job (their emails wait for the next job run).
 
+## Customer portal and online payments
+
+The seed gives Sari-Sari Hub (Bayani Trading) a portal link:
+http://localhost:3000/portal/demo-sari-sari-hub-portal. In development, *Pay* uses the built-in
+test gateway (no real money). The portal pages need `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`,
+like the scheduled job. To try PayMongo, add its test keys (`PAYMONGO_SECRET_KEY`,
+`PAYMONGO_WEBHOOK_SECRET`; see `.env.example`) and choose it under Settings › Online payments; its
+webhook must reach `/api/payments/paymongo/webhook` (use a tunnel such as ngrok locally).
+
 ## Day-to-day
 
 | Task | Command |

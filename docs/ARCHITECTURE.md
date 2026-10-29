@@ -68,10 +68,13 @@ flowchart LR
 ```
 
 - **All database access from Next.js uses the signed-in user's JWT** (`@supabase/ssr`), so RLS applies
-  to every query. The one exception is the scheduled job (`/api/cron`, Phase 6,
-  [ADR-0014](adr/0014-scheduled-jobs.md)): it uses the service role through the `server-only` module
-  `src/lib/supabase/admin.ts` and calls only the RPCs granted to `service_role`. The key is never
-  bundled for the client.
+  to every query. The exceptions are the server-only entry points without a signed-in user: the
+  scheduled job (`/api/cron`, [ADR-0014](adr/0014-scheduled-jobs.md)), the customer portal
+  (`/portal/[token]`) and payment webhooks (`/api/payments/[provider]/webhook`,
+  [ADR-0016](adr/0016-customer-portal-and-payments.md)). They use the service role through the
+  `server-only` module `src/lib/supabase/admin.ts` and call only functions granted to
+  `service_role`, each checking its own secret (cron secret, link token, gateway signature). The
+  key is never bundled for the client, and `anon` executes nothing.
 - **Next.js 16 specifics:** `src/proxy.ts` (Next 16's name for middleware) refreshes the Supabase
   session and redirects signed-out visitors; pages and actions verify the user again with
   `getClaims()`. `cacheComponents` is **off**: every page is per-user and per-organization, so pages
@@ -189,6 +192,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 6) | Multi-currency: `exchange_rates`, `allocations.fx_gain_loss`; contacts' currency editable until they have documents. Functions `exchange_rate_on`; `ar_aging` / `ap_aging` add `currency_code`, `total_fc`, `balance_fc` (ADR-0015). |
 | ✅ Built (Phase 6) | Budgets: `budgets`, `budget_lines` (§5.2). RPCs `save_budget`, `delete_budget`; reads `account_monthly_actuals`, `budget_vs_actual`. |
 | ✅ Built (Phase 6) | Payment reminders: `organization_settings.payment_reminders`, `contacts.send_reminders`, `payment_reminders`; service role only `queue_payment_reminders`. |
+| ✅ Built (Phase 6) | Customer portal and online payments: `organization_settings.online_payments`, `customer_portal_links`, `payment_intents`. RPCs `create_portal_link`, `revoke_portal_link`, `save_online_payment_settings`; service role only `portal_summary`, `portal_document`, `portal_start_payment`, `portal_payment_intent`, `attach_payment_checkout`, `record_gateway_payment`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -249,6 +253,7 @@ erDiagram
     text rounding_mode "per_line | per_document"
     jsonb invoice_template "branding, colors, footer"
     jsonb payment_reminders "{enabled, days: offsets from the due date}"
+    jsonb online_payments "{enabled, provider, account_id, run_as}"
   }
   BRANCHES {
     uuid id PK
@@ -497,6 +502,9 @@ erDiagram
   DOCUMENTS ||--o{ EMAIL_OUTBOX : "waiting to be sent"
   DOCUMENTS ||--o{ PAYMENT_REMINDERS : "reminded"
   EMAIL_OUTBOX |o--o| PAYMENT_REMINDERS : "sent as"
+  CONTACTS ||--o{ CUSTOMER_PORTAL_LINKS : "portal link (one active)"
+  DOCUMENTS ||--o{ PAYMENT_INTENTS : "paid online"
+  PAYMENT_INTENTS |o--o| DOCUMENTS : "recorded as customer payment"
   DOCUMENTS ||--o{ JOURNAL_ENTRIES : "posts"
 
   CONTACTS {
@@ -668,6 +676,27 @@ erDiagram
     integer offset_days "days from the due date; UK with the invoice"
     uuid outbox_id FK
     timestamptz queued_at
+  }
+  CUSTOMER_PORTAL_LINKS {
+    uuid id PK
+    uuid organization_id FK
+    uuid contact_id FK
+    text token_hash UK "sha256 of the link token"
+    timestamptz revoked_at
+    timestamptz last_viewed_at
+  }
+  PAYMENT_INTENTS {
+    uuid id PK
+    uuid organization_id FK
+    uuid contact_id FK
+    uuid document_id FK "invoice"
+    numeric amount "its balance when started"
+    text currency_code
+    text provider "paymongo | test | ..."
+    text provider_reference "UK with provider"
+    text status "pending | paid | failed | cancelled"
+    uuid payment_document_id FK "customer payment recorded"
+    text error "paid but not recorded: why"
   }
   TAX_PROFILES {
     uuid id PK
@@ -1469,6 +1498,23 @@ Migration `20261029105000_payment_reminders.sql`; settings under Settings › Pa
   date and open balance in the invoice currency, with the PDF attached, and is logged on the
   invoice like any email. *Send reminder* on an unpaid invoice sends one by hand.
 
+### 6.13 Customer portal and online payments
+
+Migration `20261029106000_customer_portal.sql`; [ADR-0016](adr/0016-customer-portal-and-payments.md);
+portal at `src/app/portal/[token]`, server code in `src/features/portal`, gateways in
+`src/lib/payments`; links on the customer page, settings under Settings › Online payments.
+
+- *Create link* on a customer (needs `sales.documents.post`) shows the URL once; a new link or
+  *Turn off* revokes the old one. The portal lists the customer's open invoices and credits (amount
+  due per currency) and the last 10 paid invoices, with PDFs.
+- With online payments on (provider, deposit account; saved by someone with
+  `settings.organization.manage` and `sales.documents.post`), each open invoice in a currency the
+  provider charges has *Pay*: a payment intent for its balance, then the provider's checkout.
+- The provider's paid event records a customer payment (method "Online payment", reference
+  "<provider> <checkout id>") dated today in the deposit account, applied to the invoice, as the
+  member who saved the settings. Anything else (different amount, books refuse it) is listed in
+  Settings › Online payments as "paid, not recorded" with the reason.
+
 ## 7. Tax engine
 
 ### 7.1 Where it runs
@@ -1695,7 +1741,8 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 ### 9.3 Client/server boundary
 
 - `src/lib/supabase/admin.ts` imports `server-only` and is the only file that reads
-  `SUPABASE_SERVICE_ROLE_KEY`. Only the scheduled job (`src/features/jobs`, `/api/cron`) uses it.
+  `SUPABASE_SERVICE_ROLE_KEY`. Only the scheduled job (`src/features/jobs`, `/api/cron`), the
+  customer portal and the payment webhooks (`src/features/portal`) use it.
 - The UI hides actions with `can(permission)` from the member's permissions, but this is only
   convenience; RLS and RPC checks are the enforcement.
 

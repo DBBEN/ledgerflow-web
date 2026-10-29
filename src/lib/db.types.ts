@@ -609,6 +609,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"customer_portal_links": {
+                  Row: {
+                    "contact_id": string,"created_at": string,"created_by": string | null,"id": string,"last_viewed_at": string | null,"organization_id": string,"revoked_at": string | null,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contact_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"last_viewed_at"?: string | null,"organization_id": string,"revoked_at"?: string | null,"token_hash": string
+                  }
+                  Update: {
+                    "contact_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"last_viewed_at"?: string | null,"organization_id"?: string,"revoked_at"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_portal_links_contact_id_organization_id_fkey"
+      columns: ["contact_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "customer_portal_links_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"document_lines": {
                   Row: {
                     "account_id": string | null,"branch_id": string | null,"credit": number,"debit": number,"description": string | null,"discount_rate": number,"document_id": string,"gross_amount": number,"id": string,"item_id": string | null,"line_amount": number,"line_no": number,"net_amount": number,"organization_id": string,"quantity": number | null,"tax_amount": number,"tax_code_id": string | null,"tax_rate": number,"unit_price": number | null,"vat_treatment": Database["public"]['Enums']["vat_treatment"] | null,"withholding_amount": number,"withholding_base": number,"withholding_code_id": string | null,"withholding_rate": number
@@ -1155,14 +1181,14 @@ isOneToOne: false
                   ]
                 },"organization_settings": {
                   Row: {
-                    "ewt_recognition": string,"invoice_template": NonNullable<Json>,"organization_id": string,"payment_reminders": NonNullable<Json>,"prices_include_tax_default": boolean,"rounding_mode": string,"updated_at": string,"updated_by": string | null,"withholding_enabled": boolean
+                    "ewt_recognition": string,"invoice_template": NonNullable<Json>,"online_payments": NonNullable<Json>,"organization_id": string,"payment_reminders": NonNullable<Json>,"prices_include_tax_default": boolean,"rounding_mode": string,"updated_at": string,"updated_by": string | null,"withholding_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"organization_id": string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
+                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"online_payments"?: NonNullable<Json>,"organization_id": string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
                   }
                   Update: {
-                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"organization_id"?: string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
+                    "ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"online_payments"?: NonNullable<Json>,"organization_id"?: string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -1197,6 +1223,50 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "tax_jurisdictions"
       referencedColumns: ["country_code"]
+    }
+                  ]
+                },"payment_intents": {
+                  Row: {
+                    "amount": number,"checkout_url": string | null,"contact_id": string,"created_at": string,"currency_code": string,"document_id": string,"error": string | null,"id": string,"organization_id": string,"paid_at": string | null,"payment_document_id": string | null,"provider": string,"provider_reference": string | null,"status": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"checkout_url"?: string | null,"contact_id": string,"created_at"?: string,"currency_code": string,"document_id": string,"error"?: string | null,"id"?: string,"organization_id": string,"paid_at"?: string | null,"payment_document_id"?: string | null,"provider": string,"provider_reference"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"checkout_url"?: string | null,"contact_id"?: string,"created_at"?: string,"currency_code"?: string,"document_id"?: string,"error"?: string | null,"id"?: string,"organization_id"?: string,"paid_at"?: string | null,"payment_document_id"?: string | null,"provider"?: string,"provider_reference"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_intents_contact_id_organization_id_fkey"
+      columns: ["contact_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "payment_intents_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "payment_intents_document_id_organization_id_fkey"
+      columns: ["document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "payment_intents_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_intents_payment_document_id_organization_id_fkey"
+      columns: ["payment_document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
     }
                   ]
                 },"payment_reminders": {
@@ -1694,6 +1764,9 @@ isOneToOne: false
               "balance": number,"balance_fc": number,"bucket": string,"contact_id": string,"contact_name": string,"currency_code": string,"days_overdue": number,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"number": string,"total": number,"total_fc": number
             }[]
                            },
+"attach_payment_checkout":
+{ Args: { "p_checkout_url": string,"p_intent_id": string,"p_reference": string }; Returns: undefined
+                           },
 "bank_accounts_overview":
 { Args: { "p_organization_id": string }; Returns: {
               "account_id": string,"account_number_last4": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"book_balance": number,"code": string,"institution": string,"is_active": boolean,"last_reconciled_balance": number,"last_reconciled_date": string,"last_statement_date": string,"name": string,"to_review": number
@@ -1962,6 +2035,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"create_portal_link":
+{ Args: { "p_contact_id": string }; Returns: string
+                           },
 "customer_statement":
 { Args: { "p_contact_id": string,"p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
               "credit": number,"debit": number,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"is_opening": boolean,"number": string
@@ -2138,6 +2214,62 @@ isOneToOne: false
               "gross_sales": number,"month": string,"rate": number,"receipts": number,"tax_accrued": number,"tax_on_receipts": number,"tax_on_sales": number
             }[]
                            },
+"portal_document":
+{ Args: { "p_document_id": string,"p_token": string }; Returns: string
+                           },
+"portal_payment_intent":
+{ Args: { "p_intent_id": string,"p_token": string }; Returns: {
+              "amount": number,
+"checkout_url": string | null,
+"contact_id": string,
+"created_at": string,
+"currency_code": string,
+"document_id": string,
+"error": string | null,
+"id": string,
+"organization_id": string,
+"paid_at": string | null,
+"payment_document_id": string | null,
+"provider": string,
+"provider_reference": string | null,
+"status": string,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payment_intents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"portal_start_payment":
+{ Args: { "p_document_id": string,"p_token": string }; Returns: {
+              "amount": number,
+"checkout_url": string | null,
+"contact_id": string,
+"created_at": string,
+"currency_code": string,
+"document_id": string,
+"error": string | null,
+"id": string,
+"organization_id": string,
+"paid_at": string | null,
+"payment_document_id": string | null,
+"provider": string,
+"provider_reference": string | null,
+"status": string,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payment_intents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"portal_summary":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "post_document":
 { Args: { "p_document_id": string }; Returns: {
               "balance_due": number,
@@ -2211,6 +2343,31 @@ isOneToOne: false
               "amount": number,"cleared": boolean,"contact_name": string,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"journal_line_id": string,"number": string,"statement_matched": boolean
             }[]
                            },
+"record_gateway_payment":
+{ Args: { "p_amount": number,"p_provider": string,"p_reference": string,"p_status": string }; Returns: {
+              "amount": number,
+"checkout_url": string | null,
+"contact_id": string,
+"created_at": string,
+"currency_code": string,
+"document_id": string,
+"error": string | null,
+"id": string,
+"organization_id": string,
+"paid_at": string | null,
+"payment_document_id": string | null,
+"provider": string,
+"provider_reference": string | null,
+"status": string,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payment_intents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "refund_credit":
 { Args: { "p_header": Json,"p_source_document_id": string }; Returns: {
               "balance_due": number,
@@ -2268,6 +2425,9 @@ isOneToOne: false
       } },
 "remove_allocation":
 { Args: { "p_allocation_id": string }; Returns: undefined
+                           },
+"revoke_portal_link":
+{ Args: { "p_contact_id": string }; Returns: undefined
                            },
 "run_due_recurring_schedules":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2503,6 +2663,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_online_payment_settings":
+{ Args: { "p_organization_id": string,"p_settings": Json }; Returns: Json
+                           },
 "save_purchase_document":
 { Args: { "p_document_id": string,"p_document_type": Database["public"]['Enums']["document_type"],"p_header": Json,"p_lines": Json,"p_organization_id": string,"p_post"?: boolean }; Returns: {
               "balance_due": number,

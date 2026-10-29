@@ -16,6 +16,20 @@ Entry format:
 
 ---
 
+## 20261029106000_customer_portal.sql
+- What: `organization_settings.online_payments`; tables `customer_portal_links` (hashed token,
+  one active per customer) and `payment_intents` (amount, currency, provider and reference,
+  status, recorded payment, error); RLS: members read, no direct writes. RPCs
+  `create_portal_link`, `revoke_portal_link`, `save_online_payment_settings`; service role only
+  `portal_summary`, `portal_document`, `portal_start_payment`, `portal_payment_intent`,
+  `attach_payment_checkout`, `record_gateway_payment` (records the payment through
+  `save_customer_payment` as the settings' member). `private.portal_link` checks tokens.
+- Why: Phase 6 customer portal with a pluggable payment gateway; ADR-0016.
+- Data: the demo seed turns on online payments for Bayani (test gateway, Undeposited Funds) and
+  gives Sari-Sari Hub the portal token `demo-sari-sari-hub-portal` (local only).
+- ERD: §5.0, §5.1 (`ORGANIZATION_SETTINGS`), §5.3 (`CUSTOMER_PORTAL_LINKS`, `PAYMENT_INTENTS`);
+  §6.13 added; §2 and §9.3 (service role entry points).
+
 ## 20261029105000_payment_reminders.sql
 - What: `organization_settings.payment_reminders` (`{enabled, days}`, checked by
   `private.valid_reminder_settings`), `contacts.send_reminders` (default true; `save_contact`

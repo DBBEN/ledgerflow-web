@@ -10,6 +10,9 @@
 --   staff@ledgerflow.test       Staff at Bayani Trading
 --   viewer@ledgerflow.test      Read-only at Lakbay Design
 -- Password: LedgerFlow-demo-2026
+--
+-- Customer portal (local only): http://localhost:3000/portal/demo-sari-sari-hub-portal shows
+-- Sari-Sari Hub's invoices of Bayani Trading, payable with the built-in test gateway.
 
 create function pg_temp.seed_user(p_id uuid, p_email text, p_name text) returns void language sql as $$
   insert into auth.users (
@@ -651,3 +654,20 @@ $$;
 -- the due date; the scheduled job sends them to Mailpit locally.
 update public.organization_settings set payment_reminders = '{"enabled": true, "days": [-3, 1, 7, 30]}'
 where organization_id = (select id from public.organizations where slug = 'bayani-trading');
+
+-- Customer portal and online payments (Phase 6): Bayani takes online payments through the test
+-- gateway into Undeposited Funds, and Sari-Sari Hub has a portal link with a known token.
+do $$
+declare
+  v_owner uuid := '11111111-1111-4111-8111-111111111111';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+begin
+  perform pg_temp.act_as(v_owner);
+  perform public.save_online_payment_settings(v_vat, jsonb_build_object('enabled', true, 'provider', 'test',
+    'account_id', (select id from public.accounts where organization_id = v_vat and system_key = 'undeposited_funds')));
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.customer_portal_links (organization_id, contact_id, token_hash, created_by)
+  select v_vat, c.id, private.hash_token('demo-sari-sari-hub-portal'), v_owner
+  from public.contacts c where c.organization_id = v_vat and c.display_name = 'Sari-Sari Hub';
+end;
+$$;
