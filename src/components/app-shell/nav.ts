@@ -34,7 +34,19 @@ export const NAV: NavItem[] = [
       { label: "Withholding (2307)", href: "/sales/withholding" },
     ],
   },
-  { label: "Purchases", icon: ShoppingCartIcon, comingIn: "Phase 3" },
+  {
+    label: "Purchases",
+    icon: ShoppingCartIcon,
+    children: [
+      { label: "Vendors", href: "/purchases/vendors" },
+      { label: "Expenses", href: "/purchases/expenses" },
+      { label: "Purchase orders", href: "/purchases/purchase-orders" },
+      { label: "Bills", href: "/purchases/bills" },
+      { label: "Payments made", href: "/purchases/payments" },
+      { label: "Vendor credits", href: "/purchases/vendor-credits" },
+      { label: "Withholding (2307)", href: "/purchases/withholding" },
+    ],
+  },
   { label: "Banking", icon: BanknoteIcon, comingIn: "Phase 5" },
   {
     label: "Accountant",
@@ -48,7 +60,10 @@ export const NAV: NavItem[] = [
   {
     label: "Reports",
     icon: BarChart3Icon,
-    children: [{ label: "AR aging", href: "/reports/ar-aging" }],
+    children: [
+      { label: "AR aging", href: "/reports/ar-aging" },
+      { label: "AP aging", href: "/reports/ap-aging" },
+    ],
   },
   { label: "Settings", href: "/settings/organization", icon: SettingsIcon },
 ];

@@ -40,6 +40,7 @@ function DocumentPdf({ data }: { data: PdfData }) {
   const buyer = (doc.contact_snapshot ?? {}) as { display_name?: string; company_name?: string; tin?: string; tin_branch_code?: string; address?: unknown };
   const isDraft = doc.status === "draft";
   const nonZero = (v: string | null) => v !== null && !toDecimal(v).isZero();
+  const isPo = doc.document_type === "purchase_order";
 
   return (
     <Document title={`${wording.title} ${doc.number ?? "DRAFT"}`} author={seller.name}>
@@ -56,14 +57,14 @@ function DocumentPdf({ data }: { data: PdfData }) {
             <Text style={s.title}>{wording.title}</Text>
             <Text style={{ textAlign: "right", marginTop: 4 }}>No. {doc.number ?? "—"}</Text>
             <Text style={{ textAlign: "right" }}>Date: {doc.document_date}</Text>
-            {doc.due_date ? <Text style={{ textAlign: "right" }}>Due: {doc.due_date}</Text> : null}
+            {doc.due_date ? <Text style={{ textAlign: "right" }}>{isPo ? "Deliver by" : "Due"}: {doc.due_date}</Text> : null}
             {doc.expiry_date ? <Text style={{ textAlign: "right" }}>Valid until: {doc.expiry_date}</Text> : null}
             {doc.reference ? <Text style={{ textAlign: "right" }}>Ref: {doc.reference}</Text> : null}
           </View>
         </View>
 
         <View style={s.box}>
-          <Text style={s.label}>{doc.document_type === "credit_note" ? "Credited to" : "Sold to"}</Text>
+          <Text style={s.label}>{isPo ? "Vendor" : doc.document_type === "credit_note" ? "Credited to" : "Sold to"}</Text>
           <Text style={{ fontFamily: "Helvetica-Bold" }}>{buyer.company_name || buyer.display_name || data.contact?.display_name}</Text>
           {buyer.tin ? <Text>TIN: {buyer.tin}{buyer.tin_branch_code ? `-${buyer.tin_branch_code}` : ""}</Text> : null}
           {buyer.address ? <Text style={s.muted}>{formatAddress(buyer.address)}</Text> : null}
@@ -92,7 +93,12 @@ function DocumentPdf({ data }: { data: PdfData }) {
         </View>
 
         <View style={s.totals}>
-          {seller.isVat ? (
+          {isPo ? (
+            <>
+              <TotalRow label="Subtotal" value={money(doc.subtotal, currency)} />
+              {nonZero(doc.tax_total) ? <TotalRow label="VAT" value={money(doc.tax_total, currency)} /> : null}
+            </>
+          ) : seller.isVat ? (
             <>
               <TotalRow label="VATable Sales" value={money(doc.vatable_amount, currency)} />
               <TotalRow label="VAT-Exempt Sales" value={money(doc.vat_exempt_amount, currency)} />
@@ -101,7 +107,7 @@ function DocumentPdf({ data }: { data: PdfData }) {
             </>
           ) : null}
           {nonZero(doc.discount_total) ? <TotalRow label="Less discount (included)" value={money(doc.discount_total, currency)} /> : null}
-          <TotalRow label={doc.document_type === "credit_note" ? "Total Credit" : "Total Amount Due"} value={money(doc.total, currency)} strong />
+          <TotalRow label={isPo ? "Total" : doc.document_type === "credit_note" ? "Total Credit" : "Total Amount Due"} value={money(doc.total, currency)} strong />
           {nonZero(doc.withholding_total) && doc.document_type === "invoice" ? (
             <>
               <TotalRow label="Less: Withholding tax (2307)" value={money(doc.withholding_total, currency)} />

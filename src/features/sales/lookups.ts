@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { TaxProfilePeriod } from "./tax-context";
 
 // "[2026-01-01,2026-07-01)" -> { from, to }
-function parseRange(range: string) {
+export function parseRange(range: string) {
   const m = range.match(/^\[([^,]*),([^)\]]*)[)\]]$/);
   return { from: m?.[1] ?? "", to: m?.[2] ? m[2] : null };
 }

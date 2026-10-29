@@ -12,12 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { FormError } from "@/components/shared/form-error";
 import { saveContact } from "../actions";
-import { VAT_STATUSES, VAT_STATUS_LABELS, contactSchema, type ContactInput, type ContactValues } from "../schemas";
+import { VAT_STATUSES, VAT_STATUS_LABELS, contactSchema, type ContactInput, type ContactRole, type ContactValues } from "../schemas";
 
 const NONE = "none";
 
 export function ContactForm({
   orgSlug,
+  role,
   contactId,
   defaultValues,
   paymentTerms,
@@ -25,6 +26,7 @@ export function ContactForm({
   withholdingEnabled,
 }: {
   orgSlug: string;
+  role: ContactRole;
   contactId?: string;
   defaultValues: ContactInput;
   paymentTerms: { id: string; name: string }[];
@@ -37,12 +39,18 @@ export function ContactForm({
   const { errors } = form.formState;
   const persons = useFieldArray({ control: form.control, name: "persons" });
   const addresses = useFieldArray({ control: form.control, name: "addresses" });
-  const [isAgent, entityType] = useWatch({ control: form.control, name: ["isWithholdingAgent", "entityType"] });
+  const [isAgent, entityType, isCustomer, isVendor] = useWatch({
+    control: form.control,
+    name: ["isWithholdingAgent", "entityType", "isCustomer", "isVendor"],
+  });
+  const label = role === "vendor" ? "Vendor" : "Customer";
+  // Vendor ATCs follow the vendor's entity type (individual or corporation).
+  const vendorCodes = withholdingCodes.filter((c) => !c.payee_type || c.payee_type === entityType);
 
   const onSubmit = form.handleSubmit((values) =>
     startTransition(async () => {
       setError(null);
-      const result = await saveContact(orgSlug, contactId ?? null, values);
+      const result = await saveContact(orgSlug, role, contactId ?? null, values);
       if (result && !result.ok) setError(result.error);
     }),
   );
@@ -52,7 +60,7 @@ export function ContactForm({
       <FormError message={error} />
 
       <FieldSet>
-        <FieldLegend>Customer</FieldLegend>
+        <FieldLegend>{label}</FieldLegend>
         <FieldGroup>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={!!errors.displayName}>
@@ -162,16 +170,17 @@ export function ContactForm({
           </div>
           <Controller
             control={form.control}
-            name="isVendor"
+            name={role === "vendor" ? "isCustomer" : "isVendor"}
             render={({ field }) => (
               <Field orientation="horizontal">
-                <Checkbox id="isVendor" checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
-                <FieldLabel htmlFor="isVendor" className="font-normal">
-                  Also a vendor (supplier)
+                <Checkbox id="alsoOther" checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
+                <FieldLabel htmlFor="alsoOther" className="font-normal">
+                  {role === "vendor" ? "Also a customer" : "Also a vendor (supplier)"}
                 </FieldLabel>
               </Field>
             )}
           />
+          <FieldError errors={[errors.isCustomer]} />
         </FieldGroup>
       </FieldSet>
 
@@ -179,6 +188,7 @@ export function ContactForm({
         <FieldSet>
           <FieldLegend>Withholding tax</FieldLegend>
           <FieldGroup>
+            {isCustomer ? (
             <Controller
               control={form.control}
               name="isWithholdingAgent"
@@ -194,7 +204,8 @@ export function ContactForm({
                 </Field>
               )}
             />
-            {isAgent ? (
+            ) : null}
+            {isCustomer && isAgent ? (
               <Field className="max-w-md">
                 <FieldLabel htmlFor="defaultSalesWithholdingCodeId">Usual ATC</FieldLabel>
                 <Controller
@@ -219,6 +230,31 @@ export function ContactForm({
                   )}
                 />
                 <FieldDescription>The ATC depends on what you sell them and whether we are an individual or a corporation.</FieldDescription>
+              </Field>
+            ) : null}
+            {isVendor ? (
+              <Field className="max-w-md">
+                <FieldLabel htmlFor="defaultPurchaseWithholdingCodeId">Tax we withhold from this vendor (ATC)</FieldLabel>
+                <Controller
+                  control={form.control}
+                  name="defaultPurchaseWithholdingCodeId"
+                  render={({ field }) => (
+                    <Select value={field.value || NONE} onValueChange={(v) => field.onChange(v === NONE ? "" : v)}>
+                      <SelectTrigger id="defaultPurchaseWithholdingCodeId" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE}>None by default</SelectItem>
+                        {vendorCodes.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.code} · {c.description}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldDescription>Filled in on new bills and expenses; we issue them BIR Form 2307 for it.</FieldDescription>
               </Field>
             ) : null}
           </FieldGroup>
@@ -309,7 +345,7 @@ export function ContactForm({
       </Field>
 
       <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save customer"}
+        {pending ? "Saving…" : `Save ${label.toLowerCase()}`}
       </Button>
     </form>
   );

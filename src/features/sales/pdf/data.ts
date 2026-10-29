@@ -6,6 +6,7 @@ const DEFAULT_TITLES: Record<string, string> = {
   invoice: "SALES INVOICE",
   quote: "QUOTATION",
   credit_note: "CREDIT MEMO",
+  purchase_order: "PURCHASE ORDER",
 };
 
 function fill(template: string, values: Record<string, string>) {

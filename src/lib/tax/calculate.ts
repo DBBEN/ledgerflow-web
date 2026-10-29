@@ -4,7 +4,8 @@ import Decimal from "decimal.js";
 // for instant previews in forms. The database result is authoritative (ADR-0005). Both are
 // tested against tests/fixtures/tax/*.json, so input and output shapes match exactly.
 
-export type VatTreatment = "vatable" | "zero_rated" | "exempt" | "none";
+// "non_vat_supplier": a VAT organization buying from a non-VAT supplier (no input VAT).
+export type VatTreatment = "vatable" | "zero_rated" | "exempt" | "non_vat_supplier" | "none";
 
 export type TaxLineInput = {
   quantity: string;
@@ -19,6 +20,9 @@ export type TaxInput = {
   prices_include_tax: boolean;
   minor_units: number;
   percentage_tax_rate: string | null;
+  // Non-VAT organization buying from a VAT supplier: the cost includes VAT, but withholding is
+  // computed on the amount net of VAT (⚠️ Q7).
+  supplier_vat_rate?: string | null;
   lines: TaxLineInput[];
 };
 
@@ -61,6 +65,7 @@ export function calculateLines(input: TaxInput): TaxResult {
   const round = (d: Decimal) => d.toDecimalPlaces(scale, Decimal.ROUND_HALF_UP);
   const fmt = (d: Decimal) => round(d).toFixed(scale);
   const pctRate = input.percentage_tax_rate ? new D(input.percentage_tax_rate) : null;
+  const supplierRate = dec(input.supplier_vat_rate, "0");
 
   const t = {
     subtotal: new D(0), discount: new D(0), vatable: new D(0), exempt: new D(0), zero: new D(0),
@@ -85,7 +90,12 @@ export function calculateLines(input: TaxInput): TaxResult {
       net = amount;
       tax = round(net.times(rate));
     }
-    const wht = round(net.times(wrate));
+    const base = wrate.isZero()
+      ? new D(0)
+      : line.vat_treatment === "none" && supplierRate.gt(0)
+        ? round(net.div(new D(1).plus(supplierRate)))
+        : net;
+    const wht = round(base.times(wrate));
 
     t.subtotal = t.subtotal.plus(net);
     t.discount = t.discount.plus(full.minus(amount));
@@ -101,7 +111,7 @@ export function calculateLines(input: TaxInput): TaxResult {
       net_amount: fmt(net),
       tax_amount: fmt(tax),
       gross_amount: fmt(net.plus(tax)),
-      withholding_base: fmt(wrate.gt(0) ? net : new D(0)),
+      withholding_base: fmt(base),
       withholding_amount: fmt(wht),
     };
   });

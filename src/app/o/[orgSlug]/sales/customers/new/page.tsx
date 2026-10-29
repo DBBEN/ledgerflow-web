@@ -21,7 +21,8 @@ export default async function NewCustomerPage({ params }: { params: Promise<{ or
         <CardContent>
           <ContactForm
             orgSlug={orgSlug}
-            defaultValues={emptyContact()}
+            role="customer"
+            defaultValues={emptyContact("customer")}
             paymentTerms={lookups.paymentTerms}
             withholdingCodes={lookups.withholdingCodes}
             withholdingEnabled={lookups.withholdingEnabled}

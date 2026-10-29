@@ -4,7 +4,7 @@ import { toCsv } from "@/lib/csv";
 import { CONTACT_CSV_COLUMNS } from "@/features/contacts/schemas";
 import { ITEM_CSV_COLUMNS } from "@/features/items/schemas";
 
-// CSV export of customers or items. RLS limits rows to organizations the user belongs to.
+// CSV export of customers, vendors or items. RLS limits rows to organizations the user belongs to.
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ orgSlug: string; entity: string }> }) {
   const { orgSlug, entity } = await params;
   const supabase = await createClient();
@@ -12,12 +12,12 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   if (!org) return new NextResponse("Not found", { status: 404 });
 
   let csv: string;
-  if (entity === "customers") {
+  if (entity === "customers" || entity === "vendors") {
     const { data } = await supabase
       .from("contacts")
       .select("display_name, company_name, entity_type, is_customer, is_vendor, tin, tin_branch_code, vat_status, email, phone, is_withholding_agent, contact_addresses(kind, line1, city, province, postal_code, is_default)")
       .eq("organization_id", org.id)
-      .eq("is_customer", true)
+      .eq(entity === "vendors" ? "is_vendor" : "is_customer", true)
       .order("display_name");
     csv = toCsv(
       CONTACT_CSV_COLUMNS,

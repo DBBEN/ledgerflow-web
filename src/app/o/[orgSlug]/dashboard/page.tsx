@@ -32,7 +32,7 @@ export default async function DashboardPage({
   const periods = { cf: parsePeriod(sp.cf, 12), ie: parsePeriod(sp.ie, 12), te: parsePeriod(sp.te, 6) };
   const supabase = await createClient();
 
-  const [accounts, cashFlow, incomeExpense, topExpenses, drafts, opening, members, customers, aging] = await Promise.all([
+  const [accounts, cashFlow, incomeExpense, topExpenses, drafts, opening, members, customers, aging, apAging] = await Promise.all([
     listAccounts(orgId),
     getCashFlow(orgId, periods.cf),
     getIncomeExpense(orgId, periods.ie),
@@ -42,6 +42,7 @@ export default async function DashboardPage({
     supabase.from("organization_members").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
     supabase.from("contacts").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("is_customer", true),
     supabase.rpc("ar_aging", { p_organization_id: orgId }).select("document_id, number, contact_name, bucket, balance::text, days_overdue"),
+    supabase.rpc("ap_aging", { p_organization_id: orgId }).select("document_id, bucket, balance::text"),
   ]);
 
   const banks = cashAccounts(accounts);
@@ -49,6 +50,8 @@ export default async function DashboardPage({
   const open = (aging.data ?? []).filter((r) => toDecimal(r.balance).gt(0));
   const overdue = open.filter((r) => r.bucket !== "current").sort((a, b) => b.days_overdue - a.days_overdue);
   const receivable = sum(open.map((r) => r.balance));
+  const bills = (apAging.data ?? []).filter((r) => toDecimal(r.balance).gt(0));
+  const overdueBills = bills.filter((r) => r.bucket !== "current");
   const base = `/o/${orgSlug}`;
   const steps = [
     { done: opening.data?.status === "posted", label: "Enter opening balances", href: `${base}/accountant/opening-balances` },
@@ -61,7 +64,7 @@ export default async function DashboardPage({
     <>
       <PageHeader title={context.organization.name} description="Figures come from posted transactions in your ledger." />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Stat label="Cash and bank" value={<Money value={cash} currency={currency} />} />
         <Stat label="Receivables" value={<Money value={receivable} currency={currency} />} hint={`${open.length} open invoice${open.length === 1 ? "" : "s"}`} href={`${base}/reports/ar-aging`} />
         <Stat
@@ -69,6 +72,12 @@ export default async function DashboardPage({
           value={<Money value={sum(overdue.map((r) => r.balance))} currency={currency} />}
           hint={`${overdue.length} invoice${overdue.length === 1 ? "" : "s"}`}
           href={`${base}/sales/invoices?status=overdue`}
+        />
+        <Stat
+          label="Payables"
+          value={<Money value={sum(bills.map((r) => r.balance))} currency={currency} />}
+          hint={`${bills.length} unpaid bill${bills.length === 1 ? "" : "s"}${overdueBills.length ? ` · ${overdueBills.length} overdue` : ""}`}
+          href={`${base}/reports/ap-aging`}
         />
         <Stat label="Drafts to post" value={<span className="tabular-nums">{drafts.count ?? 0}</span>} />
       </div>

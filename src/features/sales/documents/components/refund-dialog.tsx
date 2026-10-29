@@ -18,6 +18,7 @@ export function RefundDialog({
   minDate,
   currency,
   cashAccounts,
+  side = "sales",
 }: {
   orgSlug: string;
   sourceId: string;
@@ -25,6 +26,7 @@ export function RefundDialog({
   minDate: string;
   currency: string;
   cashAccounts: { id: string; code: string; name: string }[];
+  side?: "sales" | "purchases";
 }) {
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState(() => ({
@@ -45,7 +47,7 @@ export function RefundDialog({
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Refund credit</DialogTitle>
+          <DialogTitle>{side === "sales" ? "Refund credit" : "Record vendor refund"}</DialogTitle>
           <DialogDescription>{formatMoney(available, currency)} can be refunded.</DialogDescription>
         </DialogHeader>
         <FormError message={error} />
@@ -60,7 +62,7 @@ export function RefundDialog({
           </Field>
         </div>
         <Field>
-          <FieldLabel htmlFor="refund-account">Paid from</FieldLabel>
+          <FieldLabel htmlFor="refund-account">{side === "sales" ? "Paid from" : "Received into"}</FieldLabel>
           <Select value={values.cashAccountId} onValueChange={(v) => setValues((s) => ({ ...s, cashAccountId: v }))}>
             <SelectTrigger id="refund-account" className="w-full">
               <SelectValue />

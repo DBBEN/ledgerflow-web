@@ -162,3 +162,30 @@ $$;
 create function pg_temp.get(p_key text) returns uuid language sql security definer as $$
   select v from _ids where k = p_key;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Purchase helpers (Phase 3)
+-- ---------------------------------------------------------------------------
+
+create function pg_temp.vendor(p_org uuid, p_name text, p_vat_status text default 'vat_registered') returns uuid
+language sql security definer as $$
+  insert into public.contacts (organization_id, display_name, currency_code, is_customer, is_vendor, vat_status, tin)
+  values (p_org, p_name, 'PHP', false, true, p_vat_status, '444-555-666')
+  returning id;
+$$;
+
+-- AP control balance of an organization (credit − debit = what is owed to vendors).
+create function pg_temp.ap_balance(p_org uuid) returns numeric language sql security definer as $$
+  select coalesce(sum(jl.credit - jl.debit), 0) from public.journal_lines jl
+  join public.accounts a on a.id = jl.account_id and a.system_key = 'accounts_payable'
+  where jl.organization_id = p_org;
+$$;
+
+-- Issued 2307 lines of a vendor as "ATC income/withheld" in code order.
+create function pg_temp.issued_2307(p_org uuid, p_vendor uuid) returns text language sql security definer as $$
+  select string_agg(t.code || ' ' || l.income_payment::numeric(19,2) || '/' || l.tax_withheld::numeric(19,2), ', ' order by t.code, l.tax_withheld)
+  from public.withholding_certificates c
+  join public.withholding_certificate_lines l on l.certificate_id = c.id
+  join public.tax_codes t on t.id = l.tax_code_id
+  where c.organization_id = p_org and c.direction = 'issued' and c.contact_id = p_vendor;
+$$;

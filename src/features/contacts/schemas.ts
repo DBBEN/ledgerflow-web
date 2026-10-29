@@ -8,6 +8,8 @@ const optionalEmail = z
   .toLowerCase()
   .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address");
 
+export type ContactRole = "customer" | "vendor";
+
 export const VAT_STATUSES = ["vat_registered", "non_vat", "exempt", "unknown"] as const;
 export const VAT_STATUS_LABELS: Record<(typeof VAT_STATUSES)[number], string> = {
   vat_registered: "VAT-registered",
@@ -50,6 +52,7 @@ export const contactSchema = z
     creditLimit: z.string().trim().refine((v) => v === "" || isMoneyString(v, 2), "Enter an amount"),
     isWithholdingAgent: z.boolean(),
     defaultSalesWithholdingCodeId: z.string(),
+    defaultPurchaseWithholdingCodeId: z.string(),
     notes: z.string().trim().max(2000),
     persons: z.array(contactPersonSchema),
     addresses: z.array(contactAddressSchema),
@@ -77,6 +80,7 @@ export function toRpcContact(v: ContactValues) {
       credit_limit: v.creditLimit.replace(/,/g, ""),
       is_withholding_agent: v.isWithholdingAgent,
       default_sales_withholding_code_id: v.isWithholdingAgent ? v.defaultSalesWithholdingCodeId : "",
+      default_purchase_withholding_code_id: v.isVendor ? v.defaultPurchaseWithholdingCodeId : "",
       notes: v.notes,
       is_active: true,
     },
@@ -92,12 +96,12 @@ export function toRpcContact(v: ContactValues) {
   };
 }
 
-export const emptyContact = (): ContactInput => ({
+export const emptyContact = (role: ContactRole = "customer"): ContactInput => ({
   displayName: "",
   companyName: "",
   entityType: "corporation",
-  isCustomer: true,
-  isVendor: false,
+  isCustomer: role === "customer",
+  isVendor: role === "vendor",
   tin: "",
   tinBranchCode: "",
   vatStatus: "unknown",
@@ -108,6 +112,7 @@ export const emptyContact = (): ContactInput => ({
   creditLimit: "",
   isWithholdingAgent: false,
   defaultSalesWithholdingCodeId: "",
+  defaultPurchaseWithholdingCodeId: "",
   notes: "",
   persons: [],
   addresses: [{ kind: "billing", line1: "", city: "", province: "", postalCode: "", isDefault: true }],
@@ -123,8 +128,9 @@ export const CONTACT_CSV_COLUMNS = [
 const yes = (v: string | undefined) => /^(1|true|yes|y)$/i.test((v ?? "").trim());
 
 // One CSV row to form values; validation happens with contactSchema.
-export function contactFromCsv(row: Record<string, string>): ContactInput {
-  const base = emptyContact();
+// Rows without is_customer / is_vendor take the list they are imported into.
+export function contactFromCsv(row: Record<string, string>, role: ContactRole = "customer"): ContactInput {
+  const base = emptyContact(role);
   const entity = (row.entity_type ?? "").trim().toLowerCase();
   const vat = (row.vat_status ?? "").trim().toLowerCase();
   return {
@@ -132,8 +138,8 @@ export function contactFromCsv(row: Record<string, string>): ContactInput {
     displayName: row.display_name ?? "",
     companyName: row.company_name ?? "",
     entityType: entity === "individual" ? "individual" : "corporation",
-    isCustomer: row.is_customer === undefined || row.is_customer === "" ? true : yes(row.is_customer),
-    isVendor: yes(row.is_vendor),
+    isCustomer: row.is_customer === undefined || row.is_customer === "" ? role === "customer" : yes(row.is_customer),
+    isVendor: row.is_vendor === undefined || row.is_vendor === "" ? role === "vendor" : yes(row.is_vendor),
     tin: row.tin ?? "",
     tinBranchCode: row.tin_branch_code ?? "",
     vatStatus: (VAT_STATUSES as readonly string[]).includes(vat) ? (vat as ContactInput["vatStatus"]) : "unknown",

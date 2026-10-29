@@ -7,11 +7,11 @@ import { fail, messageForDbError, type ActionResult } from "@/lib/errors";
 import { getOrgContext } from "@/lib/org-context";
 import { createClient } from "@/lib/supabase/server";
 import { nullableArg } from "@/lib/supabase/rpc-args";
-import { contactFromCsv, contactSchema, toRpcContact } from "./schemas";
+import { contactFromCsv, contactSchema, toRpcContact, type ContactRole } from "./schemas";
 
-const base = (orgSlug: string) => `/o/${orgSlug}/sales/customers`;
+const base = (orgSlug: string, role: ContactRole) => (role === "vendor" ? `/o/${orgSlug}/purchases/vendors` : `/o/${orgSlug}/sales/customers`);
 
-export async function saveContact(orgSlug: string, contactId: string | null, input: unknown): Promise<ActionResult> {
+export async function saveContact(orgSlug: string, role: ContactRole, contactId: string | null, input: unknown): Promise<ActionResult> {
   const { organization } = await getOrgContext(orgSlug);
   const parsed = parseInput(contactSchema, input);
   if (!parsed.ok) return parsed;
@@ -26,8 +26,8 @@ export async function saveContact(orgSlug: string, contactId: string | null, inp
     p_addresses: rpc.addresses,
   });
   if (error) return fail(error);
-  revalidatePath(base(orgSlug));
-  redirect(`${base(orgSlug)}/${data.id}`);
+  revalidatePath(base(orgSlug, role));
+  redirect(`${base(orgSlug, role)}/${data.id}`);
 }
 
 export async function setContactActive(orgSlug: string, contactId: string, active: boolean): Promise<ActionResult> {
@@ -41,13 +41,14 @@ export async function setContactActive(orgSlug: string, contactId: string, activ
     .select("id");
   if (error) return fail(error);
   if (!data?.length) return { ok: false, error: "You don't have permission to do that." };
-  revalidatePath(base(orgSlug), "layout");
+  revalidatePath(`/o/${orgSlug}`, "layout");
   return { ok: true, data: undefined };
 }
 
 // Imports parsed CSV rows one by one; each row succeeds or fails on its own.
 export async function importContacts(
   orgSlug: string,
+  role: ContactRole,
   rows: Record<string, string>[],
 ): Promise<ActionResult<{ imported: number; errors: { row: number; message: string }[] }>> {
   const { organization } = await getOrgContext(orgSlug);
@@ -57,7 +58,7 @@ export async function importContacts(
   let imported = 0;
 
   for (const [i, row] of rows.entries()) {
-    const parsed = contactSchema.safeParse(contactFromCsv(row));
+    const parsed = contactSchema.safeParse(contactFromCsv(row, role));
     if (!parsed.success) {
       errors.push({ row: i + 2, message: parsed.error.issues[0]?.message ?? "Invalid row" });
       continue;
@@ -73,6 +74,6 @@ export async function importContacts(
     if (error) errors.push({ row: i + 2, message: messageForDbError(error) });
     else imported++;
   }
-  revalidatePath(base(orgSlug));
+  revalidatePath(base(orgSlug, role));
   return { ok: true, data: { imported, errors } };
 }

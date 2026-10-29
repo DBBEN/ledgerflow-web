@@ -9,9 +9,11 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormError } from "@/components/shared/form-error";
 import { formatMoney, isMoneyString, sum, toDecimal } from "@/lib/money";
+import { getOpenBills } from "@/features/purchases/documents/actions";
 import { applyCredit, getOpenInvoices } from "../actions";
 
-// Applies a credit note's (or an unapplied payment's) remaining credit to open invoices.
+// Applies a credit's remaining amount (credit note, vendor credit, unapplied payment) to open
+// invoices or bills of the same contact.
 export function ApplyCreditDialog({
   orgSlug,
   sourceId,
@@ -19,6 +21,7 @@ export function ApplyCreditDialog({
   available,
   minDate,
   currency,
+  side = "sales",
 }: {
   orgSlug: string;
   sourceId: string;
@@ -26,7 +29,9 @@ export function ApplyCreditDialog({
   available: string;
   minDate: string;
   currency: string;
+  side?: "sales" | "purchases";
 }) {
+  const targets = side === "sales" ? "invoices" : "bills";
   const [open, setOpen] = useState(false);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [date, setDate] = useState(() => {
@@ -36,8 +41,8 @@ export function ApplyCreditDialog({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const invoices = useQuery({
-    queryKey: ["open-invoices", orgSlug, contactId],
-    queryFn: () => getOpenInvoices(orgSlug, contactId),
+    queryKey: ["open-targets", side, orgSlug, contactId],
+    queryFn: () => (side === "sales" ? getOpenInvoices(orgSlug, contactId) : getOpenBills(orgSlug, contactId)),
     enabled: open,
   });
   const entered = Object.values(amounts).filter((a) => isMoneyString(a || "0", 2));
@@ -47,7 +52,7 @@ export function ApplyCreditDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Apply to invoices</Button>
+        <Button variant="outline">Apply to {targets}</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
@@ -59,13 +64,13 @@ export function ApplyCreditDialog({
           <FieldLabel htmlFor="apply-date">Date applied</FieldLabel>
           <Input id="apply-date" type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        {invoices.isLoading ? <p className="text-sm text-muted-foreground">Loading invoices…</p> : null}
-        {invoices.data?.length === 0 ? <p className="text-sm text-muted-foreground">This customer has no open invoices.</p> : null}
+        {invoices.isLoading ? <p className="text-sm text-muted-foreground">Loading {targets}…</p> : null}
+        {invoices.data?.length === 0 ? <p className="text-sm text-muted-foreground">There are no open {targets}.</p> : null}
         {invoices.data?.length ? (
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr>
-                <th className="py-1">Invoice</th>
+                <th className="py-1">{side === "sales" ? "Invoice" : "Bill"}</th>
                 <th className="py-1 text-right">Balance</th>
                 <th className="w-36 py-1 text-right">Apply</th>
               </tr>
@@ -115,6 +120,7 @@ export function ApplyCreditDialog({
                   sourceId,
                   Object.entries(amounts).map(([targetDocumentId, amount]) => ({ targetDocumentId, amount })),
                   date,
+                  targets,
                 );
                 if (!result.ok) return setError(result.error);
                 toast.success("Credit applied");

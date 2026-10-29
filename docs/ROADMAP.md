@@ -11,8 +11,8 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 |---|---|---|
 | 0 | Plan: architecture, ERD, posting rules, ADRs | ✅ approved 2026-10-28 |
 | 1 | Foundation | ✅ approved 2026-10-28 |
-| 2 | Sales | 🟨 built, in review |
-| 3 | Purchases | ⬜ |
+| 2 | Sales | ✅ approved 2026-10-29 |
+| 3 | Purchases | 🟨 built, in review |
 | 4 | Reports & Dashboard | ⬜ |
 | 5 | Banking | ⬜ |
 | 6 | Advanced | ⬜ |
@@ -47,7 +47,7 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 Deferred from Phase 1 to Phase 2: payment terms UI (table and defaults exist), invitation emails
 (with the email provider), attachments and comments, custom roles UI, adding branches, logo upload.
 
-## Phase 2 — Sales 🟨 built, in review
+## Phase 2 — Sales ✅
 - [x] Customers (one contacts table: TIN + branch, VAT status, withholding agent and usual ATC, terms,
       credit limit, several addresses and contact persons), CSV import/export
 - [x] Items (service / goods not tracked) with default income account and VAT code, CSV import/export
@@ -73,11 +73,31 @@ Not in Phase 2 (moved): percentage tax on the collection basis (Phase 4 report, 
 PDF/email and payment reminders (Phase 6); attachments and comments (Phase 3, with receipts);
 document-level discounts; sales orders (Phase 6).
 
-## Phase 3 — Purchases
-- Vendors, purchase orders → bills, bills, expenses (receipt upload), vendor payments (EWT),
-  vendor credits, vendor refunds, 2307 generation (issued)
-- AP aging
-- Tests: posting rules per document × tax profile incl. edit, void, delete-draft
+## Phase 3 — Purchases 🟨 built, in review
+- [x] Vendors (same contacts table; usual ATC we withhold, VAT status), CSV import/export, vendor
+      page with payables and statement
+- [x] Purchase orders (draft → issued/numbered → converted to bill or closed; PDF)
+- [x] Bills: input VAT only from VAT suppliers, EWT on the bill (default) or on payment (setting,
+      fixed per bill), post, edit by reversal, void, delete draft, opening-balance bills
+- [x] Expenses paid through cash, bank, e-wallet or credit card, vendor optional, EWT on the expense
+- [x] Receipts and files attached to any purchase document (private Storage bucket, signed links)
+- [x] Vendor payments: partial, several bills, EWT on payment, prepayments kept as open debits,
+      edit and void
+- [x] Vendor credits applied to bills and refunded; prepayments applied or refunded the same way
+- [x] 2307 issued: per vendor and quarter from bills, expenses and payments; mark issued; "2307
+      data" PDF in the form's layout (⚠️ Q22)
+- [x] Non-VAT buyers: supplier VAT is cost, EWT base net of VAT (tax engine `supplier_vat_rate`,
+      two new golden fixtures)
+- [x] AP aging (summary and detail, CSV); dashboard payables tile
+- [x] Seed: vendors, monthly bills/expenses with EWT, payments, a vendor credit, a prepayment,
+      purchase orders, an issued 2307 (Bayani); non-VAT expenses and a VAT supplier bill (Lakbay)
+- [x] Tests: pgTAP 16 files / 259 assertions (bills, expenses, POs, payments, credits, refunds,
+      EWT on bill and on payment, non-VAT buyer, permissions, isolation), Vitest, Playwright
+      purchase flow (bill → payment → 2307 PDF; expense with receipt upload)
+
+Not in Phase 3 (moved): comments on documents (Phase 6); EWT reduction on vendor credits (⚠️ Q23);
+attachments on sales documents in the UI (the table and policies support it); recurring bills
+(Phase 6).
 
 ## Phase 4 — Reports & Dashboard
 - P&L, Balance Sheet, Cash Flow (indirect), Trial Balance, General Ledger, Account Transactions,

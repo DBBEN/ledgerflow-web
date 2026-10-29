@@ -46,7 +46,7 @@ export default async function CustomersPage({
             </Button>
             {canManage ? (
               <>
-                <CsvImportDialog title="Import customers" columns={CONTACT_CSV_COLUMNS} onImport={importContacts.bind(null, orgSlug)} />
+                <CsvImportDialog title="Import customers" columns={CONTACT_CSV_COLUMNS} onImport={importContacts.bind(null, orgSlug, "customer")} />
                 <Button asChild>
                   <Link href={`${base}/new`}>
                     <PlusIcon />

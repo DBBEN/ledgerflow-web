@@ -180,7 +180,8 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 |---|---|
 | ✅ Built (Phase 1) | Reference: `currencies`, `tax_jurisdictions`, `permissions`, `system_role_permissions`, `coa_templates`, `coa_template_accounts`, `tax_code_templates`, `document_wording_templates`, `document_type_defaults`. Tenancy: `profiles`, `organizations`, `organization_settings`, `branches`, `roles`, `role_permissions`, `organization_members`, `organization_invitations`, `audit_log`. Ledger/tax: `accounts`, `payment_terms`, `tax_profiles`, `tax_codes`, `document_sequences`, `documents`, `document_lines`, `journal_entries`, `journal_lines`; view `account_balances`. |
 | ✅ Built (Phase 2) | `contacts`, `contact_persons`, `contact_addresses`, `items`, `document_relations`, `allocations`, `withholding_certificates` and `withholding_certificate_lines` (received side), `email_messages`; the sales columns of `documents` / `document_lines`; `journal_lines.contact_id` and `open_item_document_id`. Functions `calculate_lines`, `ar_aging`, `customer_statement`, and for the dashboard `cash_balance`, `dashboard_monthly`, `expenses_by_account`. |
-| ⬜ Later | `attachments`, `comments` (Phase 3, with receipts); vendor-side columns and `default_purchase_withholding_code_id` (Phase 3); `exchange_rates` (Phase 6); banking tables (Phase 5); `recurring_schedules` (Phase 6); §5.7 (Phase 7+). |
+| ✅ Built (Phase 3) | `attachments` (on documents; private Storage bucket `attachments`); `contacts.default_purchase_withholding_code_id`; `documents.withholding_on_payment`; `document_lines.withholding_base`; the issued side of `withholding_certificates` (`issued_date`) and document-based `withholding_certificate_lines` (`document_id`). Functions `save_purchase_document`, `save_vendor_payment`, `set_purchase_order_status`, `convert_purchase_order_to_bill`, `ap_aging`, `vendor_statement`; `apply_credit`, `remove_allocation`, `refund_credit` serve both AR and AP. |
+| ⬜ Later | `comments` (Phase 6); attachments on contacts, items and bank transactions (with their phases); `exchange_rates` (Phase 6); banking tables (Phase 5); `recurring_schedules` (Phase 6); §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
 
@@ -339,12 +340,11 @@ erDiagram
   ATTACHMENTS {
     uuid id PK
     uuid organization_id FK
-    text entity_type "document | contact | item | bank_transaction"
-    uuid entity_id
-    text storage_path "org/{org_id}/..."
+    uuid document_id FK "built for documents; other owners added with their phases"
+    text storage_path "{org_id}/{document_id}/{random}-{file}"
     text file_name
-    text mime_type
-    bigint size_bytes
+    text content_type "jpeg | png | webp | heic | pdf"
+    integer size_bytes "max 10 MB"
   }
   COMMENTS {
     uuid id PK
@@ -646,7 +646,10 @@ erDiagram
 ### 5.4 Purchases
 
 Same tables as Sales, seen from the vendor side. Purchase-specific behaviour is in the posting
-rules and tax engine, not in separate tables.
+rules and tax engine, not in separate tables. AP open items mirror AR: a bill's open balance is a
+credit on AP; vendor credits and prepayments are debits. Receipts are `attachments` in the private
+`attachments` Storage bucket, under `{organization_id}/{document_id}/`; Storage policies check the
+organization in the path, the table's RLS checks membership and create permission.
 
 ```mermaid
 erDiagram
@@ -655,7 +658,9 @@ erDiagram
   DOCUMENTS ||--o{ DOCUMENT_RELATIONS : "PO converted to bill"
   DOCUMENTS ||--o{ ALLOCATIONS : "vendor payment / vendor credit settles bill"
   DOCUMENTS ||--o{ ATTACHMENTS : "receipt images"
-  DOCUMENTS ||--o{ WITHHOLDING_CERTIFICATES : "EWT certificate issued (2307)"
+  WITHHOLDING_CERTIFICATES ||--o{ WITHHOLDING_CERTIFICATE_LINES : "per ATC"
+  DOCUMENTS ||--o{ WITHHOLDING_CERTIFICATE_LINES : "EWT on bill / expense (2307 issued)"
+  ALLOCATIONS ||--o{ WITHHOLDING_CERTIFICATE_LINES : "EWT on payment"
   DOCUMENTS ||--o{ RECURRING_SCHEDULES : "template for"
   ACCOUNTS ||--o{ DOCUMENTS : "paid-through account (expense, payment)"
 
@@ -664,19 +669,22 @@ erDiagram
     boolean is_vendor
     text vat_status "drives input VAT eligibility"
     text tin
+    uuid default_purchase_withholding_code_id FK "usual ATC we withhold"
   }
   DOCUMENTS {
     uuid id PK
     document_type document_type "purchase_order, bill, vendor_credit, vendor_payment, vendor_refund, expense"
-    uuid contact_id FK
-    uuid cash_account_id FK
+    uuid contact_id FK "optional on expenses"
+    uuid cash_account_id FK "paid through: cash, bank, e-wallet, credit card"
     numeric withholding_total "EWT"
+    boolean withholding_on_payment "fixed when the bill is posted (Q4)"
   }
   DOCUMENT_LINES {
     uuid id PK
     uuid account_id FK "expense or asset"
-    text vat_treatment "vatable | exempt | zero_rated | non_vat_supplier"
+    text vat_treatment "vatable | exempt | zero_rated | non_vat_supplier | none"
     numeric tax_amount "input VAT, 0 if not claimable"
+    numeric withholding_base "VAT excluded (Q7)"
     numeric withholding_amount "EWT"
   }
   DOCUMENT_RELATIONS {
@@ -687,11 +695,20 @@ erDiagram
   }
   ATTACHMENTS {
     uuid id PK
-    text entity_type "document"
-    uuid entity_id
+    uuid document_id FK
   }
   WITHHOLDING_CERTIFICATES {
     uuid id PK
+    text direction "issued (to vendors) | received (from customers)"
+    text status "expected | issued | received"
+    date issued_date
+  }
+  WITHHOLDING_CERTIFICATE_LINES {
+    uuid id PK
+    uuid document_id FK "EWT on a bill or expense"
+    uuid allocation_id FK "EWT on a payment"
+    numeric income_payment
+    numeric tax_withheld
   }
   ACCOUNTS {
     uuid id PK
@@ -1242,10 +1259,14 @@ which `npm run fixtures:sql` generates from the same file ([ADR-0005](adr/0005-c
    re-resolved if the date changes while the document is editable.
 2. **Line VAT treatment:** explicit line `tax_code_id` → item default → `vatable`.
    - Org profile `non_vat` / `exempt` → treatment forced to `none`; VAT fields hidden; no VAT posted.
-   - Purchases from a contact with `vat_status != vat_registered` → no input VAT
-     (`non_vat_supplier`); full amount goes to the expense/asset account.
+   - Purchases by a VAT org from a contact with `vat_status` `non_vat` or `exempt` → no input VAT
+     (`non_vat_supplier`); full amount goes to the expense/asset account. `unknown` is treated as
+     a VAT supplier (the line's VAT code decides). ⚠️ Q24
    - Purchases by a `non_vat` org → any VAT on the supplier's invoice is part of cost: the line is
-     entered gross and posts entirely to the expense/asset account.
+     entered gross and posts entirely to the expense/asset account. If the supplier is
+     VAT-registered, the engine gets `supplier_vat_rate` (from `tax_jurisdictions.rules`) and the
+     withholding base is `gross ÷ (1 + rate)`. ⚠️ Q7
+   - VAT codes must fit the direction (`sales`, `purchase` or `both`).
 3. **Price mode:** `documents.prices_include_tax` (default from `organization_settings`).
    - Exclusive: `net = qty × price × (1 − discount)`, `vat = round(net × rate, 2)`.
    - Inclusive: `gross = qty × price × (1 − discount)`, `net = round(gross / (1 + rate), 2)`,
@@ -1256,7 +1277,12 @@ which `npm run fixtures:sql` generates from the same file ([ADR-0005](adr/0005-c
    - `withholding_base = net_amount` (VAT excluded) ⚠️ Q7; `withholding_amount = round(base × rate, 2)`.
    - Sales: shown as *expected* CWT on the invoice (memo, not posted). Actual CWT is recorded on the
      customer payment allocation.
-   - Purchases: posted on the bill (default) or on the payment, per `organization_settings.ewt_recognition`. ⚠️ Q4
+   - Purchases: posted on the bill (default) or on the payment, per `organization_settings.ewt_recognition`,
+     copied to `documents.withholding_on_payment` when the bill is posted. Expenses always post EWT.
+     Vendor credits carry no withholding. ⚠️ Q4, Q23
+   - Each posted EWT amount becomes a 2307 line on the vendor's quarterly certificate
+     (`direction = issued`): income payment = the line's `withholding_base` for bills and expenses,
+     withheld ÷ rate for payments (as Q21).
 5. **Percentage tax** (non-VAT with `percentage_tax_enabled`): not added to the invoice total. Accrued
    as an expense on posting (basis `accrual`, built in Phase 2). Basis `collection` posts nothing on
    invoices or payments yet; it will be computed from collections in the Phase 4 tax report. ⚠️ Q5, Q19
@@ -1461,6 +1487,9 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q19 | Percentage tax on the collection basis: post an accrual per payment, or only report it (and let the user post a monthly journal)? | Report only (Phase 4); nothing is posted for this basis today. |
 | Q20 | Credit memos after the EOPT Act: required title, wording and fields (reference to the original invoice, reason)? | Printed as "CREDIT MEMO" with the customer, lines, VAT breakdown and notes; the original invoice is linked but not printed. |
 | Q21 | 2307 "income payment": taken from the withholding the customer applied ÷ the ATC rate. Should it instead come from the invoice's net amount for the portion paid? | Withheld ÷ rate (matches when the customer withholds exactly the ATC rate). |
+| Q22 | BIR Form 2307 we issue: may a system-generated layout with the form's data (payee, payor, ATC, monthly income payments, tax withheld) be given to vendors, or must it be transcribed to the official form / eBIRForms? | We print a "2307 data" PDF in the form's Part I–III layout and say it is for completing the official form. |
+| Q23 | Vendor credit on a bill whose EWT was posted on the bill: should the EWT (and the 2307) be reduced? | Not automatically. Vendor credits carry no withholding; correct the bill (edit re-posts EWT and the 2307 line) instead. |
+| Q24 | Supplier with unknown VAT status: claim input VAT if the supplier's invoice shows it? | Yes, the line's VAT code decides; only `non_vat` / `exempt` suppliers block input VAT. |
 
 **Engineering assumptions:**
 

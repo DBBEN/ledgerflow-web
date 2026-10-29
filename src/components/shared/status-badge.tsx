@@ -25,8 +25,14 @@ export function StatusBadge({
   dueDate?: string | null;
 }) {
   const overdue =
-    documentType === "invoice" && dueDate && (status === "open" || status === "partially_paid") && dueDate < new Date().toISOString().slice(0, 10);
-  const label = overdue ? "Overdue" : documentType === "quote" && status === "open" ? "Sent" : (LABELS[status] ?? status);
+    (documentType === "invoice" || documentType === "bill") && dueDate && (status === "open" || status === "partially_paid") && dueDate < new Date().toISOString().slice(0, 10);
+  const label = overdue
+    ? "Overdue"
+    : documentType === "quote" && status === "open"
+      ? "Sent"
+      : documentType === "purchase_order" && status === "open"
+        ? "Issued"
+        : (LABELS[status] ?? status);
   const variant = status === "void" || overdue ? "destructive" : status === "draft" ? "outline" : "secondary";
   return (
     <Badge variant={variant} className={cn(status === "paid" && "bg-emerald-600/15 text-emerald-700 dark:text-emerald-400")}>

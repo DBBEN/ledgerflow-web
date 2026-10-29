@@ -94,11 +94,12 @@ export async function applyCredit(
   sourceId: string,
   allocations: { targetDocumentId: string; amount: string }[],
   date: string,
+  targets: "invoices" | "bills" = "invoices",
 ): Promise<ActionResult> {
   const rows = allocations
     .filter((a) => a.amount.trim() !== "")
     .map((a) => ({ target_document_id: a.targetDocumentId, amount: a.amount.replace(/,/g, "") }));
-  if (rows.length === 0) return { ok: false, error: "Enter an amount for at least one invoice." };
+  if (rows.length === 0) return { ok: false, error: `Enter an amount for at least one of the ${targets}.` };
   const r = await call(orgSlug, (s) => s.rpc("apply_credit", { p_source_document_id: sourceId, p_allocations: rows, p_date: date }));
   return r.ok ? { ok: true, data: undefined } : r;
 }

@@ -16,6 +16,42 @@ Entry format:
 
 ---
 
+## 20261029100800_ap_reports.sql
+- What: `ap_aging(org, as_of)` (open AP items from the ledger with aging buckets; vendor credits and
+  prepayments as negative items) and `vendor_statement(org, contact, from, to)`. Both `security invoker`.
+- Why: Phase 3 AP aging, vendor statements and the dashboard payables tile; ADR-0008.
+- Data: none.
+- ERD: none (functions).
+
+## 20261029100700_purchase_posting.sql
+- What: `refresh_document_balance` covers bills, vendor credits and vendor payments; helpers
+  `require_vendor`, `require_paid_through_account`, `certificate_for`, `drop_document_withholding`,
+  `record_document_withholding`, `build_purchase_entry`, `post_purchase_document`,
+  `issue_purchase_order`, `credit_side`; `record_withholding` picks the certificate direction from
+  the paying document. RPCs `save_purchase_document` (purchase orders, bills, expenses, vendor
+  credits; editing a posted one re-posts it), `set_purchase_order_status`,
+  `convert_purchase_order_to_bill`, `save_vendor_payment` (EWT on payment, prepayments).
+  `apply_credit`, `remove_allocation`, `refund_credit` (vendor refunds), `require_credit_source`,
+  `post_document` and `void_document` now handle purchase documents.
+- Why: Phase 3 purchases; posting rules in ARCHITECTURE §8.2; Q4.
+- Data: none.
+- ERD: §5.4.
+
+## 20261029100600_purchases_schema.sql
+- What: `contacts.default_purchase_withholding_code_id`; `documents.withholding_on_payment`; contact
+  required on purchase documents except expenses (`documents_contact_chk` replaces
+  `documents_sales_contact_chk`); `document_lines.withholding_base`; `withholding_certificates`
+  issued side (`issued_date`, status `issued`, per-direction update policies);
+  `withholding_certificate_lines.document_id` (allocation or document, exactly one);
+  `attachments` table with RLS and audit, `private.user_org_ids_attaching()`, private Storage
+  bucket `attachments` with object policies (real Supabase only). `save_contact` saves the vendor
+  ATC. Tax engine: `calculate_lines` takes `supplier_vat_rate`; `calculate_document` applies the
+  purchase rules (no input VAT from non-VAT/exempt suppliers, VAT code direction checked,
+  percentage tax on sales only, no withholding on vendor credits).
+- Why: Phase 3 purchases; ⚠️ Q7, Q22–Q24.
+- Data: none.
+- ERD: §5.0, §5.1 (attachments), §5.4.
+
 ## 20261029100500_dashboard.sql
 - What: `private.is_cash_account()`; `cash_balance(org, as_of)` (one-row table so clients read it as
   text), `dashboard_monthly(org, from, to)` (per month: money in/out netted per document, opening

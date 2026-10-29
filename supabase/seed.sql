@@ -264,14 +264,45 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- A year of activity for the dashboard: monthly operating expenses (as journals until
--- Purchases ships in Phase 3) and recurring invoices with payments.
+-- A year of activity for the dashboard: monthly purchases (rent bills with EWT, utility and
+-- supply expenses, courier bills), payroll journals, and recurring invoices with payments.
 -- ---------------------------------------------------------------------------
 
--- Dr expense / Cr bank journal for a month (amounts vary a little from month to month).
+-- Dr expense / Cr bank journal for a month (payroll stays a journal; it isn't a purchase).
 create function pg_temp.expense(p_org uuid, p_date date, p_code text, p_amount numeric, p_ref text) returns void language sql as $$
   select public.save_journal_document(p_org, null, 'journal', p_date, p_ref, null,
     jsonb_build_array(pg_temp.line(p_org, p_code, p_amount::text, '0'), pg_temp.line(p_org, '1020', '0', p_amount::text)), true);
+$$;
+
+create function pg_temp.vendor(p_org uuid, p_name text, p_email text, p_tin text, p_vat_status text, p_entity text,
+  p_atc text, p_terms text) returns uuid language sql as $$
+  select (public.save_contact(p_org, null,
+    jsonb_build_object('display_name', p_name, 'company_name', p_name, 'entity_type', p_entity, 'is_customer', false,
+      'is_vendor', true, 'tin', p_tin, 'vat_status', p_vat_status, 'email', p_email,
+      'default_purchase_withholding_code_id', pg_temp.code(p_org, p_atc), 'payment_terms_id', pg_temp.terms(p_org, p_terms)),
+    '[]', jsonb_build_array(jsonb_build_object('kind', 'billing', 'line1', 'Ayala Avenue', 'city', 'Makati City',
+      'province', 'Metro Manila', 'postal_code', '1226', 'is_default', true)))).id;
+$$;
+
+-- One purchase line: account code, description, quantity × rate, VAT code and ATC.
+create function pg_temp.buy(p_org uuid, p_code text, p_description text, p_price numeric, p_tax text default null,
+  p_atc text default null, p_qty text default '1') returns jsonb language sql as $$
+  select jsonb_build_object('description', p_description, 'quantity', p_qty, 'unit_price', p_price::text, 'discount_rate', '0',
+    'account_id', pg_temp.acct(p_org, p_code), 'tax_code_id', pg_temp.code(p_org, p_tax), 'withholding_code_id', pg_temp.code(p_org, p_atc));
+$$;
+
+create function pg_temp.purchase(p_org uuid, p_type public.document_type, p_header jsonb, p_lines jsonb, p_post boolean default true)
+returns uuid language sql as $$
+  select (public.save_purchase_document(p_org, null, p_type, p_header, p_lines, p_post)).id;
+$$;
+
+-- Pays a bill in full from the bank on a date.
+create function pg_temp.pay_bill(p_org uuid, p_bill uuid, p_date date) returns uuid language sql as $$
+  select (public.save_vendor_payment(p_org, null,
+    jsonb_build_object('contact_id', d.contact_id, 'document_date', p_date, 'cash_account_id', pg_temp.acct(p_org, '1020'),
+      'amount', d.balance_due::text, 'payment_method', 'Bank transfer'),
+    jsonb_build_array(jsonb_build_object('target_document_id', d.id, 'amount', d.balance_due::text)))).id
+  from public.documents d where d.id = p_bill;
 $$;
 
 do $$
@@ -282,6 +313,8 @@ declare
   v_nonvat uuid := (select id from public.organizations where slug = 'lakbay-design');
   v_month date;
   v_inv uuid;
+  v_bill uuid;
+  v_po uuid;
   v_i integer := 0;
   v_mega uuid := (select id from public.contacts where display_name = 'Mega Corp');
   v_kalinga uuid := (select id from public.contacts where display_name = 'Kalinga Exports');
@@ -289,19 +322,63 @@ declare
   v_support uuid := (select id from public.items where name = 'Office IT support (monthly)');
   v_crates uuid := (select id from public.items where name = 'Export packing crates');
   v_logo uuid := (select id from public.items where name = 'Logo design package');
+  v_landlord uuid; v_power uuid; v_fiber uuid; v_store uuid; v_courier uuid; v_law uuid; v_office uuid;
+  v_studio uuid; v_print uuid;
 begin
   perform pg_temp.act_as(v_accountant);
+  v_landlord := pg_temp.vendor(v_vat, 'Makati Prime Realty', 'billing@makatiprime.test', '401-100-200', 'vat_registered', 'corporation', 'WC100', 'Due on receipt');
+  v_power := pg_temp.vendor(v_vat, 'Metro Power and Water', 'accounts@metropower.test', '402-300-400', 'vat_registered', 'corporation', null, 'Due on receipt');
+  v_fiber := pg_temp.vendor(v_vat, 'SkyLink Fiber', 'billing@skylink.test', '403-500-600', 'vat_registered', 'corporation', null, 'Due on receipt');
+  v_store := pg_temp.vendor(v_vat, 'Aling Rosa General Merchandise', null, '404-700-800', 'non_vat', 'individual', null, 'Due on receipt');
+  v_courier := pg_temp.vendor(v_vat, 'Bilis Courier Services', 'ar@biliscourier.test', '405-900-100', 'vat_registered', 'corporation', 'WC120', 'Net 15');
+  v_law := pg_temp.vendor(v_vat, 'Santos and Cruz Law Offices', 'billing@santoscruz.test', '406-200-300', 'vat_registered', 'corporation', 'WC010', 'Net 30');
+  v_office := pg_temp.vendor(v_vat, 'Office Hub Supplies', 'sales@officehub.test', '407-400-500', 'vat_registered', 'corporation', null, 'Net 30');
+
   for v_month in select generate_series(date '2026-02-01', date '2026-10-01', interval '1 month')::date loop
     v_i := v_i + 1;
-    perform pg_temp.expense(v_vat, v_month + 27, '6100', 45000, 'Rent ' || to_char(v_month, 'Mon'));
+    -- Rent: VAT + 5% EWT on the bill, paid near month end.
+    v_bill := pg_temp.purchase(v_vat, 'bill', jsonb_build_object('contact_id', v_landlord, 'document_date', v_month,
+      'reference', 'MPR-' || to_char(v_month, 'YYYYMM')), jsonb_build_array(pg_temp.buy(v_vat, '6100', 'Office rent, ' || to_char(v_month, 'FMMonth'), 45000, 'VAT12', 'WC100')));
+    perform pg_temp.pay_bill(v_vat, v_bill, v_month + 27);
     perform pg_temp.expense(v_vat, v_month + 14, '6000', 38000 + (v_i % 3) * 1500, 'Payroll ' || to_char(v_month, 'Mon'));
-    perform pg_temp.expense(v_vat, v_month + 20, '6110', 9800 + (v_i % 4) * 850, 'Utilities ' || to_char(v_month, 'Mon'));
-    perform pg_temp.expense(v_vat, v_month + 9, '6120', 2899, 'Internet ' || to_char(v_month, 'Mon'));
-    perform pg_temp.expense(v_vat, v_month + 11, '6150', 3200 + (v_i % 5) * 700, 'Supplies ' || to_char(v_month, 'Mon'));
+    perform pg_temp.purchase(v_vat, 'expense', jsonb_build_object('contact_id', v_power, 'document_date', v_month + 20,
+      'cash_account_id', pg_temp.acct(v_vat, '1020'), 'payment_method', 'Online banking', 'reference', 'MPW-' || to_char(v_month, 'MM')),
+      jsonb_build_array(pg_temp.buy(v_vat, '6110', 'Electricity and water', 9800 + (v_i % 4) * 850, 'VAT12')));
+    perform pg_temp.purchase(v_vat, 'expense', jsonb_build_object('contact_id', v_fiber, 'document_date', v_month + 9,
+      'cash_account_id', pg_temp.acct(v_vat, '1020'), 'payment_method', 'Credit card', 'prices_include_tax', true),
+      jsonb_build_array(pg_temp.buy(v_vat, '6120', 'Business fiber plan', 2899, 'VAT12')));
+    perform pg_temp.purchase(v_vat, 'expense', jsonb_build_object('contact_id', v_store, 'document_date', v_month + 11,
+      'cash_account_id', pg_temp.acct(v_vat, '1020'), 'payment_method', 'Cash'),
+      jsonb_build_array(pg_temp.buy(v_vat, '6150', 'Office and pantry supplies', 3200 + (v_i % 5) * 700)));
     if v_i % 2 = 0 then
-      perform pg_temp.expense(v_vat, v_month + 17, '6130', 4500 + v_i * 250, 'Deliveries ' || to_char(v_month, 'Mon'));
+      v_bill := pg_temp.purchase(v_vat, 'bill', jsonb_build_object('contact_id', v_courier, 'document_date', v_month + 17,
+        'payment_terms_id', pg_temp.terms(v_vat, 'Net 15')),
+        jsonb_build_array(pg_temp.buy(v_vat, '6130', 'Deliveries, ' || to_char(v_month, 'FMMonth'), 4500 + v_i * 250, 'VAT12', 'WC120')));
+      if v_month < date '2026-10-01' then
+        perform pg_temp.pay_bill(v_vat, v_bill, v_month + 30);
+      end if;
     end if;
   end loop;
+
+  -- Legal retainer billed in September, not yet paid (overdue).
+  perform pg_temp.purchase(v_vat, 'bill', jsonb_build_object('contact_id', v_law, 'document_date', '2026-09-10',
+    'payment_terms_id', pg_temp.terms(v_vat, 'Net 30'), 'reference', 'SC-2026-118'),
+    jsonb_build_array(pg_temp.buy(v_vat, '6160', 'Legal retainer, September', 25000, 'VAT12', 'WC010')));
+  -- The courier credited an overcharge on the August deliveries.
+  perform pg_temp.purchase(v_vat, 'vendor_credit', jsonb_build_object('contact_id', v_courier, 'document_date', '2026-09-05',
+    'reference', 'BCS-CM-031'), jsonb_build_array(pg_temp.buy(v_vat, '6130', 'Overcharge on August deliveries', 500, 'VAT12')));
+  -- Office chairs on order (issued), a deposit paid ahead, and a toner order already converted to a draft bill.
+  perform pg_temp.purchase(v_vat, 'purchase_order', jsonb_build_object('contact_id', v_office, 'document_date', '2026-10-20',
+    'due_date', '2026-11-05'), jsonb_build_array(pg_temp.buy(v_vat, '1500', 'Ergonomic office chair', 6500, 'VAT12', null, '4')));
+  perform public.save_vendor_payment(v_vat, null,
+    jsonb_build_object('contact_id', v_office, 'document_date', '2026-10-21', 'cash_account_id', pg_temp.acct(v_vat, '1020'),
+      'amount', '10000', 'payment_method', 'Bank transfer', 'reference', 'Deposit on PO for chairs'), '[]');
+  v_po := pg_temp.purchase(v_vat, 'purchase_order', jsonb_build_object('contact_id', v_office, 'document_date', '2026-10-06'),
+    jsonb_build_array(pg_temp.buy(v_vat, '6150', 'Toner cartridges', 3450, 'VAT12', null, '3')));
+  perform public.convert_purchase_order_to_bill(v_po);
+  -- First-quarter 2307s were given to the landlord.
+  update public.withholding_certificates set status = 'issued', issued_date = '2026-04-15', certificate_no = '2307-Q1-MPR'
+  where organization_id = v_vat and direction = 'issued' and contact_id = v_landlord and period_from = '2026-01-01';
 
   -- Monthly IT support for Mega Corp from April, paid (with 2% withheld) except the latest two.
   for v_month in select generate_series(date '2026-04-01', date '2026-10-01', interval '1 month')::date loop
@@ -327,14 +404,23 @@ begin
       jsonb_build_array(jsonb_build_object('target_document_id', v_inv, 'amount', (select total::text from public.documents where id = v_inv))));
   end loop;
 
-  -- Lakbay Design: studio costs and a monthly retainer from Cafe Lumina.
+  -- Lakbay Design (non-VAT): studio rent from a non-VAT landlord, utilities and internet as
+  -- expenses, a print job from a VAT supplier (VAT is part of cost), and a monthly retainer.
   perform pg_temp.act_as(v_owner);
+  v_studio := pg_temp.vendor(v_nonvat, 'Casa Studio Rentals', 'hello@casastudio.test', '501-111-222', 'non_vat', 'individual', null, 'Due on receipt');
+  v_print := pg_temp.vendor(v_nonvat, 'PixelPrint Inc.', 'orders@pixelprint.test', '502-333-444', 'vat_registered', 'corporation', null, 'Net 30');
   v_i := 0;
   for v_month in select generate_series(date '2026-02-01', date '2026-10-01', interval '1 month')::date loop
     v_i := v_i + 1;
-    perform pg_temp.expense(v_nonvat, v_month + 4, '6100', 12000, 'Studio rent ' || to_char(v_month, 'Mon'));
-    perform pg_temp.expense(v_nonvat, v_month + 19, '6110', 2600 + (v_i % 3) * 300, 'Utilities ' || to_char(v_month, 'Mon'));
-    perform pg_temp.expense(v_nonvat, v_month + 9, '6120', 1699, 'Internet ' || to_char(v_month, 'Mon'));
+    perform pg_temp.purchase(v_nonvat, 'expense', jsonb_build_object('contact_id', v_studio, 'document_date', v_month + 4,
+      'cash_account_id', pg_temp.acct(v_nonvat, '1020'), 'payment_method', 'Bank transfer'),
+      jsonb_build_array(pg_temp.buy(v_nonvat, '6100', 'Studio rent, ' || to_char(v_month, 'FMMonth'), 12000)));
+    perform pg_temp.purchase(v_nonvat, 'expense', jsonb_build_object('document_date', v_month + 19,
+      'cash_account_id', pg_temp.acct(v_nonvat, '1020'), 'payment_method', 'Online banking'),
+      jsonb_build_array(pg_temp.buy(v_nonvat, '6110', 'Electricity', 2600 + (v_i % 3) * 300)));
+    perform pg_temp.purchase(v_nonvat, 'expense', jsonb_build_object('document_date', v_month + 9,
+      'cash_account_id', pg_temp.acct(v_nonvat, '1020'), 'payment_method', 'GCash'),
+      jsonb_build_array(pg_temp.buy(v_nonvat, '6120', 'Internet', 1699)));
     v_inv := (public.save_sales_document(v_nonvat, null, 'invoice', jsonb_build_object('contact_id', v_lumina, 'document_date', v_month + 2),
       jsonb_build_array(pg_temp.sale(v_nonvat, v_logo, '1')), true)).id;
     perform public.save_customer_payment(v_nonvat, null,
@@ -342,6 +428,9 @@ begin
         'amount', '15000', 'payment_method', 'GCash'),
       jsonb_build_array(jsonb_build_object('target_document_id', v_inv, 'amount', '15000')));
   end loop;
+  perform pg_temp.purchase(v_nonvat, 'bill', jsonb_build_object('contact_id', v_print, 'document_date', '2026-10-12',
+    'payment_terms_id', pg_temp.terms(v_nonvat, 'Net 30'), 'reference', 'PP-88412'),
+    jsonb_build_array(pg_temp.buy(v_nonvat, '6230', 'Brochure printing (VAT included)', 11200)));
 
   perform set_config('request.jwt.claims', '', true);
 end;
