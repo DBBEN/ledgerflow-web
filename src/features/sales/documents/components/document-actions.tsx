@@ -7,12 +7,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/shared/confirm-button";
 import type { Enums } from "@/lib/db.types";
-import { formatMoney, toDecimal } from "@/lib/money";
+import { toDecimal } from "@/lib/money";
 import type { ActionResult } from "@/lib/errors";
 import { convertQuote, deleteSalesDraft, markSent, postSalesDocument, setQuoteStatus, voidSalesDocument } from "../actions";
 import { ApplyCreditDialog } from "./apply-credit-dialog";
 import { RefundDialog } from "./refund-dialog";
 import { SendEmailDialog } from "./send-email-dialog";
+import { documentEmailDefaults } from "../email-content";
 
 type Doc = {
   id: string;
@@ -55,6 +56,7 @@ export function DocumentActions({
       else toast.error(result.error);
     });
 
+  const email = documentEmailDefaults({ ...doc, currency, sellerName });
   const isDraft = doc.status === "draft";
   const isVoid = doc.status === "void";
   const posted = !isDraft && !isVoid;
@@ -87,8 +89,8 @@ export function DocumentActions({
           orgSlug={orgSlug}
           documentId={doc.id}
           defaultTo={doc.contactEmail ?? ""}
-          defaultSubject={`${doc.label} ${doc.number ?? ""} from ${sellerName}`.replace(/\s+/g, " ")}
-          defaultMessage={`Hi ${doc.contactName},\n\nPlease find attached ${doc.label.toLowerCase()} ${doc.number ?? ""} for ${formatMoney(doc.total, currency)}${doc.dueDate ? `, due ${doc.dueDate}` : ""}.\n\nThank you,\n${sellerName}`}
+          defaultSubject={email.subject}
+          defaultMessage={email.message}
         />
       ) : null}
       <Button variant="outline" asChild>

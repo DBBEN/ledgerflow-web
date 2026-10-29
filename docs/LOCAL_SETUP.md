@@ -9,6 +9,7 @@ the [README](../README.md#getting-started).
 | Tool | Version | Check |
 | --- | --- | --- |
 | Node.js | 22.x | `node --version` |
+| Playwright Chromium (for `npm run test:e2e`) | `npx playwright install chromium` | — |
 | Git | any recent | `git --version` |
 | Docker Desktop | any recent, **running** | `docker info` |
 
@@ -80,6 +81,19 @@ npm run dev
 Open http://localhost:3000 and sign in with one of the demo users listed at the top of
 [`supabase/seed.sql`](../supabase/seed.sql) (one per role, sharing a local-only password). Emails
 (magic links, invoices, invitations) land in Mailpit at http://127.0.0.1:54324.
+
+## Scheduled jobs (recurring documents, reminders)
+
+The daily job is `GET /api/cron` ([ADR-0014](adr/0014-scheduled-jobs.md)). To run it locally, add
+two lines to `.env.local`: `SUPABASE_SERVICE_ROLE_KEY` (the `SERVICE_ROLE_KEY` printed by
+`npx supabase status`) and any `CRON_SECRET`. Then:
+
+```bash
+curl -H "Authorization: Bearer <your CRON_SECRET>" http://localhost:3000/api/cron
+```
+
+Emails it sends land in Mailpit. In the app, *Run what's due* on the recurring pages creates due
+documents without the job (their emails wait for the next job run).
 
 ## Day-to-day
 

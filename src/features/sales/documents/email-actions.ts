@@ -9,6 +9,7 @@ import { getOrgContext } from "@/lib/org-context";
 import { createClient } from "@/lib/supabase/server";
 import { loadPdfData } from "../pdf/data";
 import { pdfFilename, renderDocumentPdf } from "../pdf/document-pdf";
+import { documentEmailHtml } from "./email-content";
 
 const emailSchema = z.object({
   to: z
@@ -36,13 +37,12 @@ export async function sendDocumentEmail(orgSlug: string, documentId: string, inp
   const data = await loadPdfData(organization.id, documentId);
   if (!data) return { ok: false, error: "Document not found." };
   const pdf = await renderDocumentPdf(data);
-  const paragraphs = parsed.data.message.split(/\n{2,}/).map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join("");
 
   const result = await sendEmail({
     to: parsed.data.to,
     subject: parsed.data.subject,
     text: parsed.data.message,
-    html: `${paragraphs}<p style="color:#666;font-size:12px">${escapeHtml(data.seller.name)} · sent with LedgerFlow</p>`,
+    html: documentEmailHtml(parsed.data.message, data.seller.name, escapeHtml),
     attachments: [{ filename: pdfFilename(data), content: pdf, contentType: "application/pdf" }],
   });
 

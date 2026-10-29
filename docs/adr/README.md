@@ -18,5 +18,6 @@ Status is one of `Proposed`, `Accepted`, `Superseded by NNNN`. A superseded ADR 
 | [0011](0011-tax-rules-as-reference-data.md) | Tax rules, wording and templates as reference data | Accepted |
 | [0012](0012-roles-and-permissions.md) | Roles as permission sets per organization | Accepted |
 | [0013](0013-document-pdfs-and-email.md) | Document PDFs and email delivery | Accepted |
+| [0014](0014-scheduled-jobs.md) | Scheduled jobs: one cron route, work in Postgres, an email outbox | Accepted |
 
 New ADR: copy the format, take the next number, add it to this table.

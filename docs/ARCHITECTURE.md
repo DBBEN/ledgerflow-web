@@ -53,8 +53,8 @@ flowchart LR
     AUTH["Auth<br/>(email+password, magic link)"]
     PG[("Postgres<br/>RLS on every table<br/>RPC: post / void / allocate")]
     ST["Storage<br/>(attachments, receipts, logos)"]
-    EF["Edge Functions + pg_cron<br/>(recurring docs, reminders)"]
   end
+  CRON["Vercel Cron<br/>(daily)"]
   UI --> RSC
   UI --> SA
   RSC -->|"user JWT"| PG
@@ -63,13 +63,15 @@ flowchart LR
   PDF --> ST
   UI -->|"signed upload URL"| ST
   SA --> AUTH
-  EF -->|"service role (server only)"| PG
+  CRON -->|"GET /api/cron + secret"| JOB["/api/cron<br/>(recurring docs, reminders, email outbox)"]
+  JOB -->|"service role (server only)"| PG
 ```
 
 - **All database access from Next.js uses the signed-in user's JWT** (`@supabase/ssr`), so RLS applies
-  to every query. Phase 1 needs no service-role key at all (invitations are accepted through a
-  `SECURITY DEFINER` RPC). When one is needed it will live only in Edge Functions, seed scripts and a
-  `server-only` module, never bundled for the client.
+  to every query. The one exception is the scheduled job (`/api/cron`, Phase 6,
+  [ADR-0014](adr/0014-scheduled-jobs.md)): it uses the service role through the `server-only` module
+  `src/lib/supabase/admin.ts` and calls only the RPCs granted to `service_role`. The key is never
+  bundled for the client.
 - **Next.js 16 specifics:** `src/proxy.ts` (Next 16's name for middleware) refreshes the Supabase
   session and redirects signed-out visitors; pages and actions verify the user again with
   `getClaims()`. `cacheComponents` is **off**: every page is per-user and per-organization, so pages
@@ -97,7 +99,7 @@ ledgerflow-web/
 │  ├─ migrations/            # timestamped SQL, the only way the schema changes
 │  ├─ seed.sql               # demo data: 2 orgs (VAT + non-VAT), users, transactions
 │  ├─ tests/                 # pgTAP: RLS, balance trigger, posting rules, lock date
-│  └─ functions/             # Edge Functions (recurring, reminders) — Phase 6
+│  └─ (no Edge Functions: scheduled work runs from /api/cron, ADR-0014)
 ├─ src/
 │  ├─ app/
 │  │  ├─ (auth)/             # login, signup, forgot-password, invite/[token]
@@ -106,7 +108,7 @@ ledgerflow-web/
 │  │  ├─ o/[orgSlug]/        # authenticated app shell, one segment per module
 │  │  │  ├─ dashboard/  accountant/  settings/   (Phase 1)
 │  │  │  └─ sales/  purchases/  banking/  items/  reports/   (later phases)
-│  │  └─ api/                # route handlers: pdf, webhooks (Phase 2+)
+│  │  └─ api/                # route handlers: pdf, exports, cron (scheduled job), webhooks
 │  ├─ features/<module>/     # colocated feature code (see below)
 │  ├─ components/
 │  │  ├─ ui/                 # shadcn/ui primitives (generated)
@@ -183,7 +185,8 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 3) | `attachments` (on documents; private Storage bucket `attachments`); `contacts.default_purchase_withholding_code_id`; `documents.withholding_on_payment`; `document_lines.withholding_base`; the issued side of `withholding_certificates` (`issued_date`) and document-based `withholding_certificate_lines` (`document_id`). Functions `save_purchase_document`, `save_vendor_payment`, `set_purchase_order_status`, `convert_purchase_order_to_bill`, `ap_aging`, `vendor_statement`; `apply_credit`, `remove_allocation`, `refund_credit` serve both AR and AP. |
 | ✅ Built (Phase 4) | Reference: `tax_report_definitions`. No business tables. Report functions (all `security invoker`, reading `journal_lines`): `profit_and_loss` (accrual or cash basis), `account_balances_at`, `account_summary`, `cash_flow`, `sales_by`, `expenses_by`, `ledger_lines`, `vat_summary`, `vat_by_contact`, `withholding_summary`, `percentage_tax_summary`, `vat_threshold_status`, `global_search`. |
 | ✅ Built (Phase 5) | `bank_accounts`, `bank_statement_imports`, `bank_transactions`, `bank_transaction_matches`, `bank_rules`, `bank_reconciliations`, `bank_reconciliation_lines`; `documents.transfer_account_id`. RPCs `save_bank_account`, `save_transfer`, `import_bank_transactions`, `save_bank_rule`, `delete_bank_rule`, `match_bank_transaction`, `categorize_bank_transaction`, `exclude_bank_transaction`, `undo_bank_transaction`, `start_reconciliation`, `set_reconciliation_lines`, `complete_reconciliation`, `undo_reconciliation`; reads `bank_accounts_overview`, `bank_register`, `bank_match_candidates`, `reconciliation_lines`. |
-| ⬜ Later | `comments` (Phase 6); attachments on contacts, items and bank transactions (with their phases); `exchange_rates` (Phase 6); `recurring_schedules` (Phase 6); §5.7 (Phase 7+). |
+| ✅ Built (Phase 6) | `recurring_schedules`, `documents.recurring_schedule_id`, `email_outbox`. RPCs `save_recurring_schedule`, `set_recurring_schedule_status`, `delete_recurring_schedule`, `run_recurring_schedules`; service role only: `run_due_recurring_schedules`, `claim_outbox_emails`, `complete_outbox_email`. |
+| ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); `exchange_rates` (Phase 6); §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
 
@@ -468,6 +471,7 @@ erDiagram
   DOCUMENTS ||--o{ ALLOCATIONS : "target: invoice / bill"
   ALLOCATIONS |o--o| JOURNAL_ENTRIES : "application / FX entry"
   DOCUMENTS ||--o{ EMAIL_MESSAGES : "sent as"
+  DOCUMENTS ||--o{ EMAIL_OUTBOX : "waiting to be sent"
   DOCUMENTS ||--o{ JOURNAL_ENTRIES : "posts"
 
   CONTACTS {
@@ -559,6 +563,7 @@ erDiagram
     numeric percentage_tax_total "non-VAT accrual"
     numeric total
     numeric balance_due "cache; open item from the ledger"
+    uuid recurring_schedule_id FK "the schedule that created it"
     jsonb contact_snapshot "customer name, TIN, address when posted"
     text notes
     text terms_text
@@ -615,11 +620,20 @@ erDiagram
     uuid document_id FK
     text_array to_addresses
     text subject
-    text provider "resend | mailpit | log"
+    text provider "resend | mailpit | log | none"
     text provider_message_id
     text status "sent | failed | logged"
     text error
-    uuid sent_by FK
+    uuid sent_by FK "null when sent by the scheduled job"
+  }
+  EMAIL_OUTBOX {
+    uuid id PK
+    uuid organization_id FK
+    uuid document_id FK
+    text kind "document | reminder"
+    text_array to_addresses
+    text status "pending | processing | done | failed"
+    integer attempts
   }
   TAX_PROFILES {
     uuid id PK
@@ -663,7 +677,8 @@ erDiagram
   WITHHOLDING_CERTIFICATES ||--o{ WITHHOLDING_CERTIFICATE_LINES : "per ATC"
   DOCUMENTS ||--o{ WITHHOLDING_CERTIFICATE_LINES : "EWT on bill / expense (2307 issued)"
   ALLOCATIONS ||--o{ WITHHOLDING_CERTIFICATE_LINES : "EWT on payment"
-  DOCUMENTS ||--o{ RECURRING_SCHEDULES : "template for"
+  RECURRING_SCHEDULES ||--o{ DOCUMENTS : "created"
+  CONTACTS |o--o{ RECURRING_SCHEDULES : "customer / vendor"
   ACCOUNTS ||--o{ DOCUMENTS : "paid-through account (expense, payment)"
 
   CONTACTS {
@@ -718,14 +733,23 @@ erDiagram
   RECURRING_SCHEDULES {
     uuid id PK
     uuid organization_id FK
-    uuid template_document_id FK
-    text frequency "weekly | monthly | yearly | custom"
-    integer interval_count
-    date next_run_date
-    date end_date
+    text name
+    document_type document_type "invoice | bill | expense"
+    uuid contact_id FK
+    jsonb template "header + lines as the save RPC takes them, copied from a document"
+    text frequency "weekly | monthly | yearly"
+    integer interval_count "every n periods"
+    date start_date
+    date end_date "or"
+    integer max_occurrences
+    integer next_index "n-th date = start + n x interval"
+    date next_run_date "null when ended"
+    integer occurrences
     boolean auto_post
-    boolean auto_send
+    boolean auto_send "invoices, posted only"
     text status "active | paused | ended"
+    uuid run_as FK "member the runs act as"
+    text last_error "set when a run fails (schedule paused)"
   }
 ```
 
@@ -1338,6 +1362,30 @@ Migration `20261029101000_banking.sql`; UI in `src/features/banking`.
   statement ending balance. One reconciliation in progress per account; statements end after the
   last completed one.
 
+### 6.9 Recurring documents and scheduled work
+
+Migration `20261029102000_recurring_schedules.sql`; UI in `src/features/recurring`; job in
+`src/features/jobs` and `src/app/api/cron` ([ADR-0014](adr/0014-scheduled-jobs.md)).
+
+- **Schedules** repeat an invoice (Sales › Recurring invoices) or a bill or expense (Purchases ›
+  Recurring bills), made from an existing document with *Make recurring*. The template is that
+  document's header and lines (no dates); *Use for future ones* on a later document replaces it.
+  Every n weeks, months or years from a first date: never ending, until a date, or a number of
+  times. The n-th date is `start + n × interval`, so a series on the 31st falls back to a shorter
+  month's last day and returns to the 31st after it.
+- **A run** creates each document owed up to today (organization timezone; at most 24 per run)
+  through `save_sales_document` / `save_purchase_document`, dated on its own date, so the tax
+  profile, VAT, withholding, terms, numbering and the lock date apply as if typed in. Documents are
+  drafts unless *auto-post*; posted invoices can be *auto-sent* (queued in `email_outbox`; a
+  customer without an email gets a failed `email_messages` row instead). Saving a schedule checks
+  the template by creating its next document as a draft and rolling it back.
+- **As whom:** `run_as`, the member who last saved or resumed the schedule, with that member's
+  permissions.
+- **Failures** (archived customer, locked period, lost permission) pause the schedule with the
+  message; nothing is created for it. Resuming after an error retries the failed date; resuming
+  a schedule paused by hand skips the dates it missed. A schedule that created documents can be
+  ended, not deleted.
+
 ## 7. Tax engine
 
 ### 7.1 Where it runs
@@ -1564,7 +1612,7 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 ### 9.3 Client/server boundary
 
 - `src/lib/supabase/admin.ts` imports `server-only` and is the only file that reads
-  `SUPABASE_SERVICE_ROLE_KEY`. Lint rule forbids importing it from `features/**/components`.
+  `SUPABASE_SERVICE_ROLE_KEY`. Only the scheduled job (`src/features/jobs`, `/api/cron`) uses it.
 - The UI hides actions with `can(permission)` from the member's permissions, but this is only
   convenience; RLS and RPC checks are the enforcement.
 

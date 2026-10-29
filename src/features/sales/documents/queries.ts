@@ -1,6 +1,7 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import type { Enums } from "@/lib/db.types";
+import type { Database, Enums } from "@/lib/db.types";
 
 const LIST_COLUMNS =
   "id, document_type, number, status, document_date, due_date, expiry_date, reference, total::text, balance_due::text, sent_at, contact_id, contacts(display_name)";
@@ -34,12 +35,13 @@ export async function listSalesDocuments(
 
 export type SalesDocumentList = Awaited<ReturnType<typeof listSalesDocuments>>;
 
-export async function getSalesDocument(organizationId: string, documentId: string) {
-  const supabase = await createClient();
+// Reads as the signed-in user, or with the client given (the scheduled job's admin client).
+export async function getSalesDocument(organizationId: string, documentId: string, client?: SupabaseClient<Database>) {
+  const supabase = client ?? (await createClient());
   const { data: doc } = await supabase
     .from("documents")
     .select(
-      "id, document_type, number, status, document_date, due_date, expiry_date, reference, notes, terms_text, prices_include_tax, is_opening, contact_id, payment_terms_id, tax_profile_id, subtotal::text, discount_total::text, vatable_amount::text, vat_exempt_amount::text, zero_rated_amount::text, tax_total::text, withholding_total::text, percentage_tax_total::text, total::text, balance_due::text, contact_snapshot, sent_at, posted_at, void_reason, currency_code, cash_account_id, payment_method, current_entry_id",
+      "id, document_type, number, status, document_date, due_date, expiry_date, reference, notes, terms_text, prices_include_tax, is_opening, contact_id, payment_terms_id, tax_profile_id, subtotal::text, discount_total::text, vatable_amount::text, vat_exempt_amount::text, zero_rated_amount::text, tax_total::text, withholding_total::text, percentage_tax_total::text, total::text, balance_due::text, contact_snapshot, sent_at, posted_at, void_reason, currency_code, cash_account_id, payment_method, current_entry_id, recurring_schedule_id",
     )
     .eq("organization_id", organizationId)
     .eq("id", documentId)

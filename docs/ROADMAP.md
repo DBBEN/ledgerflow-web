@@ -14,8 +14,8 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 2 | Sales | ✅ approved 2026-10-29 |
 | 3 | Purchases | ✅ approved 2026-10-29 |
 | 4 | Reports & Dashboard | ✅ approved 2026-10-29 |
-| 5 | Banking | 🟨 built, in review |
-| 6 | Advanced | ⬜ |
+| 5 | Banking | ✅ approved 2026-10-29 |
+| 6 | Advanced | 🟨 in progress |
 | 7+ | Inventory, BOM, manufacturing | ⬜ (design only) |
 
 ## Phase 0 — Plan ✅
@@ -128,7 +128,7 @@ Not in Phase 4 (moved): purchases by item (purchases mostly post to accounts, no
 with inventory); BIR DAT files for SLS/SLP/QAP/SAWT (⚠️ Q25); scheduled or emailed reports
 (Phase 6); custom report builder (parking lot).
 
-## Phase 5 — Banking 🟨 built, in review
+## Phase 5 — Banking ✅
 Not a live connection to banks: statements downloaded from online banking are imported and
 checked against the books (product owner, 2026-10-29).
 - [x] Bank, e-wallet, credit card and cash accounts with bank details; overview with book
@@ -168,8 +168,13 @@ Funds).
       post, edit, void, delete draft; item reports), Playwright walk-in receipt, the new report
       defaults and menus per role
 
-## Phase 6 — Advanced
-- Recurring invoices/bills/expenses (pg_cron + Edge Functions)
+## Phase 6 — Advanced 🟨
+- [x] Recurring invoices, bills and expenses: *Make recurring* on a document; every n weeks, months
+      or years, until a date or a number of times; drafts, or posted (invoices also emailed); runs
+      as the member who set it up; failures pause the schedule with the reason; *Use for future
+      ones* updates the template. Daily job at `/api/cron` (Vercel Cron) with an email outbox
+      ([ADR-0014](adr/0014-scheduled-jobs.md)). pgTAP 20 files / 366 assertions; Playwright: make
+      recurring → run → posted invoice linked to its schedule.
 - Multi-currency UI, exchange rates, realized FX (unrealized revaluation optional)
 - Budgets; payment reminders; customer portal with pluggable payment gateway
 - Sales orders, approvals (if confirmed)

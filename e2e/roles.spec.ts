@@ -16,8 +16,8 @@ const menu = (page: Page) => page.getByRole("navigation", { name: "Main" }).firs
 
 test("staff sees sales, purchases and reports, not banking, accountant or settings", async ({ page }) => {
   await signIn(page, "staff@ledgerflow.test", /\/o\/bayani-trading\/dashboard$/);
-  await expect(menu(page).getByRole("link", { name: "Invoices" })).toBeVisible();
-  await expect(menu(page).getByRole("link", { name: "Bills" })).toBeVisible();
+  await expect(menu(page).getByRole("link", { name: "Invoices", exact: true })).toBeVisible();
+  await expect(menu(page).getByRole("link", { name: "Bills", exact: true })).toBeVisible();
   await expect(menu(page).getByRole("link", { name: "Profit and loss" })).toBeVisible();
   for (const hidden of ["Accounts", "Transfers", "Chart of accounts", "Manual journals", "Settings"]) {
     await expect(menu(page).getByRole("link", { name: hidden, exact: true })).toHaveCount(0);

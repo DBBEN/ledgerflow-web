@@ -551,3 +551,31 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- Recurring schedules (Phase 6): Mega Corp's monthly IT support invoice, posted automatically,
+-- and Lakbay's studio rent, left as a draft expense to review each month. Both copy October's
+-- document and start in November.
+do $$
+declare
+  v_owner uuid := '11111111-1111-4111-8111-111111111111';
+  v_accountant uuid := '22222222-2222-4222-8222-222222222222';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+  v_nonvat uuid := (select id from public.organizations where slug = 'lakbay-design');
+begin
+  perform pg_temp.act_as(v_accountant);
+  perform public.save_recurring_schedule(v_vat, null,
+    jsonb_build_object('name', 'Mega Corp IT support', 'frequency', 'monthly', 'interval_count', 1,
+                       'start_date', '2026-11-02', 'auto_post', true),
+    (select d.id from public.documents d join public.contacts c on c.id = d.contact_id
+     where d.organization_id = v_vat and d.document_type = 'invoice' and c.display_name = 'Mega Corp'
+     order by d.document_date desc limit 1));
+
+  perform pg_temp.act_as(v_owner);
+  perform public.save_recurring_schedule(v_nonvat, null,
+    jsonb_build_object('name', 'Studio rent', 'frequency', 'monthly', 'interval_count', 1, 'start_date', '2026-11-05'),
+    (select d.id from public.documents d join public.contacts c on c.id = d.contact_id
+     where d.organization_id = v_nonvat and d.document_type = 'expense' and c.display_name = 'Casa Studio Rentals'
+     order by d.document_date desc limit 1));
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;

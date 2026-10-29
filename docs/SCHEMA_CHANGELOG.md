@@ -16,6 +16,22 @@ Entry format:
 
 ---
 
+## 20261029102000_recurring_schedules.sql
+- What: tables `recurring_schedules` (template copied from an invoice, bill or expense; frequency,
+  interval, first date, end date or count; auto-post, auto-send; status; `run_as`; last error)
+  and `email_outbox`; `documents.recurring_schedule_id`. RLS: members read; no direct writes.
+  RPCs `save_recurring_schedule` (checks the template by saving its next document as a draft and
+  rolling back), `set_recurring_schedule_status`, `delete_recurring_schedule`,
+  `run_recurring_schedules(org)`; service role only `run_due_recurring_schedules`,
+  `claim_outbox_emails`, `complete_outbox_email`. Private helpers `recurring_date`, `org_today`,
+  `recurring_template`, `create_recurring_document`, `recurring_next`, `act_as`,
+  `restore_claims`, `run_recurring_schedule(s)`.
+- Why: Phase 6 recurring invoices, bills and expenses; ADR-0014 (scheduled jobs).
+- Data: the demo seed adds a monthly Mega Corp invoice (auto-post) and Lakbay's studio rent
+  (drafts), both starting in November.
+- ERD: §5.0, §5.3 (`documents.recurring_schedule_id`, `EMAIL_OUTBOX`), §5.4 (`RECURRING_SCHEDULES`);
+  §6.9 added; §2 and §9.3 (service role used by the scheduled job).
+
 ## 20261029101200_sales_receipts_and_item_reports.sql
 - What: `document_type_defaults` row for `sales_receipt` (`SR-`). Replaced to handle sales
   receipts: `document_permission`, `calculate_document` (percentage tax), `build_sales_entry`

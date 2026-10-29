@@ -23,6 +23,7 @@ import { getPurchaseLookups } from "@/features/purchases/lookups";
 import { purchaseKind } from "@/features/purchases/kinds";
 import { getPurchaseDocument } from "@/features/purchases/documents/queries";
 import { PurchaseDocumentActions } from "@/features/purchases/documents/components/purchase-document-actions";
+import { DocumentRecurringCard } from "@/features/recurring/components/document-recurring-card";
 
 export const metadata: Metadata = { title: "Document" };
 
@@ -190,6 +191,12 @@ export default async function PurchaseDocumentPage({ params }: { params: Promise
         </div>
 
         <div className="space-y-6">
+          <DocumentRecurringCard
+            orgSlug={orgSlug}
+            doc={{ ...doc, contactName: contact?.display_name ?? null }}
+            canCreate={can(context, "purchases.documents.create")}
+            canPost={can(context, "purchases.documents.post")}
+          />
           <AttachmentsCard
             orgSlug={orgSlug}
             organizationId={orgId}

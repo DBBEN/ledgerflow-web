@@ -5,6 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
+  // Specs share the seeded database and one dev server; parallel workers race sign-ins and
+  // first-time route compiles.
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   // The dev server compiles routes and server actions on first use, which can exceed 5s.

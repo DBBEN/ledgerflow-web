@@ -1,4 +1,6 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/db.types";
 import { createClient } from "@/lib/supabase/server";
 import { getSalesDocument } from "../documents/queries";
 
@@ -15,10 +17,10 @@ function fill(template: string, values: Record<string, string>) {
 
 // Everything a printed document needs: the document, the seller's registration in effect on
 // its date, and wording resolved from reference data (ADR-0011) plus profile overrides.
-export async function loadPdfData(organizationId: string, documentId: string) {
-  const detail = await getSalesDocument(organizationId, documentId);
+export async function loadPdfData(organizationId: string, documentId: string, client?: SupabaseClient<Database>) {
+  const supabase = client ?? (await createClient());
+  const detail = await getSalesDocument(organizationId, documentId, supabase);
   if (!detail) return null;
-  const supabase = await createClient();
 
   const [{ data: org }, { data: profile }] = await Promise.all([
     supabase.from("organizations").select("name, country_code, base_currency").eq("id", organizationId).single(),

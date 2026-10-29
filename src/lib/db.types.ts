@@ -701,14 +701,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "balance_due": number,"branch_id": string | null,"cash_account_id": string | null,"contact_id": string | null,"contact_snapshot": Json | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"discount_total": number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string | null,"exchange_rate": number,"expiry_date": string | null,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"payment_method": string | null,"payment_terms_id": string | null,"percentage_tax_total": number,"posted_at": string | null,"posted_by": string | null,"prices_include_tax": boolean,"reference": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["document_status"],"subtotal": number,"tax_profile_id": string | null,"tax_total": number,"terms_text": string | null,"total": number,"transfer_account_id": string | null,"updated_at": string,"updated_by": string | null,"vat_exempt_amount": number,"vatable_amount": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"withholding_on_payment": boolean,"withholding_total": number,"zero_rated_amount": number
+                    "balance_due": number,"branch_id": string | null,"cash_account_id": string | null,"contact_id": string | null,"contact_snapshot": Json | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"discount_total": number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string | null,"exchange_rate": number,"expiry_date": string | null,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"payment_method": string | null,"payment_terms_id": string | null,"percentage_tax_total": number,"posted_at": string | null,"posted_by": string | null,"prices_include_tax": boolean,"recurring_schedule_id": string | null,"reference": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["document_status"],"subtotal": number,"tax_profile_id": string | null,"tax_total": number,"terms_text": string | null,"total": number,"transfer_account_id": string | null,"updated_at": string,"updated_by": string | null,"vat_exempt_amount": number,"vatable_amount": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"withholding_on_payment": boolean,"withholding_total": number,"zero_rated_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
+                    "balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Update: {
-                    "balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
+                    "balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Relationships: [
                     {
@@ -760,6 +760,12 @@ isOneToOne: false
       referencedRelation: "payment_terms"
       referencedColumns: ["id","organization_id"]
     },{
+      foreignKeyName: "documents_recurring_schedule_fk"
+      columns: ["recurring_schedule_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "recurring_schedules"
+      referencedColumns: ["id","organization_id"]
+    },{
       foreignKeyName: "documents_tax_profile_id_organization_id_fkey"
       columns: ["tax_profile_id","organization_id"]
 isOneToOne: false
@@ -799,6 +805,32 @@ isOneToOne: false
       referencedColumns: ["id","organization_id"]
     },{
       foreignKeyName: "email_messages_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"email_outbox": {
+                  Row: {
+                    "attempts": number,"created_at": string,"document_id": string,"error": string | null,"id": string,"kind": string,"last_attempt_at": string | null,"organization_id": string,"status": string,"to_addresses": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"document_id": string,"error"?: string | null,"id"?: string,"kind": string,"last_attempt_at"?: string | null,"organization_id": string,"status"?: string,"to_addresses": (string)[]
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"document_id"?: string,"error"?: string | null,"id"?: string,"kind"?: string,"last_attempt_at"?: string | null,"organization_id"?: string,"status"?: string,"to_addresses"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_outbox_document_id_organization_id_fkey"
+      columns: ["document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "email_outbox_organization_id_fkey"
       columns: ["organization_id"]
 isOneToOne: false
       referencedRelation: "organizations"
@@ -1138,6 +1170,32 @@ isOneToOne: false
                     {
       foreignKeyName: "profiles_last_organization_fk"
       columns: ["last_organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recurring_schedules": {
+                  Row: {
+                    "auto_post": boolean,"auto_send": boolean,"contact_id": string | null,"created_at": string,"created_by": string | null,"document_type": Database["public"]['Enums']["document_type"],"end_date": string | null,"frequency": string,"id": string,"interval_count": number,"last_document_date": string | null,"last_error": string | null,"last_run_at": string | null,"max_occurrences": number | null,"name": string,"next_index": number,"next_run_date": string | null,"occurrences": number,"organization_id": string,"run_as": string,"start_date": string,"status": string,"template": NonNullable<Json>,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_post"?: boolean,"auto_send"?: boolean,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_type": Database["public"]['Enums']["document_type"],"end_date"?: string | null,"frequency": string,"id"?: string,"interval_count"?: number,"last_document_date"?: string | null,"last_error"?: string | null,"last_run_at"?: string | null,"max_occurrences"?: number | null,"name": string,"next_index"?: number,"next_run_date"?: string | null,"occurrences"?: number,"organization_id": string,"run_as"?: string,"start_date": string,"status"?: string,"template": NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "auto_post"?: boolean,"auto_send"?: boolean,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_type"?: Database["public"]['Enums']["document_type"],"end_date"?: string | null,"frequency"?: string,"id"?: string,"interval_count"?: number,"last_document_date"?: string | null,"last_error"?: string | null,"last_run_at"?: string | null,"max_occurrences"?: number | null,"name"?: string,"next_index"?: number,"next_run_date"?: string | null,"occurrences"?: number,"organization_id"?: string,"run_as"?: string,"start_date"?: string,"status"?: string,"template"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recurring_schedules_contact_id_organization_id_fkey"
+      columns: ["contact_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "recurring_schedules_organization_id_fkey"
+      columns: ["organization_id"]
 isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
@@ -1501,6 +1559,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -1614,6 +1673,28 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"claim_outbox_emails":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,
+"created_at": string,
+"document_id": string,
+"error": string | null,
+"id": string,
+"kind": string,
+"last_attempt_at": string | null,
+"organization_id": string,
+"status": string,
+"to_addresses": (string)[]
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "email_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"complete_outbox_email":
+{ Args: { "p_error"?: string,"p_outbox_id": string,"p_provider": string,"p_provider_message_id"?: string,"p_status": string,"p_subject": string }; Returns: undefined
+                           },
 "complete_reconciliation":
 { Args: { "p_reconciliation_id": string }; Returns: {
               "account_id": string,
@@ -1665,6 +1746,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -1719,6 +1801,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -1786,6 +1869,9 @@ isOneToOne: false
                            },
 "delete_draft_document":
 { Args: { "p_document_id": string }; Returns: undefined
+                           },
+"delete_recurring_schedule":
+{ Args: { "p_schedule_id": string }; Returns: undefined
                            },
 "exclude_bank_transaction":
 { Args: { "p_bank_transaction_id": string,"p_excluded"?: boolean }; Returns: {
@@ -1882,6 +1968,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -1965,6 +2052,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2034,6 +2122,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2062,6 +2151,16 @@ isOneToOne: false
       } },
 "remove_allocation":
 { Args: { "p_allocation_id": string }; Returns: undefined
+                           },
+"run_due_recurring_schedules":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "document_id": string,"schedule_id": string
+            }[]
+                           },
+"run_recurring_schedules":
+{ Args: { "p_organization_id": string }; Returns: {
+              "document_id": string,"schedule_id": string
+            }[]
                            },
 "sales_by":
 { Args: { "p_basis"?: string,"p_from": string,"p_group": string,"p_organization_id": string,"p_to": string }; Returns: {
@@ -2186,6 +2285,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2240,6 +2340,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2294,6 +2395,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2317,6 +2419,40 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_recurring_schedule":
+{ Args: { "p_organization_id": string,"p_schedule_id": string,"p_settings": Json,"p_source_document_id"?: string }; Returns: {
+              "auto_post": boolean,
+"auto_send": boolean,
+"contact_id": string | null,
+"created_at": string,
+"created_by": string | null,
+"document_type": Database["public"]['Enums']["document_type"],
+"end_date": string | null,
+"frequency": string,
+"id": string,
+"interval_count": number,
+"last_document_date": string | null,
+"last_error": string | null,
+"last_run_at": string | null,
+"max_occurrences": number | null,
+"name": string,
+"next_index": number,
+"next_run_date": string | null,
+"occurrences": number,
+"organization_id": string,
+"run_as": string,
+"start_date": string,
+"status": string,
+"template": NonNullable<Json>,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "recurring_schedules"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -2348,6 +2484,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2402,6 +2539,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2456,6 +2594,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2533,6 +2672,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2587,6 +2727,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
@@ -2616,6 +2757,40 @@ isOneToOne: false
 "set_reconciliation_lines":
 { Args: { "p_cleared": boolean,"p_journal_line_ids": (string)[],"p_reconciliation_id": string }; Returns: undefined
                            },
+"set_recurring_schedule_status":
+{ Args: { "p_schedule_id": string,"p_status": string }; Returns: {
+              "auto_post": boolean,
+"auto_send": boolean,
+"contact_id": string | null,
+"created_at": string,
+"created_by": string | null,
+"document_type": Database["public"]['Enums']["document_type"],
+"end_date": string | null,
+"frequency": string,
+"id": string,
+"interval_count": number,
+"last_document_date": string | null,
+"last_error": string | null,
+"last_run_at": string | null,
+"max_occurrences": number | null,
+"name": string,
+"next_index": number,
+"next_run_date": string | null,
+"occurrences": number,
+"organization_id": string,
+"run_as": string,
+"start_date": string,
+"status": string,
+"template": NonNullable<Json>,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "recurring_schedules"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "start_reconciliation":
 { Args: { "p_account_id": string,"p_organization_id": string,"p_statement_end_date": string,"p_statement_ending_balance": number }; Returns: {
               "account_id": string,
@@ -2794,6 +2969,7 @@ isOneToOne: false
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
 "reference": string | null,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["document_status"],
