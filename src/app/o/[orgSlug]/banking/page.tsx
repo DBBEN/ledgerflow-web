@@ -7,7 +7,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { EmptyState } from "@/components/shared/empty-state";
 import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { ACCESS } from "@/lib/access";
 import { SUBTYPE_LABELS } from "@/features/accountant/accounts/schemas";
 import { BankAccountDialog } from "@/features/banking/components/bank-account-dialog";
 import { getBankAccounts } from "@/features/banking/queries";
@@ -19,6 +20,7 @@ export const metadata: Metadata = { title: "Banking" };
 export default async function BankingPage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, ACCESS.banking);
   const accounts = await getBankAccounts(context.organization.id);
   const currency = context.organization.base_currency;
   const base = `/o/${orgSlug}/banking`;

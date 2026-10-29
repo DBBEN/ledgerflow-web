@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { ACCESS } from "@/lib/access";
 import { toDecimal } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { listAccounts } from "@/features/accountant/accounts/queries";
@@ -25,6 +26,7 @@ export default async function AccountsPage({
 }) {
   const [{ orgSlug }, { archived }] = await Promise.all([params, searchParams]);
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, ACCESS.chartOfAccounts);
   const accounts = await listAccounts(context.organization.id);
   const showArchived = archived === "1";
   const visible = accounts.filter((a) => showArchived || a.isActive);

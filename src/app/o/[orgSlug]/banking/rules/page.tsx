@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { ACCESS } from "@/lib/access";
 import { formatMoney, toDecimal } from "@/lib/money";
 import { DeleteRuleButton, RuleDialog } from "@/features/banking/components/rule-dialog";
 import { getBankingLookups, listBankRules } from "@/features/banking/queries";
@@ -18,6 +19,7 @@ const DIRECTION = { any: "In or out", in: "Money in", out: "Money out" } as Reco
 export default async function BankRulesPage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, ACCESS.bankTransactions);
   const [rules, lookups] = await Promise.all([listBankRules(context.organization.id), getBankingLookups(context.organization.id)]);
   const canManage = can(context, "banking.transactions.manage");
   const currency = context.organization.base_currency;

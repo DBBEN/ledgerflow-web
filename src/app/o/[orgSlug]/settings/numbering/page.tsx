@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/page-header";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { settingsAccess } from "@/features/settings/sections";
 import { createClient } from "@/lib/supabase/server";
 import { SequenceRow } from "@/features/settings/components/numbering-form";
 
@@ -14,6 +15,7 @@ const AVAILABLE = ["journal", "opening_balance"];
 export default async function NumberingPage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, settingsAccess("numbering"));
   const supabase = await createClient();
   const [{ data: sequences }, { data: defaults }] = await Promise.all([
     supabase.from("document_sequences").select("id, document_type, prefix, padding, next_value").eq("organization_id", context.organization.id).is("branch_id", null),

@@ -1,3 +1,4 @@
+import { ACCESS, hasAccess, type Access } from "@/lib/access";
 import {
   BanknoteIcon,
   BarChart3Icon,
@@ -15,7 +16,9 @@ export type NavItem = {
   href?: string;
   icon: LucideIcon;
   comingIn?: string;
-  children?: { label: string; href: string }[];
+  // Shown only to roles with one of these permissions (src/lib/access.ts).
+  access?: Access;
+  children?: { label: string; href: string; access?: Access }[];
 };
 
 // `href` values are relative to /o/[orgSlug].
@@ -51,24 +54,26 @@ export const NAV: NavItem[] = [
   {
     label: "Banking",
     icon: BanknoteIcon,
+    access: ACCESS.banking,
     children: [
       { label: "Accounts", href: "/banking" },
-      { label: "Transfers", href: "/banking/transfers" },
-      { label: "Bank rules", href: "/banking/rules" },
+      { label: "Transfers", href: "/banking/transfers", access: ACCESS.bankTransactions },
+      { label: "Bank rules", href: "/banking/rules", access: ACCESS.bankTransactions },
     ],
   },
   {
     label: "Accountant",
     icon: BookOpenIcon,
     children: [
-      { label: "Chart of accounts", href: "/accountant/accounts" },
-      { label: "Manual journals", href: "/accountant/journals" },
-      { label: "Opening balances", href: "/accountant/opening-balances" },
+      { label: "Chart of accounts", href: "/accountant/accounts", access: ACCESS.chartOfAccounts },
+      { label: "Manual journals", href: "/accountant/journals", access: ACCESS.journals },
+      { label: "Opening balances", href: "/accountant/opening-balances", access: ACCESS.openingBalances },
     ],
   },
   {
     label: "Reports",
     icon: BarChart3Icon,
+    access: ACCESS.reports,
     children: [
       { label: "All reports", href: "/reports" },
       { label: "Profit and loss", href: "/reports/profit-and-loss" },
@@ -78,5 +83,12 @@ export const NAV: NavItem[] = [
       { label: "Expenses", href: "/reports/expenses" },
     ],
   },
-  { label: "Settings", href: "/settings/organization", icon: SettingsIcon },
+  { label: "Settings", href: "/settings", icon: SettingsIcon, access: ACCESS.settings },
 ];
+
+// The menu for a role: items and children it can open; a section with no children left goes.
+export function navFor(permissions: readonly string[]): NavItem[] {
+  return NAV.filter((item) => hasAccess(permissions, item.access))
+    .map((item) => (item.children ? { ...item, children: item.children.filter((c) => hasAccess(permissions, c.access)) } : item))
+    .filter((item) => !item.children || item.children.length > 0);
+}

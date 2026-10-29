@@ -1523,6 +1523,15 @@ System accounts are looked up by `accounts.system_key`.
 | Audit log | ✓ | ✓ | | |
 
 - The last active Admin of an organization can't be removed or demoted (trigger).
+- **What each role sees.** The menu and pages follow the same permissions
+  (`src/lib/access.ts`): a section shows only to a role with one of its permissions, and its pages
+  return 404 otherwise (`requireAccess`). Dashboard, Items, Sales, Purchases and Reports are open
+  to every role (read-only roles see documents and reports but no create, post or void buttons);
+  Banking needs a banking permission; Chart of accounts, Manual journals and Opening balances
+  their accountant permissions; each Settings section the permission that manages it
+  (Organization is readable by anyone with some settings access). Documents linked from reports
+  (a journal, a transfer) stay viewable. This only shapes the UI: RLS and the RPCs enforce every
+  action.
 
 ### 9.2 RLS policies
 

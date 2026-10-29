@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { NAV } from "./nav";
+import { navFor } from "./nav";
 
-export function SidebarNav({ orgSlug, onNavigate }: { orgSlug: string; onNavigate?: () => void }) {
+export function SidebarNav({ orgSlug, permissions, onNavigate }: { orgSlug: string; permissions: readonly string[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   const base = `/o/${orgSlug}`;
   const isActive = (href: string) => {
@@ -22,7 +22,7 @@ export function SidebarNav({ orgSlug, onNavigate }: { orgSlug: string; onNavigat
 
   return (
     <nav className="flex flex-col gap-1 text-sm" aria-label="Main">
-      {NAV.map((item) => {
+      {navFor(permissions).map((item) => {
         const Icon = item.icon;
         if (item.comingIn) {
           return (

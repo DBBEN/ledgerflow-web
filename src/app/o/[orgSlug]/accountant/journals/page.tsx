@@ -7,7 +7,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { ACCESS } from "@/lib/access";
 import { cn } from "@/lib/utils";
 import { listJournals } from "@/features/accountant/journals/queries";
 
@@ -29,6 +30,7 @@ export default async function JournalsPage({
 }) {
   const [{ orgSlug }, { status }] = await Promise.all([params, searchParams]);
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, ACCESS.journals);
   const filter = FILTERS.find((f) => f.key === status)?.key;
   const journals = await listJournals(context.organization.id, filter);
   const base = `/o/${orgSlug}/accountant/journals`;

@@ -3,7 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ConfirmButtonForm } from "@/features/settings/components/confirm-forms";
 import { PageHeader } from "@/components/shared/page-header";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { settingsAccess } from "@/features/settings/sections";
 import { createClient } from "@/lib/supabase/server";
 import { InviteForm, MemberRoleSelect } from "@/features/settings/components/user-forms";
 
@@ -14,6 +15,7 @@ const ROLE_ORDER = ["admin", "accountant", "staff", "read_only"];
 export default async function UsersSettingsPage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, settingsAccess("users"));
   const orgId = context.organization.id;
   const canManage = can(context, "settings.users.manage");
   const supabase = await createClient();

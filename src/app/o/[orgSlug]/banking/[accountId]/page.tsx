@@ -7,7 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { EmptyState } from "@/components/shared/empty-state";
 import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { ACCESS } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { toDecimal } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ export default async function BankAccountPage({
 }) {
   const [{ orgSlug, accountId }, sp] = await Promise.all([params, searchParams]);
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, ACCESS.banking);
   const organizationId = context.organization.id;
   const account = await getBankAccount(organizationId, accountId);
   if (!account) notFound();

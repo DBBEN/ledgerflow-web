@@ -3,7 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/page-header";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { settingsAccess } from "@/features/settings/sections";
 import { createClient } from "@/lib/supabase/server";
 import { AddPaymentTermForm, PaymentTermActions } from "@/features/settings/components/payment-terms-form";
 
@@ -18,6 +19,7 @@ function describe(kind: string, days: number) {
 export default async function PaymentTermsPage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, settingsAccess("payment-terms"));
   const supabase = await createClient();
   const { data: terms } = await supabase
     .from("payment_terms")

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { settingsAccess } from "@/features/settings/sections";
 import { LockDateForm } from "@/features/settings/components/lock-date-form";
 
 export const metadata: Metadata = { title: "Lock date" };
@@ -9,6 +10,7 @@ export const metadata: Metadata = { title: "Lock date" };
 export default async function LockDatePage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, settingsAccess("lock-date"));
   return (
     <>
       <PageHeader title="Lock date" />

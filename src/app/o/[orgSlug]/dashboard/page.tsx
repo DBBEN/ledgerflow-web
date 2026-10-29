@@ -6,6 +6,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { getOrgContext } from "@/lib/org-context";
+import { ACCESS, hasAccess } from "@/lib/access";
 import { formatMoney, sum, toDecimal } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { listAccounts } from "@/features/accountant/accounts/queries";
@@ -58,11 +59,12 @@ export default async function DashboardPage({
   const bills = (apAging.data ?? []).filter((r) => toDecimal(r.balance).gt(0));
   const overdueBills = bills.filter((r) => r.bucket !== "current");
   const base = `/o/${orgSlug}`;
+  // Only the steps the user's role can do.
   const steps = [
-    { done: opening.data?.status === "posted", label: "Enter opening balances", href: `${base}/accountant/opening-balances` },
-    { done: (customers.count ?? 0) > 0, label: "Add your customers", href: `${base}/sales/customers` },
-    { done: (members.count ?? 0) > 1, label: "Invite your team or accountant", href: `${base}/settings/users` },
-  ];
+    { done: opening.data?.status === "posted", label: "Enter opening balances", href: `${base}/accountant/opening-balances`, access: ACCESS.openingBalances },
+    { done: (customers.count ?? 0) > 0, label: "Add your customers", href: `${base}/sales/customers`, access: ["contacts.records.manage"] as const },
+    { done: (members.count ?? 0) > 1, label: "Invite your team or accountant", href: `${base}/settings/users`, access: ["settings.users.manage"] as const },
+  ].filter((s) => hasAccess(context.permissions, s.access));
   const firstMonth = cashFlow.points[0]?.month;
 
   return (
@@ -174,11 +176,13 @@ export default async function DashboardPage({
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Cash, bank and credit cards</CardTitle>
-            <CardAction>
-              <Link href={`${base}/accountant/accounts`} className="text-xs text-primary hover:underline">
-                Chart of accounts
-              </Link>
-            </CardAction>
+            {hasAccess(context.permissions, ACCESS.banking) ? (
+              <CardAction>
+                <Link href={`${base}/banking`} className="text-xs text-primary hover:underline">
+                  Banking
+                </Link>
+              </CardAction>
+            ) : null}
           </CardHeader>
           <CardContent>
             <ul className="divide-y text-sm">

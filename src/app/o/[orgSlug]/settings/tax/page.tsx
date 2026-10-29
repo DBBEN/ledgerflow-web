@@ -3,7 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/page-header";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { settingsAccess } from "@/features/settings/sections";
 import { createClient } from "@/lib/supabase/server";
 import { REGISTRATION_LABELS, addressFromJson, fractionToPercent } from "@/features/organizations/schemas";
 import { RegistrationChangeDialog, TaxDetailsForm, TaxPreferencesForm } from "@/features/settings/components/tax-forms";
@@ -22,6 +23,7 @@ function formatPeriod(range: string) {
 export default async function TaxSettingsPage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, settingsAccess("tax"));
   const orgId = context.organization.id;
   const supabase = await createClient();
   const [{ data: profiles }, { data: settings }, { data: codes }] = await Promise.all([

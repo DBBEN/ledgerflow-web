@@ -30,11 +30,11 @@ export default async function OrgLayout({
           LedgerFlow
         </Link>
         {switcher}
-        <SidebarNav orgSlug={orgSlug} />
+        <SidebarNav orgSlug={orgSlug} permissions={context.permissions} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
-          <MobileNav orgSlug={orgSlug} switcher={switcher} />
+          <MobileNav orgSlug={orgSlug} permissions={context.permissions} switcher={switcher} />
           <div className="hidden max-w-40 min-w-0 truncate text-sm text-muted-foreground sm:block lg:hidden">{organization.name}</div>
           <div className="flex min-w-0 flex-1 justify-end sm:justify-start">
             <Suspense>

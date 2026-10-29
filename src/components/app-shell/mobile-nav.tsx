@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SidebarNav } from "./sidebar-nav";
 
-export function MobileNav({ orgSlug, switcher }: { orgSlug: string; switcher: React.ReactNode }) {
+export function MobileNav({ orgSlug, permissions, switcher }: { orgSlug: string; permissions: readonly string[]; switcher: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -20,7 +20,7 @@ export function MobileNav({ orgSlug, switcher }: { orgSlug: string; switcher: Re
           <SheetTitle>LedgerFlow</SheetTitle>
         </SheetHeader>
         <div className="my-4">{switcher}</div>
-        <SidebarNav orgSlug={orgSlug} onNavigate={() => setOpen(false)} />
+        <SidebarNav orgSlug={orgSlug} permissions={permissions} onNavigate={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   );

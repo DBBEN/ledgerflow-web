@@ -161,9 +161,12 @@ Funds).
 - [x] **Sales receipts** under Sales for quick walk-in sales: paid on the spot into cash, bank or
       e-wallet, customer optional, VAT and percentage tax as on invoices, PDF marked paid
       (⚠️ Q28); counted in sales, VAT, SLS, percentage tax and the VAT threshold
+- [x] Menu and pages follow the user's role: sections a role can't use are hidden and their
+      pages return 404 (Staff: no Banking, Accountant or Settings; Read-only: no Settings;
+      Accountant: no Users & roles or Payment terms)
 - [x] Tests: pgTAP 19 files / 344 assertions (sales receipts for VAT and non-VAT organizations:
-      post, edit, void, delete draft; item reports), Playwright walk-in receipt and the new report
-      defaults
+      post, edit, void, delete draft; item reports), Playwright walk-in receipt, the new report
+      defaults and menus per role
 
 ## Phase 6 — Advanced
 - Recurring invoices/bills/expenses (pg_cron + Edge Functions)

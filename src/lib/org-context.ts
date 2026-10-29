@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/db.types";
 import { isPermission, type Permission } from "@/lib/permissions";
+import { hasAccess, type Access } from "@/lib/access";
 
 export type Organization = Pick<
   Tables<"organizations">,
@@ -55,6 +56,11 @@ export const getOrgContext = cache(async (slug: string): Promise<OrgContext> => 
 
 export function can(context: Pick<OrgContext, "permissions">, permission: Permission) {
   return context.permissions.includes(permission);
+}
+
+// A page of a part of the app the user's role doesn't open is a 404, as in the menu.
+export function requireAccess(context: Pick<OrgContext, "permissions">, access: Access) {
+  if (!hasAccess(context.permissions, access)) notFound();
 }
 
 export async function getMemberships() {

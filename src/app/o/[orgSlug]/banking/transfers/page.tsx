@@ -7,7 +7,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { can, getOrgContext } from "@/lib/org-context";
+import { can, getOrgContext, requireAccess } from "@/lib/org-context";
+import { ACCESS } from "@/lib/access";
 import { listTransfers } from "@/features/banking/queries";
 
 export const metadata: Metadata = { title: "Transfers" };
@@ -15,6 +16,7 @@ export const metadata: Metadata = { title: "Transfers" };
 export default async function TransfersPage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
   const context = await getOrgContext(orgSlug);
+  requireAccess(context, ACCESS.bankTransactions);
   const transfers = await listTransfers(context.organization.id);
   const currency = context.organization.base_currency;
 
