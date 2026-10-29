@@ -2009,6 +2009,116 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"convert_quote_to_sales_order":
+{ Args: { "p_document_id": string }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"transfer_account_id": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_on_payment": boolean,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"convert_sales_order_to_invoice":
+{ Args: { "p_document_id": string }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"transfer_account_id": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_on_payment": boolean,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "create_invitation":
 { Args: { "p_email": string,"p_organization_id": string,"p_role_id": string }; Returns: string
                            },
@@ -3087,6 +3197,61 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "recurring_schedules"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_sales_order_status":
+{ Args: { "p_document_id": string,"p_status": Database["public"]['Enums']["document_status"] }; Returns: {
+              "balance_due": number,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"transfer_account_id": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_on_payment": boolean,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
         isOneToOne: true
         isSetofReturn: false
       } },

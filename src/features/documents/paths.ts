@@ -5,6 +5,7 @@ type DocumentType = Enums<"document_type">;
 // Where each document type lives in the app, relative to /o/[orgSlug].
 const SEGMENTS: Partial<Record<DocumentType, string>> = {
   quote: "sales/quotes",
+  sales_order: "sales/sales-orders",
   invoice: "sales/invoices",
   sales_receipt: "sales/receipts",
   credit_note: "sales/credit-notes",
@@ -23,6 +24,7 @@ const SEGMENTS: Partial<Record<DocumentType, string>> = {
 
 export const DOCUMENT_TYPE_LABELS: Partial<Record<DocumentType, string>> = {
   quote: "Quote",
+  sales_order: "Sales order",
   invoice: "Invoice",
   sales_receipt: "Sales receipt",
   credit_note: "Credit note",

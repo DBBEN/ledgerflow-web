@@ -7,6 +7,7 @@ import { getSalesDocument } from "../documents/queries";
 const DEFAULT_TITLES: Record<string, string> = {
   invoice: "SALES INVOICE",
   quote: "QUOTATION",
+  sales_order: "SALES ORDER",
   credit_note: "CREDIT MEMO",
   purchase_order: "PURCHASE ORDER",
 };

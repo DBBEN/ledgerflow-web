@@ -193,6 +193,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 6) | Budgets: `budgets`, `budget_lines` (§5.2). RPCs `save_budget`, `delete_budget`; reads `account_monthly_actuals`, `budget_vs_actual`. |
 | ✅ Built (Phase 6) | Payment reminders: `organization_settings.payment_reminders`, `contacts.send_reminders`, `payment_reminders`; service role only `queue_payment_reminders`. |
 | ✅ Built (Phase 6) | Customer portal and online payments: `organization_settings.online_payments`, `customer_portal_links`, `payment_intents`. RPCs `create_portal_link`, `revoke_portal_link`, `save_online_payment_settings`; service role only `portal_summary`, `portal_document`, `portal_start_payment`, `portal_payment_intent`, `attach_payment_checkout`, `record_gateway_payment`. |
+| ✅ Built (Phase 6) | Sales orders: no new tables (`document_type = sales_order`). RPCs `set_sales_order_status`, `convert_quote_to_sales_order`, `convert_sales_order_to_invoice`; `save_sales_document` and `post_document` take sales orders. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -1514,6 +1515,19 @@ portal at `src/app/portal/[token]`, server code in `src/features/portal`, gatewa
   "<provider> <checkout id>") dated today in the deposit account, applied to the invoice, as the
   member who saved the settings. Anything else (different amount, books refuse it) is listed in
   Settings › Online payments as "paid, not recorded" with the reason.
+
+### 6.14 Sales orders
+
+Migration `20261029107000_sales_orders.sql`; same form, list and detail page as quotes and
+invoices (Sales › Sales orders).
+
+- A sales order records what a customer ordered: draft → *Confirm* (numbered `SO-`, status open,
+  shown as "Confirmed") → closed when converted to an invoice or closed by hand (reopenable). It
+  has an expected shipment date (`due_date`) and never posts to the ledger; a confirmed order can
+  still be edited.
+- A quote converts to a sales order or an invoice; a sales order to an invoice (all lines, its
+  currency and rate, its number as the invoice reference), linked by `converted_to`. Partial
+  invoicing and back orders are not built.
 
 ## 7. Tax engine
 

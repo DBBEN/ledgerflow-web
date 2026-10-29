@@ -16,6 +16,16 @@ Entry format:
 
 ---
 
+## 20261029107000_sales_orders.sql
+- What: `documents_contact_chk` requires a customer on sales orders. `private.confirm_sales_order`;
+  `save_sales_document` (sales orders: expected date, confirm on save, editable while open, not
+  after closing) and `post_document` (confirms a sales order) replaced. RPCs
+  `set_sales_order_status` (close / reopen), `convert_quote_to_sales_order`,
+  `convert_sales_order_to_invoice` (both through `private.convert_sales_document`).
+- Why: Phase 6 sales orders.
+- Data: the demo seed adds a confirmed sales order in each organization.
+- ERD: §5.0; §6.14 added (the `sales_order` document type existed since Phase 1).
+
 ## 20261029106000_customer_portal.sql
 - What: `organization_settings.online_payments`; tables `customer_portal_links` (hashed token,
   one active per customer) and `payment_intents` (amount, currency, provider and reference,

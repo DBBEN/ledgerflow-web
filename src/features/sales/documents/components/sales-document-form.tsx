@@ -30,6 +30,7 @@ export function SalesDocumentForm({
   kindKey,
   documentId,
   isPosted = false,
+  isConfirmed = false,
   defaultValues,
   lookups,
   canPost,
@@ -39,6 +40,8 @@ export function SalesDocumentForm({
   kindKey: SalesKindKey;
   documentId?: string;
   isPosted?: boolean;
+  // A confirmed sales order: saved as it is, nothing posts.
+  isConfirmed?: boolean;
   defaultValues: SalesDocumentInput;
   lookups: SalesLookups;
   canPost: boolean;
@@ -245,6 +248,12 @@ export function SalesDocumentForm({
           <Field>
             <FieldLabel htmlFor="expiryDate">Valid until</FieldLabel>
             <Input id="expiryDate" type="date" {...form.register("expiryDate")} />
+          </Field>
+        ) : null}
+        {kind.type === "sales_order" ? (
+          <Field>
+            <FieldLabel htmlFor="dueDate">Expected shipment date</FieldLabel>
+            <Input id="dueDate" type="date" {...form.register("dueDate")} />
           </Field>
         ) : null}
       </FieldGroup>
@@ -467,15 +476,15 @@ export function SalesDocumentForm({
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save and re-post"}
           </Button>
-        ) : kind.type === "quote" ? (
+        ) : kind.type === "quote" || isConfirmed ? (
           <Button type="button" disabled={pending} onClick={() => submit(false)}>
-            {pending ? "Saving…" : "Save quote"}
+            {pending ? "Saving…" : `Save ${kind.label.toLowerCase()}`}
           </Button>
         ) : (
           <>
             {canPost ? (
               <Button type="button" disabled={pending} onClick={() => submit(true)}>
-                {pending && mode === "post" ? "Posting…" : `Save and post`}
+                {pending && mode === "post" ? "Saving…" : kind.type === "sales_order" ? "Save and confirm" : "Save and post"}
               </Button>
             ) : null}
             <Button type="button" variant="outline" disabled={pending} onClick={() => submit(false)}>

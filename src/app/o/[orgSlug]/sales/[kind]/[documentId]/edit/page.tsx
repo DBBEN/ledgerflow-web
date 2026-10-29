@@ -18,9 +18,9 @@ export default async function EditSalesDocumentPage({ params }: { params: Promis
   const context = await getOrgContext(orgSlug);
   const detail = await getSalesDocument(context.organization.id, documentId);
   if (!detail || detail.doc.document_type !== kind.type || detail.doc.status === "void") notFound();
-  const isPosted = kind.type !== "quote" && detail.doc.status !== "draft";
+  const isPosted = kind.type !== "quote" && kind.type !== "sales_order" && detail.doc.status !== "draft";
   if (!can(context, isPosted ? "sales.documents.post" : "sales.documents.create")) notFound();
-  if (kind.type === "quote" && ["closed", "declined"].includes(detail.doc.status)) notFound();
+  if ((kind.type === "quote" || kind.type === "sales_order") && ["closed", "declined"].includes(detail.doc.status)) notFound();
   const lookups = await getSalesLookups(context.organization.id);
 
   return (
@@ -33,6 +33,7 @@ export default async function EditSalesDocumentPage({ params }: { params: Promis
             kindKey={kind.segment as SalesKindKey}
             documentId={documentId}
             isPosted={isPosted}
+            isConfirmed={kind.type === "sales_order" && detail.doc.status === "open"}
             defaultValues={toFormValues(detail)}
             lookups={lookups}
             canPost={can(context, "sales.documents.post")}

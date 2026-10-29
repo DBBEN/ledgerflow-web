@@ -89,6 +89,29 @@ export async function convertQuote(orgSlug: string, documentId: string): Promise
   redirect(`/o/${orgSlug}/sales/invoices/${data.id}/edit`);
 }
 
+export async function setSalesOrderStatus(orgSlug: string, documentId: string, status: "open" | "closed"): Promise<ActionResult> {
+  const r = await call(orgSlug, (s) => s.rpc("set_sales_order_status", { p_document_id: documentId, p_status: status }));
+  return r.ok ? { ok: true, data: undefined } : r;
+}
+
+export async function convertQuoteToSalesOrder(orgSlug: string, documentId: string): Promise<ActionResult> {
+  await getOrgContext(orgSlug);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("convert_quote_to_sales_order", { p_document_id: documentId });
+  if (error) return fail(error);
+  revalidateSales(orgSlug);
+  redirect(`/o/${orgSlug}/sales/sales-orders/${data.id}/edit`);
+}
+
+export async function convertSalesOrder(orgSlug: string, documentId: string): Promise<ActionResult> {
+  await getOrgContext(orgSlug);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("convert_sales_order_to_invoice", { p_document_id: documentId });
+  if (error) return fail(error);
+  revalidateSales(orgSlug);
+  redirect(`/o/${orgSlug}/sales/invoices/${data.id}/edit`);
+}
+
 export async function applyCredit(
   orgSlug: string,
   sourceId: string,

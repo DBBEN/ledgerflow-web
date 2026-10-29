@@ -9,7 +9,7 @@ import { ConfirmButton } from "@/components/shared/confirm-button";
 import type { Enums } from "@/lib/db.types";
 import { toDecimal } from "@/lib/money";
 import type { ActionResult } from "@/lib/errors";
-import { convertQuote, deleteSalesDraft, markSent, postSalesDocument, setQuoteStatus, voidSalesDocument } from "../actions";
+import { convertQuote, convertQuoteToSalesOrder, convertSalesOrder, deleteSalesDraft, markSent, postSalesDocument, setQuoteStatus, setSalesOrderStatus, voidSalesDocument } from "../actions";
 import { ApplyCreditDialog } from "./apply-credit-dialog";
 import { RefundDialog } from "./refund-dialog";
 import { SendEmailDialog } from "./send-email-dialog";
@@ -65,16 +65,33 @@ export function DocumentActions({
   const posted = !isDraft && !isVoid;
   const hasCredit = doc.type === "credit_note" && doc.status === "open" && toDecimal(doc.balance).gt(0);
   const unpaid = doc.type === "invoice" && (doc.status === "open" || doc.status === "partially_paid");
+  const isOrder = doc.type === "sales_order";
   const editable =
     doc.type === "quote" ? ["draft", "open", "accepted"].includes(doc.status) && permissions.create
+    : isOrder ? ["draft", "open"].includes(doc.status) && permissions.create
     : isDraft ? permissions.create
     : posted && permissions.post;
 
   return (
     <>
       {isDraft && doc.type !== "quote" && permissions.post ? (
-        <Button disabled={pending} onClick={() => run(`${doc.label} posted`, () => postSalesDocument(orgSlug, doc.id))}>
-          Post
+        <Button disabled={pending} onClick={() => run(isOrder ? "Sales order confirmed" : `${doc.label} posted`, () => postSalesDocument(orgSlug, doc.id))}>
+          {isOrder ? "Confirm" : "Post"}
+        </Button>
+      ) : null}
+      {isOrder && ["draft", "open"].includes(doc.status) && permissions.create ? (
+        <Button disabled={pending} onClick={() => run("Invoice created", () => convertSalesOrder(orgSlug, doc.id))}>
+          Convert to invoice
+        </Button>
+      ) : null}
+      {isOrder && doc.status === "open" && permissions.post ? (
+        <Button variant="ghost" disabled={pending} onClick={() => run("Sales order closed", () => setSalesOrderStatus(orgSlug, doc.id, "closed"))}>
+          Close
+        </Button>
+      ) : null}
+      {isOrder && doc.status === "closed" && permissions.post ? (
+        <Button variant="outline" disabled={pending} onClick={() => run("Sales order reopened", () => setSalesOrderStatus(orgSlug, doc.id, "open"))}>
+          Reopen
         </Button>
       ) : null}
       {unpaid && permissions.post ? (
@@ -129,9 +146,14 @@ export function DocumentActions({
         </>
       ) : null}
       {doc.type === "quote" && ["draft", "open", "accepted"].includes(doc.status) && permissions.create ? (
-        <Button disabled={pending} onClick={() => run("Invoice created", () => convertQuote(orgSlug, doc.id))}>
-          Convert to invoice
-        </Button>
+        <>
+          <Button disabled={pending} onClick={() => run("Invoice created", () => convertQuote(orgSlug, doc.id))}>
+            Convert to invoice
+          </Button>
+          <Button variant="outline" disabled={pending} onClick={() => run("Sales order created", () => convertQuoteToSalesOrder(orgSlug, doc.id))}>
+            Convert to sales order
+          </Button>
+        </>
       ) : null}
       {doc.type === "invoice" && posted && permissions.create ? (
         <Button variant="outline" asChild>
@@ -144,7 +166,7 @@ export function DocumentActions({
           <RefundDialog orgSlug={orgSlug} sourceId={doc.id} available={doc.balance} minDate={doc.documentDate} currency={currency} cashAccounts={cashAccounts} />
         </>
       ) : null}
-      {posted && doc.type !== "quote" && permissions.void ? (
+      {posted && doc.type !== "quote" && !isOrder && permissions.void ? (
         <ConfirmButton
           label="Void"
           variant="ghost"

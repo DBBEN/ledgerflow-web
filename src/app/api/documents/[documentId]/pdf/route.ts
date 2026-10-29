@@ -10,7 +10,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { documentId } = await params;
   const supabase = await createClient();
   const { data: doc } = await supabase.from("documents").select("organization_id, document_type").eq("id", documentId).maybeSingle();
-  if (!doc || !["quote", "invoice", "sales_receipt", "credit_note", "purchase_order"].includes(doc.document_type)) {
+  if (!doc || !["quote", "sales_order", "invoice", "sales_receipt", "credit_note", "purchase_order"].includes(doc.document_type)) {
     return new NextResponse("Not found", { status: 404 });
   }
   const data = await loadPdfData(doc.organization_id, documentId);

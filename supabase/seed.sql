@@ -671,3 +671,27 @@ begin
   from public.contacts c where c.organization_id = v_vat and c.display_name = 'Sari-Sari Hub';
 end;
 $$;
+
+-- Sales orders (Phase 6): a confirmed order in each organization, waiting to be invoiced.
+do $$
+declare
+  v_owner uuid := '11111111-1111-4111-8111-111111111111';
+  v_accountant uuid := '22222222-2222-4222-8222-222222222222';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+  v_nonvat uuid := (select id from public.organizations where slug = 'lakbay-design');
+begin
+  perform pg_temp.act_as(v_accountant);
+  perform public.save_sales_document(v_vat, null, 'sales_order',
+    jsonb_build_object('contact_id', (select id from public.contacts where organization_id = v_vat and display_name = 'Mega Corp'),
+                       'document_date', '2026-10-26', 'due_date', '2026-11-05', 'reference', 'MC-PO-2291',
+                       'payment_terms_id', pg_temp.terms(v_vat, 'Net 30')),
+    jsonb_build_array(pg_temp.sale(v_vat, (select id from public.items where organization_id = v_vat and name = 'Bond paper A4 (ream)'), '40')), true);
+
+  perform pg_temp.act_as(v_owner);
+  perform public.save_sales_document(v_nonvat, null, 'sales_order',
+    jsonb_build_object('contact_id', (select id from public.contacts where organization_id = v_nonvat and display_name = 'Cafe Lumina'),
+                       'document_date', '2026-10-27', 'due_date', '2026-11-15', 'reference', 'Menu redesign'),
+    jsonb_build_array(pg_temp.sale(v_nonvat, (select id from public.items where organization_id = v_nonvat and name = 'Logo design package'), '1')), true);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;

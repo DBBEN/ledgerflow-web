@@ -31,6 +31,7 @@ export const NAV: NavItem[] = [
     children: [
       { label: "Customers", href: "/sales/customers" },
       { label: "Quotes", href: "/sales/quotes" },
+      { label: "Sales orders", href: "/sales/sales-orders" },
       { label: "Invoices", href: "/sales/invoices" },
       { label: "Recurring invoices", href: "/sales/recurring" },
       { label: "Sales receipts", href: "/sales/receipts" },

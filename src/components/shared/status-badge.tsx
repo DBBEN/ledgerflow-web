@@ -32,6 +32,8 @@ export function StatusBadge({
       ? "Sent"
       : documentType === "purchase_order" && status === "open"
         ? "Issued"
+        : documentType === "sales_order" && status === "open"
+          ? "Confirmed"
         : (LABELS[status] ?? status);
   const variant = status === "void" || overdue ? "destructive" : status === "draft" ? "outline" : "secondary";
   return (

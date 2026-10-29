@@ -20,7 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
 const FILTERS: Record<string, { key?: string; label: string }[]> = {
   invoice: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "unpaid", label: "Unpaid" }, { key: "overdue", label: "Overdue" }, { key: "paid", label: "Paid" }, { key: "void", label: "Void" }],
   sales_receipt: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "paid", label: "Paid" }, { key: "void", label: "Void" }],
-  quote: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "open", label: "Sent" }, { key: "accepted", label: "Accepted" }, { key: "closed", label: "Invoiced" }],
+  quote: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "open", label: "Sent" }, { key: "accepted", label: "Accepted" }, { key: "closed", label: "Converted" }],
+  sales_order: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "open", label: "Confirmed" }, { key: "closed", label: "Closed" }],
   credit_note: [{ label: "All" }, { key: "draft", label: "Drafts" }, { key: "open", label: "Open" }, { key: "closed", label: "Closed" }, { key: "void", label: "Void" }],
 };
 
@@ -88,10 +89,12 @@ export default async function SalesDocumentsPage({
                 <TableHead className="w-28">Date</TableHead>
                 <TableHead className="w-32">Number</TableHead>
                 <TableHead>Customer</TableHead>
-                {kind.type === "invoice" ? <TableHead className="hidden w-28 md:table-cell">Due</TableHead> : null}
+                {kind.type === "invoice" || kind.type === "sales_order" ? (
+                  <TableHead className="hidden w-28 md:table-cell">{kind.type === "invoice" ? "Due" : "Expected"}</TableHead>
+                ) : null}
                 <TableHead className="w-32">Status</TableHead>
                 <TableHead className="text-right">Total</TableHead>
-                {kind.type !== "quote" && kind.type !== "sales_receipt" ? <TableHead className="hidden text-right sm:table-cell">{kind.type === "invoice" ? "Balance" : "Credit left"}</TableHead> : null}
+                {kind.type !== "quote" && kind.type !== "sales_order" && kind.type !== "sales_receipt" ? <TableHead className="hidden text-right sm:table-cell">{kind.type === "invoice" ? "Balance" : "Credit left"}</TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -104,14 +107,14 @@ export default async function SalesDocumentsPage({
                     </Link>
                   </TableCell>
                   <TableCell>{d.contacts?.display_name ?? (d.document_type === "sales_receipt" ? <span className="text-muted-foreground">Walk-in</span> : null)}</TableCell>
-                  {kind.type === "invoice" ? <TableCell className="hidden md:table-cell">{d.due_date}</TableCell> : null}
+                  {kind.type === "invoice" || kind.type === "sales_order" ? <TableCell className="hidden md:table-cell">{d.due_date}</TableCell> : null}
                   <TableCell>
                     <StatusBadge status={d.status} documentType={d.document_type} dueDate={d.due_date} />
                   </TableCell>
                   <TableCell className="text-right">
                     <Money value={d.total} currency={d.currency_code} />
                   </TableCell>
-                  {kind.type !== "quote" && kind.type !== "sales_receipt" ? (
+                  {kind.type !== "quote" && kind.type !== "sales_order" && kind.type !== "sales_receipt" ? (
                     <TableCell className="hidden text-right sm:table-cell">
                       <Money value={d.status === "draft" ? 0 : d.balance_due} currency={d.currency_code} blankZero />
                     </TableCell>

@@ -76,7 +76,7 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
                 {doc.payment_method ? ` by ${doc.payment_method.toLowerCase()}` : ""}
               </span>
             ) : null}
-            {doc.due_date ? <span>· due {doc.due_date}</span> : null}
+            {doc.due_date ? <span>· {doc.document_type === "sales_order" ? "expected" : "due"} {doc.due_date}</span> : null}
             {doc.expiry_date ? <span>· valid until {doc.expiry_date}</span> : null}
             {doc.is_opening ? <span>· opening balance</span> : null}
             {doc.sent_at ? <span>· sent {new Date(doc.sent_at).toLocaleDateString("en-PH")}</span> : null}
@@ -182,7 +182,7 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
             </dl>
           </div>
 
-          {doc.document_type !== "quote" && doc.document_type !== "sales_receipt" && doc.status !== "draft" ? (
+          {doc.document_type !== "quote" && doc.document_type !== "sales_order" && doc.document_type !== "sales_receipt" && doc.status !== "draft" ? (
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">{doc.document_type === "invoice" ? "Payments and credits" : "Applied and refunded"}</CardTitle>

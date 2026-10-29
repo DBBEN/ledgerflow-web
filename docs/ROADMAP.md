@@ -198,7 +198,11 @@ Funds).
       pgTAP 24 files / 429 assertions; Vitest PayMongo signature and amounts; Playwright: portal →
       pay → invoice paid. The PayMongo calls follow its API documentation but have not been run
       against PayMongo itself (needs test keys).
-- Sales orders, approvals (if confirmed)
+- [x] Sales orders: draft → confirmed (numbered, no ledger effect) → invoiced or closed (and
+      reopened); quote → sales order → invoice with the lines, currency and reference carried over;
+      PDF "SALES ORDER". pgTAP 25 files / 442 assertions; Playwright: confirm → convert to invoice.
+      Not built: partial invoicing and back orders.
+- Approvals (if confirmed)
 
 ## Phase 7+ — Inventory & BOM (future)
 - Warehouses, UoM, stock movements ledger, costing (weighted average / FIFO), adjustments
