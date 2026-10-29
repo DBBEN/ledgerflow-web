@@ -9,6 +9,7 @@ export type ReportParams = {
   basis: Basis;
   group: string;
   accountId: string | null;
+  budgetId: string | null;
   compare: boolean;
 };
 
@@ -28,7 +29,7 @@ export function orgToday(timeZone: string, now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
-// Parses ?preset=&from=&to=&as_of=&basis=&group=&account=&compare=1. A custom range needs both
+// Parses ?preset=&from=&to=&as_of=&basis=&group=&account=&budget=&compare=1. A custom range needs both
 // dates; anything invalid falls back to the report's defaults.
 export function parseReportParams(sp: Search, today: string, fiscalStartMonth: number, defaults: ParamDefaults = {}): ReportParams {
   const fallback = defaults.preset ?? "this_month";
@@ -52,6 +53,7 @@ export function parseReportParams(sp: Search, today: string, fiscalStartMonth: n
   const asOfParam = read(sp, "as_of");
   const groupParam = read(sp, "group");
   const account = read(sp, "account");
+  const budget = read(sp, "budget");
   return {
     preset,
     range,
@@ -59,6 +61,7 @@ export function parseReportParams(sp: Search, today: string, fiscalStartMonth: n
     basis: read(sp, "basis") === "cash" ? "cash" : "accrual",
     group: groupParam && defaults.groups?.includes(groupParam) ? groupParam : (defaults.group ?? ""),
     accountId: account && UUID.test(account) ? account : null,
+    budgetId: budget && UUID.test(budget) ? budget : null,
     compare: read(sp, "compare") === "1",
   };
 }
@@ -77,6 +80,7 @@ export function paramsQuery(p: ReportParams, overrides: Record<string, string | 
   if (p.basis === "cash") q.set("basis", "cash");
   if (p.group) q.set("group", p.group);
   if (p.accountId) q.set("account", p.accountId);
+  if (p.budgetId) q.set("budget", p.budgetId);
   if (p.compare) q.set("compare", "1");
   for (const [k, v] of Object.entries(overrides)) {
     if (v === null) q.delete(k);

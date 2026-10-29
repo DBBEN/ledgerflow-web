@@ -49,6 +49,7 @@ function uniqueViolationMessage(message: string, details: string) {
   if (text.includes("accounts_organization_id_code_key")) return "An account with that code already exists.";
   if (text.includes("organization_invitations_pending_idx")) return "There is already a pending invitation for that email.";
   if (text.includes("document_sequences")) return "That numbering setting already exists.";
+  if (text.includes("budgets_organization_id_name_key")) return "A budget with that name already exists.";
   return "That already exists.";
 }
 

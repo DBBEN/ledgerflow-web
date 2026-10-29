@@ -3,7 +3,7 @@ import type { ParamDefaults } from "./params";
 // What the reports page lists and which filters each report takes. Shared by server and
 // client; the builders live in build.ts.
 
-export type ReportFilter = "range" | "as_of" | "basis" | "group" | "account" | "compare";
+export type ReportFilter = "range" | "as_of" | "basis" | "group" | "account" | "budget" | "compare";
 
 export type CatalogEntry = {
   key: string;
@@ -68,6 +68,14 @@ export const CATALOG: CatalogEntry[] = [
     description: "How cash changed in a period: operating, investing and financing activities.",
     category: "overview",
     filters: ["range"],
+    defaults: { preset: "year_to_date" },
+  },
+  {
+    key: "budget-vs-actual",
+    title: "Budget vs actual",
+    description: "Income and expenses against a budget, account by account, with the difference.",
+    category: "overview",
+    filters: ["range", "budget"],
     defaults: { preset: "year_to_date" },
   },
   {

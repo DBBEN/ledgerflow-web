@@ -419,6 +419,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"budget_lines": {
+                  Row: {
+                    "account_id": string,"amount": number,"budget_id": string,"id": string,"organization_id": string,"period_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"amount": number,"budget_id": string,"id"?: string,"organization_id": string,"period_start": string
+                  }
+                  Update: {
+                    "account_id"?: string,"amount"?: number,"budget_id"?: string,"id"?: string,"organization_id"?: string,"period_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "budget_lines_account_id_organization_id_fkey"
+      columns: ["account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "account_balances"
+      referencedColumns: ["account_id","organization_id"]
+    },{
+      foreignKeyName: "budget_lines_account_id_organization_id_fkey"
+      columns: ["account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "budget_lines_budget_id_organization_id_fkey"
+      columns: ["budget_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "budgets"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"budgets": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"fiscal_year_start": string,"id": string,"name": string,"notes": string | null,"organization_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"fiscal_year_start": string,"id"?: string,"name": string,"notes"?: string | null,"organization_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"fiscal_year_start"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"organization_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "budgets_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"coa_template_accounts": {
                   Row: {
                     "account_subtype": Database["public"]['Enums']["account_subtype"],"account_type": Database["public"]['Enums']["account_type"],"allow_manual_posting": boolean,"coa_template_id": string,"code": string,"id": string,"name": string,"requires_feature": string | null,"system_key": string | null
@@ -1547,6 +1599,11 @@ isOneToOne: false
               "account_id": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"account_type": Database["public"]['Enums']["account_type"],"balance": number,"code": string,"line_kind": string,"name": string,"parent_id": string
             }[]
                            },
+"account_monthly_actuals":
+{ Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "account_id": string,"amount": number,"period_start": string
+            }[]
+                           },
 "account_summary":
 { Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
               "account_id": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"account_type": Database["public"]['Enums']["account_type"],"closing_balance": number,"code": string,"credit": number,"debit": number,"name": string,"opening_balance": number
@@ -1630,6 +1687,11 @@ isOneToOne: false
 "bank_register":
 { Args: { "p_account_id": string,"p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
               "contact_name": string,"credit": number,"debit": number,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"entry_kind": Database["public"]['Enums']["entry_kind"],"is_matched": boolean,"is_reconciled": boolean,"journal_line_id": string,"number": string,"posted_at": string
+            }[]
+                           },
+"budget_vs_actual":
+{ Args: { "p_budget_id": string,"p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "account_id": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"account_type": Database["public"]['Enums']["account_type"],"actual": number,"budget": number,"code": string,"name": string
             }[]
                            },
 "calculate_tax_preview":
@@ -1892,6 +1954,9 @@ isOneToOne: false
                            },
 "delete_bank_rule":
 { Args: { "p_rule_id": string }; Returns: undefined
+                           },
+"delete_budget":
+{ Args: { "p_budget_id": string }; Returns: undefined
                            },
 "delete_draft_document":
 { Args: { "p_document_id": string }; Returns: undefined
@@ -2249,6 +2314,24 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "bank_rules"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_budget":
+{ Args: { "p_budget": Json,"p_budget_id": string,"p_lines": Json,"p_organization_id": string }; Returns: {
+              "created_at": string,
+"created_by": string | null,
+"fiscal_year_start": string,
+"id": string,
+"name": string,
+"notes": string | null,
+"organization_id": string,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "budgets"
         isOneToOne: true
         isSetofReturn: false
       } },

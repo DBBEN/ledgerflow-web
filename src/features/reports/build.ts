@@ -7,12 +7,14 @@ import type { ReportModel } from "./model";
 import { orgToday, parseReportParams, type ReportParams } from "./params";
 import { accountTransactions, expensesReport, generalLedger, journalReport, salesReport } from "./builders/activity";
 import { balanceSheet, cashFlow, profitAndLoss, trialBalance } from "./builders/statements";
+import { budgetVsActual } from "./builders/budget";
 import { percentageTax, summaryList, vatSummary, withholding } from "./builders/tax";
 
 const BUILDERS: Record<string, (ctx: BuildContext, p: ReportParams) => Promise<ReportModel>> = {
   "profit-and-loss": profitAndLoss,
   "balance-sheet": balanceSheet,
   "cash-flow": cashFlow,
+  "budget-vs-actual": budgetVsActual,
   "trial-balance": trialBalance,
   sales: salesReport,
   expenses: expensesReport,

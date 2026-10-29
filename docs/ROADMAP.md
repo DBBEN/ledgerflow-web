@@ -183,7 +183,11 @@ Funds).
       ⚠️ Q29–Q31). pgTAP 21 files / 392 assertions; Playwright: dollar invoice → payment at another
       rate → realized gain. Not built: foreign-currency bank accounts, unrealized revaluation,
       statements in the contact's currency.
-- Budgets; payment reminders; customer portal with pluggable payment gateway
+- [x] Budgets: Accountant › Budgets, a fiscal year of monthly amounts per income and expense
+      account (started blank or from last year's actuals; same amount every month in one click);
+      *Budget vs actual* report with differences and % of budget, CSV and PDF. pgTAP 22 files /
+      403 assertions; Playwright: edit the plan → see it in the report.
+- Payment reminders; customer portal with pluggable payment gateway
 - Sales orders, approvals (if confirmed)
 
 ## Phase 7+ — Inventory & BOM (future)

@@ -187,6 +187,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 5) | `bank_accounts`, `bank_statement_imports`, `bank_transactions`, `bank_transaction_matches`, `bank_rules`, `bank_reconciliations`, `bank_reconciliation_lines`; `documents.transfer_account_id`. RPCs `save_bank_account`, `save_transfer`, `import_bank_transactions`, `save_bank_rule`, `delete_bank_rule`, `match_bank_transaction`, `categorize_bank_transaction`, `exclude_bank_transaction`, `undo_bank_transaction`, `start_reconciliation`, `set_reconciliation_lines`, `complete_reconciliation`, `undo_reconciliation`; reads `bank_accounts_overview`, `bank_register`, `bank_match_candidates`, `reconciliation_lines`. |
 | ✅ Built (Phase 6) | `recurring_schedules`, `documents.recurring_schedule_id`, `email_outbox`. RPCs `save_recurring_schedule`, `set_recurring_schedule_status`, `delete_recurring_schedule`, `run_recurring_schedules`; service role only: `run_due_recurring_schedules`, `claim_outbox_emails`, `complete_outbox_email`. |
 | ✅ Built (Phase 6) | Multi-currency: `exchange_rates`, `allocations.fx_gain_loss`; contacts' currency editable until they have documents. Functions `exchange_rate_on`; `ar_aging` / `ap_aging` add `currency_code`, `total_fc`, `balance_fc` (ADR-0015). |
+| ✅ Built (Phase 6) | Budgets: `budgets`, `budget_lines` (§5.2). RPCs `save_budget`, `delete_budget`; reads `account_monthly_actuals`, `budget_vs_actual`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -379,6 +380,9 @@ erDiagram
   CONTACTS |o--o{ JOURNAL_LINES : "subledger party"
   DOCUMENTS |o--o{ JOURNAL_LINES : "open item settled"
   TAX_CODES |o--o{ JOURNAL_LINES : "tax tag for reports"
+  ORGANIZATIONS ||--o{ BUDGETS : "plans"
+  BUDGETS ||--o{ BUDGET_LINES : "amount per account and month"
+  ACCOUNTS ||--o{ BUDGET_LINES : "income / expense"
 
   ACCOUNTS {
     uuid id PK
@@ -436,6 +440,21 @@ erDiagram
   }
   TAX_CODES {
     uuid id PK
+  }
+  BUDGETS {
+    uuid id PK
+    uuid organization_id FK
+    text name UK "per organization"
+    date fiscal_year_start "first day; 12 months"
+    text notes
+  }
+  BUDGET_LINES {
+    uuid id PK
+    uuid organization_id FK
+    uuid budget_id FK
+    uuid account_id FK "income or expense"
+    date period_start "first of a month in the fiscal year; UK with budget and account"
+    numeric amount "income: credits − debits; expense: debits − credits"
   }
 ```
 
@@ -1407,6 +1426,20 @@ Settings › Currencies (`src/features/currencies`).
 - The rate or currency of a posted document can't change while payments or credits settle it.
 - Not built: foreign-currency money accounts, unrealized revaluation, statements in the
   contact's currency.
+
+### 6.11 Budgets
+
+Migration `20261029104000_budgets.sql`; UI under Accountant › Budgets
+(`src/features/accountant/budgets`, permission `accountant.budgets.manage`: Admin, Accountant);
+report *Budget vs actual* (`src/features/reports/builders/budget.ts`, readable with
+`reports.financial.view`).
+
+- A budget is a fiscal year of monthly amounts per income or expense account, before tax, in the
+  base currency. It never posts. `save_budget` replaces all its lines in one call; zero months
+  are not stored. A new budget can start from last fiscal year's actuals, month by month.
+- *Budget vs actual* sums the budget for every month the period touches (whole months) and the
+  ledger for the exact dates (accrual), per account, with the difference (positive = favourable)
+  and actual as % of budget; totals for income, expenses and net profit.
 
 ## 7. Tax engine
 

@@ -16,6 +16,16 @@ Entry format:
 
 ---
 
+## 20261029104000_budgets.sql
+- What: permission `accountant.budgets.manage` (Admin, Accountant; synced to every org). Tables
+  `budgets` (name unique per org, fiscal year start) and `budget_lines` (account, month, amount);
+  RLS: members read, no direct writes. RPCs `save_budget` (replaces the lines; income and expense
+  accounts, months of the fiscal year) and `delete_budget`; reads `account_monthly_actuals` and
+  `budget_vs_actual` (security invoker).
+- Why: Phase 6 budgets.
+- Data: the demo seed adds an FY2026 plan to both organizations (actuals + 10%, rounded).
+- ERD: §5.0, §5.2 (`BUDGETS`, `BUDGET_LINES`); §6.11 added.
+
 ## 20261029103000_multi_currency.sql
 - What: permission `settings.currencies.manage` (Admin, Accountant; synced to every org). Table
   `exchange_rates` (RLS: members read, the permission writes; base currency refused) and function

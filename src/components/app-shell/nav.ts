@@ -70,6 +70,7 @@ export const NAV: NavItem[] = [
       { label: "Chart of accounts", href: "/accountant/accounts", access: ACCESS.chartOfAccounts },
       { label: "Manual journals", href: "/accountant/journals", access: ACCESS.journals },
       { label: "Opening balances", href: "/accountant/opening-balances", access: ACCESS.openingBalances },
+      { label: "Budgets", href: "/accountant/budgets", access: ACCESS.budgets },
     ],
   },
   {

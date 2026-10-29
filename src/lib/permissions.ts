@@ -13,6 +13,7 @@ export const PERMISSIONS = [
   "accountant.journals.post",
   "accountant.journals.void",
   "accountant.opening_balances.manage",
+  "accountant.budgets.manage",
   "contacts.records.manage",
   "items.records.manage",
   "sales.documents.create",

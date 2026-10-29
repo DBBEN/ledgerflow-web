@@ -10,6 +10,7 @@ export const ACCESS = {
   chartOfAccounts: ["accountant.accounts.manage"],
   journals: ["accountant.journals.create", "accountant.journals.post", "accountant.journals.void"],
   openingBalances: ["accountant.opening_balances.manage"],
+  budgets: ["accountant.budgets.manage"],
   reports: ["reports.financial.view"],
   settings: [
     "settings.organization.manage",

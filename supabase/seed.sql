@@ -619,3 +619,30 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- Budgets (Phase 6): FY2026 plans for both organizations, from the year's actual income and
+-- expenses rounded up 10% (November and December repeat October), so Budget vs actual has
+-- something to compare.
+do $$
+declare
+  v_owner uuid := '11111111-1111-4111-8111-111111111111';
+  v_accountant uuid := '22222222-2222-4222-8222-222222222222';
+  r record;
+begin
+  for r in select o.id, o.slug, case when o.slug = 'bayani-trading' then v_accountant else v_owner end as who
+           from public.organizations o where o.slug in ('bayani-trading', 'lakbay-design') loop
+    perform pg_temp.act_as(r.who);
+    perform public.save_budget(r.id, null, jsonb_build_object('name', 'FY2026 plan', 'fiscal_year_start', '2026-01-01'),
+      (select coalesce(jsonb_agg(jsonb_build_object('account_id', m.account_id, 'period_start', m.month,
+                                                    'amount', ceil(m.amount * 1.1 / 100) * 100)), '[]')
+       from (
+         select a.account_id, a.period_start as month, a.amount
+         from public.account_monthly_actuals(r.id, '2026-01-01', '2026-10-31') a where a.amount > 0
+         union all
+         select a.account_id, (date '2026-10-01' + make_interval(months => n))::date, a.amount
+         from public.account_monthly_actuals(r.id, '2026-10-01', '2026-10-31') a, generate_series(1, 2) n where a.amount > 0
+       ) m));
+  end loop;
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;

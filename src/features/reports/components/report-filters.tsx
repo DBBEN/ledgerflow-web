@@ -18,11 +18,13 @@ export function ReportFilters({
   params,
   groups,
   accounts,
+  budgets,
 }: {
   filters: ReportFilter[];
   params: ReportParams;
   groups?: readonly { key: string; label: string }[];
   accounts?: ComboboxOption[];
+  budgets?: { value: string; label: string }[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -154,6 +156,26 @@ export function ReportFilters({
             ariaLabel="Account"
             className="w-72"
           />
+        </div>
+      ) : null}
+
+      {filters.includes("budget") && budgets ? (
+        <div className="grid gap-1">
+          <Label htmlFor="report-budget" className="text-xs text-muted-foreground">
+            Budget
+          </Label>
+          <Select value={params.budgetId ?? ""} onValueChange={(value) => go({ budget: value })}>
+            <SelectTrigger id="report-budget" className="w-64">
+              <SelectValue placeholder={budgets.length ? "Choose a budget" : "No budgets yet"} />
+            </SelectTrigger>
+            <SelectContent>
+              {budgets.map((b) => (
+                <SelectItem key={b.value} value={b.value}>
+                  {b.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       ) : null}
 

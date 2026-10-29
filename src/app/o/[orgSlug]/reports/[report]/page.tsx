@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { can, getOrgContext } from "@/lib/org-context";
 import { listAccounts } from "@/features/accountant/accounts/queries";
 import { buildContext, buildReport, reportParams } from "@/features/reports/build";
+import { budgetOptions } from "@/features/reports/builders/budget";
 import { catalogEntry } from "@/features/reports/catalog";
 import { paramsQuery } from "@/features/reports/params";
 import { ReportFilters } from "@/features/reports/components/report-filters";
@@ -32,9 +33,10 @@ export default async function ReportPage({
 
   const ctx = await buildContext(context);
   const p = reportParams(entry, ctx, sp);
-  const [model, accounts] = await Promise.all([
+  const [model, accounts, budgets] = await Promise.all([
     buildReport(entry, ctx, p),
     entry.filters.includes("account") ? listAccounts(context.organization.id) : Promise.resolve(null),
+    entry.filters.includes("budget") ? budgetOptions(ctx) : Promise.resolve(undefined),
   ]);
   const query = paramsQuery(p);
   const exportHref = (format: string) => `/api/reports/${orgSlug}/${entry.key}?${query}&format=${format}`;
@@ -73,6 +75,7 @@ export default async function ReportPage({
         params={p}
         groups={entry.groups}
         accounts={accounts?.filter((a) => a.isActive || a.id === p.accountId).map((a) => ({ value: a.id, label: `${a.code} ${a.name}` }))}
+        budgets={budgets}
       />
       <ReportTable model={model} />
       <ReportNotes notes={model.notes} />
