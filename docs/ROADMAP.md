@@ -15,7 +15,7 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 3 | Purchases | ✅ approved 2026-10-29 |
 | 4 | Reports & Dashboard | ✅ approved 2026-10-29 |
 | 5 | Banking | ✅ approved 2026-10-29 |
-| 6 | Advanced | 🟨 in progress |
+| 6 | Advanced | 🟨 built, in review |
 | 7+ | Inventory, BOM, manufacturing | ⬜ (design only) |
 
 ## Phase 0 — Plan ✅
@@ -168,7 +168,10 @@ Funds).
       post, edit, void, delete draft; item reports), Playwright walk-in receipt, the new report
       defaults and menus per role
 
-## Phase 6 — Advanced 🟨
+## Phase 6 — Advanced 🟨 built, in review
+Built 2026-10-29, one commit per item. Totals at the end: pgTAP 26 files / 458 assertions (Docker
+and PGlite), Vitest 94 tests, Playwright 22 tests, all passing on the local stack.
+
 - [x] Recurring invoices, bills and expenses: *Make recurring* on a document; every n weeks, months
       or years, until a date or a number of times; drafts, or posted (invoices also emailed); runs
       as the member who set it up; failures pause the schedule with the reason; *Use for future
@@ -207,6 +210,13 @@ Funds).
       number, no ledger entry); Admins and Accountants approve (it posts) or reject with a reason,
       from the document or the Approvals page; the submitter can withdraw. pgTAP 26 files / 458
       assertions; Playwright: staff's large bill → accountant approves → numbered and posted.
+
+Earlier phases moved these here; they are **not built** and wait for a decision at this review:
+comments on documents (Phase 3 note); customer statement PDF/email (Phase 2 note); scheduled or
+emailed reports (Phase 4 note); foreign-currency bank and e-wallet accounts, their statement import
+and reconciliation, and transfers between currencies (Phase 5 note); unrealized FX revaluation
+(optional in the plan). Also open from Phase 6: partial invoicing of sales orders, statements in a
+customer's currency, multi-level approvals, more payment gateways (Xendit, Dragonpay).
 
 ## Phase 7+ — Inventory & BOM (future)
 - Warehouses, UoM, stock movements ledger, costing (weighted average / FIFO), adjustments
