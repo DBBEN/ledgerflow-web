@@ -17,7 +17,6 @@ export default async function VendorPaymentsPage({ params }: { params: Promise<{
   const context = await getOrgContext(orgSlug);
   const docs = await listPurchaseDocuments(context.organization.id, ["vendor_payment", "vendor_refund"]);
   const base = `/o/${orgSlug}/purchases/payments`;
-  const currency = context.organization.base_currency;
 
   return (
     <>
@@ -69,10 +68,10 @@ export default async function VendorPaymentsPage({ params }: { params: Promise<{
                     <StatusBadge status={d.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Money value={d.document_type === "vendor_refund" ? `-${d.total}` : d.total} currency={currency} />
+                    <Money value={d.document_type === "vendor_refund" ? `-${d.total}` : d.total} currency={d.currency_code} />
                   </TableCell>
                   <TableCell className="hidden text-right sm:table-cell">
-                    <Money value={d.document_type === "vendor_payment" && d.status !== "void" ? d.balance_due : 0} currency={currency} blankZero />
+                    <Money value={d.document_type === "vendor_payment" && d.status !== "void" ? d.balance_due : 0} currency={d.currency_code} blankZero />
                   </TableCell>
                 </TableRow>
               ))}

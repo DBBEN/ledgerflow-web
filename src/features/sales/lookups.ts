@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrencyLookups } from "@/features/currencies/queries";
 import type { TaxProfilePeriod } from "./tax-context";
 
 // "[2026-01-01,2026-07-01)" -> { from, to }
@@ -11,10 +12,10 @@ export function parseRange(range: string) {
 // Everything the sales forms need, loaded once per page.
 export async function getSalesLookups(organizationId: string) {
   const supabase = await createClient();
-  const [customers, items, accounts, taxCodes, terms, profiles, settings, cashAccounts] = await Promise.all([
+  const [customers, items, accounts, taxCodes, terms, profiles, settings, cashAccounts, currency] = await Promise.all([
     supabase
       .from("contacts")
-      .select("id, display_name, email, payment_terms_id, is_withholding_agent, default_sales_withholding_code_id, entity_type")
+      .select("id, display_name, email, payment_terms_id, is_withholding_agent, default_sales_withholding_code_id, entity_type, currency_code")
       .eq("organization_id", organizationId)
       .eq("is_customer", true)
       .eq("is_active", true)
@@ -52,6 +53,7 @@ export async function getSalesLookups(organizationId: string) {
       .eq("is_active", true)
       .or("account_subtype.in.(cash,bank,e_wallet),system_key.eq.undeposited_funds")
       .order("code"),
+    getCurrencyLookups(organizationId),
   ]);
 
   const taxProfiles: TaxProfilePeriod[] = (profiles.data ?? []).map((p) => ({
@@ -80,6 +82,7 @@ export async function getSalesLookups(organizationId: string) {
     withholdingEnabled: settings.data?.withholding_enabled ?? false,
     pricesIncludeTaxDefault: settings.data?.prices_include_tax_default ?? false,
     cashAccounts: cashAccounts.data ?? [],
+    ...currency,
   };
 }
 

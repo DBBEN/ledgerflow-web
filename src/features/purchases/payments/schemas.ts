@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isMoneyString, toDecimal } from "@/lib/money";
 import { paymentAllocationSchema, paymentTotals } from "@/features/sales/payments/schemas";
+import { exchangeRateSchema } from "@/features/sales/documents/schemas";
 
 const amount = z
   .string()
@@ -17,6 +18,8 @@ export const vendorPaymentSchema = z
     reference: z.string().trim().max(100),
     paymentMethod: z.string().trim().max(60),
     notes: z.string().trim().max(1000),
+    // Foreign-currency contacts: base currency per 1 unit on the payment date; empty uses the recorded rate.
+    exchangeRate: exchangeRateSchema,
     allocations: z.array(paymentAllocationSchema),
   })
   .superRefine((p, ctx) => {
@@ -44,6 +47,7 @@ export function toRpcVendorPayment(v: VendorPaymentValues) {
       reference: v.reference,
       payment_method: v.paymentMethod,
       notes: v.notes,
+      exchange_rate: v.exchangeRate.replace(/,/g, ""),
     },
     allocations: v.allocations
       .filter((a) => !toDecimal(a.amount || "0").isZero())

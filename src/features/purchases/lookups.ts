@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { parseRange } from "@/features/sales/lookups";
+import { getCurrencyLookups } from "@/features/currencies/queries";
 import type { TaxProfilePeriod } from "@/features/sales/tax-context";
 
 // Accounts a purchase line can use (mirrors save_purchase_document's check).
@@ -11,10 +12,10 @@ const EXCLUDED_SUBTYPES = new Set([
 // Everything the purchase forms need, loaded once per page.
 export async function getPurchaseLookups(organizationId: string) {
   const supabase = await createClient();
-  const [vendors, items, accounts, taxCodes, terms, profiles, settings, org] = await Promise.all([
+  const [vendors, items, accounts, taxCodes, terms, profiles, settings, org, currency] = await Promise.all([
     supabase
       .from("contacts")
-      .select("id, display_name, email, payment_terms_id, vat_status, entity_type, default_purchase_withholding_code_id")
+      .select("id, display_name, email, payment_terms_id, vat_status, entity_type, default_purchase_withholding_code_id, currency_code")
       .eq("organization_id", organizationId)
       .eq("is_vendor", true)
       .eq("is_active", true)
@@ -49,6 +50,7 @@ export async function getPurchaseLookups(organizationId: string) {
       .eq("organization_id", organizationId)
       .single(),
     supabase.from("organizations").select("country_code, tax_jurisdictions(rules)").eq("id", organizationId).single(),
+    getCurrencyLookups(organizationId),
   ]);
 
   const taxProfiles: TaxProfilePeriod[] = (profiles.data ?? []).map((p) => ({
@@ -80,6 +82,7 @@ export async function getPurchaseLookups(organizationId: string) {
     cashAccounts: all.filter((a) => ["cash", "bank", "e_wallet"].includes(a.account_subtype) || a.system_key === "undeposited_funds"),
     // The supplier VAT rate a non-VAT organization's withholding base excludes (reference data).
     supplierVatRate: typeof rules.default_vat_rate === "string" ? rules.default_vat_rate : null,
+    ...currency,
   };
 }
 

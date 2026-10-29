@@ -30,6 +30,8 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ o
             paymentTerms={lookups.paymentTerms}
             withholdingCodes={lookups.withholdingCodes}
             withholdingEnabled={lookups.withholdingEnabled}
+            currencies={lookups.currencies}
+            baseCurrency={lookups.baseCurrency}
           />
         </CardContent>
       </Card>

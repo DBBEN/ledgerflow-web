@@ -12,6 +12,7 @@ export function toContactFormValues({ contact: c, persons, addresses }: NonNulla
     tin: c.tin ?? "",
     tinBranchCode: c.tin_branch_code ?? "",
     vatStatus: (["vat_registered", "non_vat", "exempt"] as const).find((s) => s === c.vat_status) ?? "unknown",
+    currencyCode: c.currency_code,
     email: c.email ?? "",
     phone: c.phone ?? "",
     website: c.website ?? "",

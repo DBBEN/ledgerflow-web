@@ -47,6 +47,7 @@ export default async function NewSalesDocumentPage({
     creditForInvoiceId: source?.doc.document_type === "invoice" ? source.doc.id : "",
     cashAccountId: kind.type === "sales_receipt" ? (lookups.cashAccounts.find((a) => a.system_key === "cash_on_hand") ?? lookups.cashAccounts[0])?.id ?? "" : "",
     paymentMethod: kind.type === "sales_receipt" ? "Cash" : "",
+    exchangeRate: "",
     lines: source
       ? source.lines.map((l) => ({
           itemId: l.item_id ?? "",

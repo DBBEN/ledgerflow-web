@@ -186,7 +186,8 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 4) | Reference: `tax_report_definitions`. No business tables. Report functions (all `security invoker`, reading `journal_lines`): `profit_and_loss` (accrual or cash basis), `account_balances_at`, `account_summary`, `cash_flow`, `sales_by`, `expenses_by`, `ledger_lines`, `vat_summary`, `vat_by_contact`, `withholding_summary`, `percentage_tax_summary`, `vat_threshold_status`, `global_search`. |
 | ✅ Built (Phase 5) | `bank_accounts`, `bank_statement_imports`, `bank_transactions`, `bank_transaction_matches`, `bank_rules`, `bank_reconciliations`, `bank_reconciliation_lines`; `documents.transfer_account_id`. RPCs `save_bank_account`, `save_transfer`, `import_bank_transactions`, `save_bank_rule`, `delete_bank_rule`, `match_bank_transaction`, `categorize_bank_transaction`, `exclude_bank_transaction`, `undo_bank_transaction`, `start_reconciliation`, `set_reconciliation_lines`, `complete_reconciliation`, `undo_reconciliation`; reads `bank_accounts_overview`, `bank_register`, `bank_match_candidates`, `reconciliation_lines`. |
 | ✅ Built (Phase 6) | `recurring_schedules`, `documents.recurring_schedule_id`, `email_outbox`. RPCs `save_recurring_schedule`, `set_recurring_schedule_status`, `delete_recurring_schedule`, `run_recurring_schedules`; service role only: `run_due_recurring_schedules`, `claim_outbox_emails`, `complete_outbox_email`. |
-| ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); `exchange_rates` (Phase 6); §5.7 (Phase 7+). |
+| ✅ Built (Phase 6) | Multi-currency: `exchange_rates`, `allocations.fx_gain_loss`; contacts' currency editable until they have documents. Functions `exchange_rate_on`; `ar_aging` / `ap_aging` add `currency_code`, `total_fc`, `balance_fc` (ADR-0015). |
+| ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
 
@@ -326,9 +327,10 @@ erDiagram
   EXCHANGE_RATES {
     uuid id PK
     uuid organization_id FK
-    text currency_code FK
+    text currency_code FK "UK with organization and date; never the base currency"
     date rate_date
     numeric rate "base per 1 foreign"
+    text source "e.g. BSP reference rate"
   }
   AUDIT_LOG {
     bigint id PK
@@ -420,8 +422,8 @@ erDiagram
     uuid account_id FK
     numeric debit "base currency, >= 0"
     numeric credit "base currency, >= 0"
-    numeric fc_debit "document currency"
-    numeric fc_credit "document currency"
+    numeric fc_debit "entry currency (= debit when base); 0 on exchange-difference lines"
+    numeric fc_credit "entry currency"
     uuid contact_id FK "AR/AP/withholding subledger"
     uuid open_item_document_id FK "invoice/bill/credit this line settles"
     uuid tax_code_id FK
@@ -1386,6 +1388,26 @@ Migration `20261029102000_recurring_schedules.sql`; UI in `src/features/recurrin
   a schedule paused by hand skips the dates it missed. A schedule that created documents can be
   ended, not deleted.
 
+### 6.10 Multi-currency
+
+Migration `20261029103000_multi_currency.sql`; [ADR-0015](adr/0015-multi-currency.md); rates under
+Settings › Currencies (`src/features/currencies`).
+
+- A customer or vendor has a currency (fixed once it has posted documents); its documents,
+  payments and refunds are in it. Each takes the latest rate on or before its date from
+  `exchange_rates`, unless one is entered on the form (required when none is recorded).
+- Each journal line is `round(fc × rate, 2)` in the base currency; AR / AP / the money account of
+  a receipt or expense is the sum of the others. `fc_*` holds the entry currency amount.
+- Open items (balance due, status, payment forms, apply-credit) are in the document currency;
+  aging shows pesos and the document currency side by side. Reports and tax reports are in pesos.
+- A payment, applied credit or refund settles an item at the item's rate (the last one takes
+  whatever base is left) and moves money at its own rate; the difference posts to Realized
+  Foreign Exchange Gain or Loss (4900) and is kept on the allocation. Withheld tax and 2307 lines
+  convert at the payment's (or bill's) rate. ⚠️ Q29–Q31
+- The rate or currency of a posted document can't change while payments or credits settle it.
+- Not built: foreign-currency money accounts, unrealized revaluation, statements in the
+  contact's currency.
+
 ## 7. Tax engine
 
 ### 7.1 Where it runs
@@ -1652,6 +1674,9 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q26 | Percentage tax on gross receipts: is the withholding a customer deducts part of the receipts for the 2551Q? | Yes; receipts are the amounts payments settled on invoices, withholding included. |
 | Q27 | Bank interest: banks withhold 20% final tax. Record interest gross with the final tax as an expense (or prepaid), or net? | The user records it from the statement as the bank shows it, usually two lines (interest credited, tax withheld), to accounts they choose. |
 | Q28 | Cash sales after the EOPT Act: the invoice is the primary document for goods and services. Is a printed "sales receipt" valid, or must it carry the Sales Invoice title and fields? | The sales receipt prints with the invoice wording from reference data (title, VAT phrases) and "PAID". |
+| Q29 | Invoices in a foreign currency: must the invoice show the peso equivalent of the total and of the VAT, and at which rate (BSP reference rate on the invoice date)? | The PDF shows the total in the document currency and, below it, the peso total at the document's rate. VAT is not shown in pesos separately. |
+| Q30 | Exchange rate source and date for posting: BSP reference rate, the bank's rate, or the customs/BIR rate? Is the invoice date or the transaction date the right one? | The user records rates (any source) and the latest on or before the document date applies; it can be overridden per document. |
+| Q31 | Realized foreign exchange gains and losses: ordinary income/deduction, and any VAT effect on zero-rated export sales paid at a different rate? Proof needed for zero-rating (inward remittance)? | Gains and losses post to one income account (4900, other income); no VAT effect; zero-rating uses the VAT0 code with no extra checks. |
 
 **Decided by the product owner (2026-10-29):**
 

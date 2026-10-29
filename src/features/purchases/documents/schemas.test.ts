@@ -18,6 +18,7 @@ const base = (overrides: Partial<PurchaseDocumentInput> = {}): PurchaseDocumentI
   isOpening: false,
   cashAccountId: "",
   paymentMethod: "",
+  exchangeRate: "",
   creditForBillId: "",
   lines: [{ ...emptySalesLine(), description: "Legal retainer", unitPrice: "10,000", accountId: "fees", taxCodeId: "vat12", withholdingCodeId: "wc010" }],
   ...overrides,

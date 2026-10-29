@@ -175,7 +175,14 @@ Funds).
       ones* updates the template. Daily job at `/api/cron` (Vercel Cron) with an email outbox
       ([ADR-0014](adr/0014-scheduled-jobs.md)). pgTAP 20 files / 366 assertions; Playwright: make
       recurring → run → posted invoice linked to its schedule.
-- Multi-currency UI, exchange rates, realized FX (unrealized revaluation optional)
+- [x] Multi-currency: a currency per customer and vendor; exchange rates under Settings ›
+      Currencies (latest on or before the date, overridable per document); invoices, credit
+      notes, quotes, bills, vendor credits, POs, payments, applied credits and refunds in that
+      currency, posted in pesos with realized exchange gains and losses; 2307 in pesos; aging in
+      both currencies; PDFs show the peso total ([ADR-0015](adr/0015-multi-currency.md),
+      ⚠️ Q29–Q31). pgTAP 21 files / 392 assertions; Playwright: dollar invoice → payment at another
+      rate → realized gain. Not built: foreign-currency bank accounts, unrealized revaluation,
+      statements in the contact's currency.
 - Budgets; payment reminders; customer portal with pluggable payment gateway
 - Sales orders, approvals (if confirmed)
 

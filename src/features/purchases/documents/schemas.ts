@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isMoneyString } from "@/lib/money";
 import type { TaxInput, VatTreatment } from "@/lib/tax/calculate";
-import { discountRate, salesLineSchema, type SalesLineInput } from "@/features/sales/documents/schemas";
+import { discountRate, exchangeRateSchema, salesLineSchema, type SalesLineInput } from "@/features/sales/documents/schemas";
 
 // Purchase lines have the same shape as sales lines (item, description, qty, rate, discount,
 // account, VAT code, withholding code).
@@ -22,6 +22,7 @@ export const purchaseDocumentSchema = z
     cashAccountId: z.string(),
     paymentMethod: z.string().trim().max(60),
     creditForBillId: z.string(),
+    exchangeRate: exchangeRateSchema,
     lines: z.array(purchaseLineSchema).min(1, "Add at least one line"),
   })
   .superRefine((v, ctx) => {
@@ -50,6 +51,7 @@ export function toRpcPurchaseDocument(v: PurchaseDocumentValues) {
       is_opening: v.isOpening,
       cash_account_id: v.cashAccountId,
       payment_method: v.paymentMethod,
+      exchange_rate: v.exchangeRate.replace(/,/g, ""),
       credit_for_bill_id: v.creditForBillId,
     },
     lines: v.lines.map((l) => ({

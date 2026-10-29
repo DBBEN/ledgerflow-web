@@ -40,6 +40,7 @@ export default async function NewPaymentPage({
               reference: "",
               paymentMethod: "",
               notes: "",
+              exchangeRate: "",
               allocations: [],
             }}
           />

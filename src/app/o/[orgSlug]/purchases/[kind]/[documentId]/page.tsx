@@ -8,7 +8,8 @@ import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { can, getOrgContext } from "@/lib/org-context";
-import { toDecimal } from "@/lib/money";
+import { trimRate } from "@/features/currencies/rates";
+import { toBase, toDecimal } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { getDocumentHistory } from "@/features/audit/queries";
 import { HistoryTimeline } from "@/features/audit/components/history-timeline";
@@ -47,7 +48,8 @@ export default async function PurchaseDocumentPage({ params }: { params: Promise
     listAttachments(orgId, documentId),
     supabase.from("tax_profiles").select("registration_type").eq("id", doc.tax_profile_id ?? "").maybeSingle(),
   ]);
-  const currency = context.organization.base_currency;
+  const baseCurrency = context.organization.base_currency;
+  const currency = doc.currency_code;
   const base = `/o/${orgSlug}/purchases/${kind.segment}`;
   const isVat = profile?.registration_type === "vat_registered" && !doc.is_opening;
   const nonZero = (v: string | null) => v !== null && !toDecimal(v).isZero();
@@ -71,6 +73,7 @@ export default async function PurchaseDocumentPage({ params }: { params: Promise
               </Link>
             ) : null}
             <span>{doc.document_date}</span>
+            {currency !== baseCurrency ? <span>· {currency} at {trimRate(doc.exchange_rate)}</span> : null}
             {doc.due_date ? <span>· {doc.document_type === "purchase_order" ? "deliver by" : "due"} {doc.due_date}</span> : null}
             {doc.reference ? <span>· ref {doc.reference}</span> : null}
             {doc.cash_account ? <span>· paid through {doc.cash_account.name}</span> : null}
@@ -151,6 +154,9 @@ export default async function PurchaseDocumentPage({ params }: { params: Promise
               {isVat && nonZero(doc.tax_total) ? <TotalRow label="Input VAT" value={doc.tax_total} currency={currency} /> : null}
               <div className="my-2 border-t" />
               <TotalRow label="Total" value={doc.total} currency={currency} strong />
+              {currency !== baseCurrency ? (
+                <TotalRow label={`Total in ${baseCurrency}`} value={toBase(doc.total, doc.exchange_rate).toFixed(2)} currency={baseCurrency} muted />
+              ) : null}
               {ewtPosted ? <TotalRow label="EWT withheld" value={doc.withholding_total} currency={currency} muted /> : null}
               {doc.document_type === "bill" && doc.withholding_on_payment && nonZero(doc.withholding_total) ? (
                 <TotalRow label="EWT to withhold on payment" value={doc.withholding_total} currency={currency} muted />
@@ -184,7 +190,7 @@ export default async function PurchaseDocumentPage({ params }: { params: Promise
                 <CardTitle className="text-base">Ledger entries</CardTitle>
               </CardHeader>
               <CardContent>
-                <LedgerEntries entries={entries} currency={currency} />
+                <LedgerEntries entries={entries} currency={baseCurrency} />
               </CardContent>
             </Card>
           ) : null}

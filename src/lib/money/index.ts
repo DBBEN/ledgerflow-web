@@ -36,6 +36,12 @@ export function toAmountString(value: MoneyInput, scale = 2): string {
   return round(value, scale).toFixed(scale);
 }
 
+// A document-currency amount in the base currency at an exchange rate (base per 1 unit), rounded
+// to centavos as the database does (private.to_base).
+export function toBase(value: MoneyInput, rate: MoneyInput): Decimal {
+  return round(toDecimal(value).times(toDecimal(rate)), 2);
+}
+
 export function isZero(value: MoneyInput): boolean {
   return toDecimal(value).isZero();
 }

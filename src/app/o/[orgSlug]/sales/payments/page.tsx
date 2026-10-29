@@ -17,7 +17,6 @@ export default async function PaymentsPage({ params }: { params: Promise<{ orgSl
   const context = await getOrgContext(orgSlug);
   const docs = await listSalesDocuments(context.organization.id, ["customer_payment", "customer_refund"]);
   const base = `/o/${orgSlug}/sales/payments`;
-  const currency = context.organization.base_currency;
 
   return (
     <>
@@ -69,10 +68,10 @@ export default async function PaymentsPage({ params }: { params: Promise<{ orgSl
                     <StatusBadge status={d.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Money value={d.document_type === "customer_refund" ? `-${d.total}` : d.total} currency={currency} />
+                    <Money value={d.document_type === "customer_refund" ? `-${d.total}` : d.total} currency={d.currency_code} />
                   </TableCell>
                   <TableCell className="hidden text-right sm:table-cell">
-                    <Money value={d.document_type === "customer_payment" && d.status !== "void" ? d.balance_due : 0} currency={currency} blankZero />
+                    <Money value={d.document_type === "customer_payment" && d.status !== "void" ? d.balance_due : 0} currency={d.currency_code} blankZero />
                   </TableCell>
                 </TableRow>
               ))}

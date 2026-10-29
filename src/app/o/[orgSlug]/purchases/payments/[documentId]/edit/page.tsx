@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
 import { can, getOrgContext } from "@/lib/org-context";
+import { toDecimal } from "@/lib/money";
+import { trimRate } from "@/features/currencies/rates";
 import { createClient } from "@/lib/supabase/server";
 import { decimalForInput } from "@/features/sales/documents/form-defaults";
 import { getPurchaseLookups } from "@/features/purchases/lookups";
@@ -17,7 +19,7 @@ export default async function EditVendorPaymentPage({ params }: { params: Promis
   const supabase = await createClient();
   const { data: payment } = await supabase
     .from("documents")
-    .select("id, number, status, document_type, contact_id, document_date, cash_account_id, total::text, reference, payment_method, notes")
+    .select("id, number, status, document_type, contact_id, document_date, cash_account_id, total::text, reference, payment_method, notes, exchange_rate::text")
     .eq("organization_id", context.organization.id)
     .eq("id", documentId)
     .maybeSingle();
@@ -42,6 +44,7 @@ export default async function EditVendorPaymentPage({ params }: { params: Promis
               reference: payment.reference ?? "",
               paymentMethod: payment.payment_method ?? "",
               notes: payment.notes ?? "",
+              exchangeRate: toDecimal(payment.exchange_rate).equals(1) ? "" : trimRate(payment.exchange_rate),
               allocations: [],
             }}
           />

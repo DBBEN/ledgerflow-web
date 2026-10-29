@@ -39,7 +39,6 @@ export default async function PurchaseDocumentsPage({
   const active = filters.find((f) => f.key === status)?.key;
   const docs = await listPurchaseDocuments(context.organization.id, kind.type, { status: active });
   const base = `/o/${orgSlug}/purchases/${kind.segment}`;
-  const currency = context.organization.base_currency;
   const canCreate = can(context, "purchases.documents.create");
   const showBalance = kind.type === "bill" || kind.type === "vendor_credit";
 
@@ -116,11 +115,11 @@ export default async function PurchaseDocumentsPage({
                     <StatusBadge status={d.status} documentType={d.document_type} dueDate={d.due_date} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Money value={d.total} currency={currency} />
+                    <Money value={d.total} currency={d.currency_code} />
                   </TableCell>
                   {showBalance ? (
                     <TableCell className="hidden text-right sm:table-cell">
-                      <Money value={d.status === "draft" ? 0 : d.balance_due} currency={currency} blankZero />
+                      <Money value={d.status === "draft" ? 0 : d.balance_due} currency={d.currency_code} blankZero />
                     </TableCell>
                   ) : null}
                 </TableRow>

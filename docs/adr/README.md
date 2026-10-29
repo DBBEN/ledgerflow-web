@@ -19,5 +19,6 @@ Status is one of `Proposed`, `Accepted`, `Superseded by NNNN`. A superseded ADR 
 | [0012](0012-roles-and-permissions.md) | Roles as permission sets per organization | Accepted |
 | [0013](0013-document-pdfs-and-email.md) | Document PDFs and email delivery | Accepted |
 | [0014](0014-scheduled-jobs.md) | Scheduled jobs: one cron route, work in Postgres, an email outbox | Accepted |
+| [0015](0015-multi-currency.md) | Multi-currency: documents in the contact's currency, books in the base currency | Accepted |
 
 New ADR: copy the format, take the next number, add it to this table.

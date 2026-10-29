@@ -9,6 +9,7 @@ import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { can, getOrgContext } from "@/lib/org-context";
+import { trimRate } from "@/features/currencies/rates";
 import { toDecimal } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { getDocumentHistory } from "@/features/audit/queries";
@@ -37,7 +38,8 @@ export default async function PaymentPage({ params }: { params: Promise<{ orgSlu
     getSalesLookups(orgId),
     supabase.from("accounts").select("code, name").eq("id", doc.cash_account_id ?? "").maybeSingle(),
   ]);
-  const currency = context.organization.base_currency;
+  const baseCurrency = context.organization.base_currency;
+  const currency = doc.currency_code;
   const isPayment = doc.document_type === "customer_payment";
   const posted = doc.status === "posted";
   const canPost = can(context, "sales.documents.post");
@@ -61,6 +63,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ orgSlu
               </Link>
             ) : null}
             <span>{doc.document_date}</span>
+            {currency !== baseCurrency ? <span>· {currency} at {trimRate(doc.exchange_rate)}</span> : null}
           </span>
         }
         actions={
@@ -140,7 +143,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ orgSlu
               <CardTitle className="text-base">Ledger entries</CardTitle>
             </CardHeader>
             <CardContent>
-              <LedgerEntries entries={entries} currency={currency} />
+              <LedgerEntries entries={entries} currency={baseCurrency} />
             </CardContent>
           </Card>
         </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { equals, formatMoney, isMoneyString, round, sum, toAmountString, toDecimal } from ".";
+import { equals, formatMoney, isMoneyString, round, sum, toAmountString, toBase, toDecimal } from ".";
 
 describe("money", () => {
   it("adds decimals exactly where floats drift", () => {
@@ -45,5 +45,11 @@ describe("formatCompactMoney", () => {
     expect(formatCompactMoney("250000")).toBe("₱250K");
     expect(formatCompactMoney("0")).toBe("₱0");
     expect(formatCompactMoney("950.40")).toBe("₱950");
+  });
+
+  it("converts to the base currency like the database (round(amount × rate, 2))", () => {
+    expect(toBase("333.33", "56.1234").toFixed(2)).toBe("18707.61");
+    expect(toBase("40", "56.1234").toFixed(2)).toBe("2244.94");
+    expect(toBase("1000", "1").toFixed(2)).toBe("1000.00");
   });
 });

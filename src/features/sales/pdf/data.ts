@@ -63,7 +63,9 @@ export async function loadPdfData(organizationId: string, documentId: string, cl
       header: fill(overrides.header ?? byPlacement.header ?? "TIN: {{tin}}-{{branch_code}}", values),
       footer: asInvoice ? fill(overrides.footer ?? byPlacement.footer ?? "", values) : "",
     },
-    currency: org?.base_currency ?? "PHP",
+    // Amounts print in the document's currency; a foreign one also shows the base total.
+    currency: detail.doc.currency_code,
+    baseCurrency: org?.base_currency ?? "PHP",
   };
 }
 

@@ -6,6 +6,7 @@ export const SETTINGS_SECTIONS = [
   { href: "organization", label: "Organization", access: ACCESS.settings },
   { href: "tax", label: "Tax", access: ["settings.tax.manage"] },
   { href: "payment-terms", label: "Payment terms", access: ["settings.organization.manage"] },
+  { href: "currencies", label: "Currencies", access: ["settings.currencies.manage"] },
   { href: "users", label: "Users & roles", access: ["settings.users.manage"] },
   { href: "numbering", label: "Numbering", access: ["settings.numbering.manage"] },
   { href: "lock-date", label: "Lock date", access: ["settings.lock_date.manage"] },

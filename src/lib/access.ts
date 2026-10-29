@@ -17,6 +17,7 @@ export const ACCESS = {
     "settings.tax.manage",
     "settings.numbering.manage",
     "settings.lock_date.manage",
+    "settings.currencies.manage",
     "audit.log.view",
   ],
 } as const satisfies Record<string, Access>;

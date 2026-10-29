@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { paymentSchema, paymentTotals, toRpcPayment } from "./schemas";
 
 const base = {
-  contactId: "c", documentDate: "2026-02-10", cashAccountId: "bank", reference: "", paymentMethod: "", notes: "",
+  contactId: "c", documentDate: "2026-02-10", cashAccountId: "bank", reference: "", paymentMethod: "", notes: "", exchangeRate: "",
 };
 
 describe("payment schema", () => {
@@ -13,7 +13,7 @@ describe("payment schema", () => {
       allocations: [{ targetDocumentId: "i1", amount: "11,200", withholdingAmount: "200", withholdingCodeId: "wc160" }],
     });
     expect(toRpcPayment(v)).toEqual({
-      header: { ...{ contact_id: "c", document_date: "2026-02-10", cash_account_id: "bank" }, amount: "11000", reference: "", payment_method: "", notes: "" },
+      header: { ...{ contact_id: "c", document_date: "2026-02-10", cash_account_id: "bank" }, amount: "11000", reference: "", payment_method: "", notes: "", exchange_rate: "" },
       allocations: [{ target_document_id: "i1", amount: "11200", withholding_amount: "200", withholding_code_id: "wc160" }],
     });
   });

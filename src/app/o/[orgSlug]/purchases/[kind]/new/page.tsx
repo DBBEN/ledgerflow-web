@@ -45,6 +45,7 @@ export default async function NewPurchaseDocumentPage({
     isOpening: false,
     cashAccountId: kind.type === "expense" ? (lookups.paidThroughAccounts.find((a) => a.account_subtype === "bank")?.id ?? "") : "",
     paymentMethod: "",
+    exchangeRate: "",
     creditForBillId: source?.doc.document_type === "bill" ? source.doc.id : "",
     lines: source ? linesFromDetail(source.lines, false) : [purchaseLineDefaults(kind.type, lookups, isVat, vendor)],
   };

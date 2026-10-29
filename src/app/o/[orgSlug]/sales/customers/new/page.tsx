@@ -26,6 +26,8 @@ export default async function NewCustomerPage({ params }: { params: Promise<{ or
             paymentTerms={lookups.paymentTerms}
             withholdingCodes={lookups.withholdingCodes}
             withholdingEnabled={lookups.withholdingEnabled}
+            currencies={lookups.currencies}
+            baseCurrency={lookups.baseCurrency}
           />
         </CardContent>
       </Card>

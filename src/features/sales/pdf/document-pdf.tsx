@@ -1,6 +1,7 @@
 import "server-only";
 import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import { formatMoney, toDecimal } from "@/lib/money";
+import { formatMoney, toBase, toDecimal } from "@/lib/money";
+import { trimRate } from "@/features/currencies/rates";
 import { formatAddress } from "@/features/organizations/schemas";
 import type { PdfData } from "./data";
 
@@ -36,7 +37,7 @@ function TotalRow({ label, value, strong }: { label: string; value: string; stro
 }
 
 function DocumentPdf({ data }: { data: PdfData }) {
-  const { doc, lines, seller, wording, currency } = data;
+  const { doc, lines, seller, wording, currency, baseCurrency } = data;
   const buyer = (doc.contact_snapshot ?? {}) as { display_name?: string; company_name?: string; tin?: string; tin_branch_code?: string; address?: unknown };
   const isDraft = doc.status === "draft";
   const nonZero = (v: string | null) => v !== null && !toDecimal(v).isZero();
@@ -114,6 +115,12 @@ function DocumentPdf({ data }: { data: PdfData }) {
             value={money(doc.total, currency)}
             strong
           />
+          {currency !== baseCurrency ? (
+            <TotalRow
+              label={`In ${baseCurrency} at ${trimRate(doc.exchange_rate)}`}
+              value={money(toBase(doc.total, doc.exchange_rate).toFixed(2), baseCurrency)}
+            />
+          ) : null}
           {doc.document_type === "sales_receipt" && doc.status === "paid" ? (
             <Text style={{ textAlign: "right", marginTop: 4, fontFamily: "Helvetica-Bold" }}>
               PAID{doc.payment_method ? ` · ${doc.payment_method}` : ""}

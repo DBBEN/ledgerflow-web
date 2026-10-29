@@ -2,6 +2,11 @@ import { z } from "zod";
 import { isMoneyString, toDecimal } from "@/lib/money";
 import type { TaxInput, VatTreatment } from "@/lib/tax/calculate";
 
+export const exchangeRateSchema = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || (isMoneyString(v, 10) && toDecimal(v).gt(0)), "Enter a rate above zero");
+
 const decimalString = (scale: number, message: string) =>
   z.string().trim().refine((v) => isMoneyString(v, scale) && !toDecimal(v).isNegative(), message);
 
@@ -38,6 +43,8 @@ export const salesDocumentSchema = z.object({
   // Sales receipts: the account the money was received into, and how it was paid.
   cashAccountId: z.string(),
   paymentMethod: z.string().trim().max(60),
+  // Foreign-currency customers: base currency per 1 unit; empty uses the rate recorded for the date.
+  exchangeRate: exchangeRateSchema,
   lines: z.array(salesLineSchema).min(1, "Add at least one line"),
 });
 
@@ -80,6 +87,7 @@ export function toRpcSalesDocument(v: SalesDocumentValues) {
       credit_for_invoice_id: v.creditForInvoiceId,
       cash_account_id: v.cashAccountId,
       payment_method: v.paymentMethod,
+      exchange_rate: v.exchangeRate.replace(/,/g, ""),
     },
     lines: v.lines.map((l) => ({
       item_id: l.itemId || null,

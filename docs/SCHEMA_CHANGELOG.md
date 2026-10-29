@@ -16,6 +16,24 @@ Entry format:
 
 ---
 
+## 20261029103000_multi_currency.sql
+- What: permission `settings.currencies.manage` (Admin, Accountant; synced to every org). Table
+  `exchange_rates` (RLS: members read, the permission writes; base currency refused) and function
+  `exchange_rate_on`. `allocations.fx_gain_loss`. Helpers `to_base`, `open_base_balance`,
+  `settle_base`, `add_line_fc`, `post_fx_difference`, `document_rate`, `guard_rate_change`.
+  `open_balance` now sums the document-currency columns. Replaced: `save_contact` (currency),
+  `build_sales_entry`, `build_purchase_entry`, `record_document_withholding`,
+  `record_withholding`, `save_sales_document`, `save_purchase_document`, `save_customer_payment`,
+  `save_vendor_payment`, `apply_credit`, `refund_credit` (documents in the contact's currency at a
+  rate, realized exchange differences), `sales_lines_report`, `purchase_lines_report` (in pesos).
+  `ar_aging` / `ap_aging` re-created with `currency_code`, `total_fc`, `balance_fc` (and `total` in
+  pesos).
+- Why: Phase 6 multi-currency; ADR-0015; ⚠️ Q29–Q31.
+- Data: none in the migration (peso documents are unchanged). The demo seed adds monthly USD
+  rates and Pacific Analytics Inc., a USD client of Bayani with a paid (exchange gain) and an open
+  invoice.
+- ERD: §5.0, §5.1 (`EXCHANGE_RATES`), §5.2 (`fc_*` meaning); §6.10 added; §10 Q29–Q31.
+
 ## 20261029102000_recurring_schedules.sql
 - What: tables `recurring_schedules` (template copied from an invoice, bill or expense; frequency,
   interval, first date, end date or count; auto-post, auto-send; status; `run_as`; last error)

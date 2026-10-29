@@ -44,7 +44,7 @@ export async function payablesByVendor(organizationId: string): Promise<Map<stri
 export async function getContact(organizationId: string, contactId: string) {
   const supabase = await createClient();
   const [{ data: contact }, { data: persons }, { data: addresses }] = await Promise.all([
-    supabase.from("contacts").select("id, display_name, company_name, entity_type, is_customer, is_vendor, tin, tin_branch_code, vat_status, email, phone, website, payment_terms_id, credit_limit::text, is_withholding_agent, default_sales_withholding_code_id, default_purchase_withholding_code_id, notes, is_active").eq("organization_id", organizationId).eq("id", contactId).maybeSingle(),
+    supabase.from("contacts").select("id, display_name, company_name, entity_type, is_customer, is_vendor, tin, tin_branch_code, vat_status, email, phone, website, payment_terms_id, credit_limit::text, is_withholding_agent, default_sales_withholding_code_id, default_purchase_withholding_code_id, notes, is_active, currency_code").eq("organization_id", organizationId).eq("id", contactId).maybeSingle(),
     supabase.from("contact_persons").select("*").eq("contact_id", contactId).order("is_primary", { ascending: false }),
     supabase.from("contact_addresses").select("*").eq("contact_id", contactId).order("kind").order("is_default", { ascending: false }),
   ]);

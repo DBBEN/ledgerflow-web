@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Enums } from "@/lib/db.types";
 
 const LIST_COLUMNS =
-  "id, document_type, number, status, document_date, due_date, reference, total::text, balance_due::text, contact_id, contacts(display_name), cash_account:accounts!documents_cash_account_fk(code, name)";
+  "id, document_type, number, status, document_date, due_date, reference, total::text, balance_due::text, contact_id, currency_code, contacts(display_name), cash_account:accounts!documents_cash_account_fk(code, name)";
 
 export async function listPurchaseDocuments(
   organizationId: string,
@@ -37,7 +37,7 @@ export async function getPurchaseDocument(organizationId: string, documentId: st
   const { data: doc } = await supabase
     .from("documents")
     .select(
-      "id, document_type, number, status, document_date, due_date, reference, notes, prices_include_tax, is_opening, contact_id, payment_terms_id, tax_profile_id, subtotal::text, discount_total::text, vatable_amount::text, vat_exempt_amount::text, zero_rated_amount::text, tax_total::text, withholding_total::text, total::text, balance_due::text, withholding_on_payment, contact_snapshot, posted_at, void_reason, currency_code, cash_account_id, payment_method, current_entry_id, recurring_schedule_id, cash_account:accounts!documents_cash_account_fk(code, name)",
+      "id, document_type, number, status, document_date, due_date, reference, notes, prices_include_tax, is_opening, contact_id, payment_terms_id, tax_profile_id, subtotal::text, discount_total::text, vatable_amount::text, vat_exempt_amount::text, zero_rated_amount::text, tax_total::text, withholding_total::text, total::text, balance_due::text, withholding_on_payment, contact_snapshot, posted_at, void_reason, currency_code, cash_account_id, payment_method, current_entry_id, recurring_schedule_id, exchange_rate::text, cash_account:accounts!documents_cash_account_fk(code, name)",
     )
     .eq("organization_id", organizationId)
     .eq("id", documentId)
@@ -86,7 +86,7 @@ export async function openBillsFor(organizationId: string, contactId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .rpc("ap_aging", { p_organization_id: organizationId, p_as_of: "9999-12-31" })
-    .select("document_id, document_type, number, reference, document_date, due_date, total::text, balance::text, contact_id")
+    .select("document_id, document_type, number, reference, document_date, due_date, total:total_fc::text, balance:balance_fc::text, contact_id")
     .eq("contact_id", contactId)
     .eq("document_type", "bill");
   const ids = (data ?? []).map((d) => d.document_id);

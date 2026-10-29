@@ -4,7 +4,7 @@ import { discountRate, emptySalesLine, previewInput, salesDocumentSchema, salesD
 
 const header = {
   contactId: "c1", documentDate: "2026-02-01", dueDate: "", expiryDate: "", paymentTermsId: "", reference: "", notes: "",
-  termsText: "", pricesIncludeTax: false, isOpening: false, creditForInvoiceId: "", cashAccountId: "", paymentMethod: "",
+  termsText: "", pricesIncludeTax: false, isOpening: false, creditForInvoiceId: "", cashAccountId: "", paymentMethod: "", exchangeRate: "",
 };
 
 describe("sales document schema", () => {

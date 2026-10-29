@@ -1,4 +1,5 @@
 import { toDecimal } from "@/lib/money";
+import { trimRate } from "@/features/currencies/rates";
 import type { Enums } from "@/lib/db.types";
 import type { SalesLookups } from "../lookups";
 import type { SalesDocumentDetail } from "./queries";
@@ -46,6 +47,7 @@ export function toFormValues(detail: SalesDocumentDetail, creditForInvoiceId = "
     creditForInvoiceId,
     cashAccountId: doc.cash_account_id ?? "",
     paymentMethod: doc.payment_method ?? "",
+    exchangeRate: toDecimal(doc.exchange_rate).equals(1) ? "" : trimRate(doc.exchange_rate),
     lines: lines.map((l) => ({
       itemId: l.item_id ?? "",
       description: l.description ?? "",

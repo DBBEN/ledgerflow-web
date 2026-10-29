@@ -1,3 +1,5 @@
+import { toDecimal } from "@/lib/money";
+import { trimRate } from "@/features/currencies/rates";
 import { decimalForInput, percentForInput } from "@/features/sales/documents/form-defaults";
 import { emptySalesLine } from "@/features/sales/documents/schemas";
 import type { PurchaseLookups } from "../lookups";
@@ -44,6 +46,7 @@ export function toPurchaseFormValues(detail: PurchaseDocumentDetail): PurchaseDo
     cashAccountId: doc.cash_account_id ?? "",
     paymentMethod: doc.payment_method ?? "",
     creditForBillId: "",
+    exchangeRate: toDecimal(doc.exchange_rate).equals(1) ? "" : trimRate(doc.exchange_rate),
     lines: linesFromDetail(lines),
   };
 }

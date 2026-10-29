@@ -579,3 +579,43 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- Multi-currency (Phase 6): monthly USD rates and a US client of Bayani billed in dollars for
+-- zero-rated (export) services; the September invoice is paid in October at a better rate, so
+-- a realized exchange gain shows in the P&L, and October's is still open.
+do $$
+declare
+  v_accountant uuid := '22222222-2222-4222-8222-222222222222';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+  v_client uuid;
+  v_inv uuid;
+begin
+  insert into public.exchange_rates (organization_id, currency_code, rate_date, rate, source)
+  select v_vat, 'USD', m::date, 56 + (row_number() over (order by m)) * 0.25, 'BSP reference rate'
+  from generate_series(date '2026-01-01', date '2026-10-01', interval '1 month') m;
+
+  perform pg_temp.act_as(v_accountant);
+  v_client := (public.save_contact(v_vat, null,
+    jsonb_build_object('display_name', 'Pacific Analytics Inc.', 'company_name', 'Pacific Analytics Inc.', 'entity_type', 'corporation',
+      'is_customer', true, 'vat_status', 'unknown', 'email', 'billing@pacificanalytics.test', 'currency_code', 'USD',
+      'payment_terms_id', pg_temp.terms(v_vat, 'Net 30')),
+    '[]', jsonb_build_array(jsonb_build_object('kind', 'billing', 'line1', '500 Market St', 'city', 'San Francisco',
+      'province', 'CA', 'postal_code', '94105', 'is_default', true)))).id;
+
+  v_inv := (public.save_sales_document(v_vat, null, 'invoice',
+    jsonb_build_object('contact_id', v_client, 'document_date', '2026-09-15', 'payment_terms_id', pg_temp.terms(v_vat, 'Net 30'),
+                       'reference', 'SOW-2026-09'),
+    jsonb_build_array(jsonb_build_object('description', 'Data engineering services, September', 'quantity', '80', 'unit_price', '45',
+      'discount_rate', '0', 'account_id', pg_temp.acct(v_vat, '4010'), 'tax_code_id', pg_temp.code(v_vat, 'VAT0'))), true)).id;
+  perform public.save_customer_payment(v_vat, null,
+    jsonb_build_object('contact_id', v_client, 'document_date', '2026-10-12', 'cash_account_id', pg_temp.acct(v_vat, '1020'),
+                       'amount', '3600', 'payment_method', 'Bank transfer', 'reference', 'SWIFT 88213', 'exchange_rate', '58.40'),
+    jsonb_build_array(jsonb_build_object('target_document_id', v_inv, 'amount', '3600')));
+  perform public.save_sales_document(v_vat, null, 'invoice',
+    jsonb_build_object('contact_id', v_client, 'document_date', '2026-10-15', 'payment_terms_id', pg_temp.terms(v_vat, 'Net 30'),
+                       'reference', 'SOW-2026-10'),
+    jsonb_build_array(jsonb_build_object('description', 'Data engineering services, October', 'quantity', '72', 'unit_price', '45',
+      'discount_rate', '0', 'account_id', pg_temp.acct(v_vat, '4010'), 'tax_code_id', pg_temp.code(v_vat, 'VAT0'))), true);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;

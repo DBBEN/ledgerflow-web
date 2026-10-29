@@ -63,14 +63,14 @@ isOneToOne: false
                   ]
                 },"allocations": {
                   Row: {
-                    "allocation_date": string,"amount": number,"created_at": string,"created_by": string | null,"id": string,"journal_entry_id": string,"organization_id": string,"reversed_at": string | null,"source_document_id": string,"target_document_id": string,"withholding_amount": number,"withholding_code_id": string | null
+                    "allocation_date": string,"amount": number,"created_at": string,"created_by": string | null,"fx_gain_loss": number,"id": string,"journal_entry_id": string,"organization_id": string,"reversed_at": string | null,"source_document_id": string,"target_document_id": string,"withholding_amount": number,"withholding_code_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "allocation_date": string,"amount": number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"journal_entry_id": string,"organization_id": string,"reversed_at"?: string | null,"source_document_id": string,"target_document_id": string,"withholding_amount"?: number,"withholding_code_id"?: string | null
+                    "allocation_date": string,"amount": number,"created_at"?: string,"created_by"?: string | null,"fx_gain_loss"?: number,"id"?: string,"journal_entry_id": string,"organization_id": string,"reversed_at"?: string | null,"source_document_id": string,"target_document_id": string,"withholding_amount"?: number,"withholding_code_id"?: string | null
                   }
                   Update: {
-                    "allocation_date"?: string,"amount"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"journal_entry_id"?: string,"organization_id"?: string,"reversed_at"?: string | null,"source_document_id"?: string,"target_document_id"?: string,"withholding_amount"?: number,"withholding_code_id"?: string | null
+                    "allocation_date"?: string,"amount"?: number,"created_at"?: string,"created_by"?: string | null,"fx_gain_loss"?: number,"id"?: string,"journal_entry_id"?: string,"organization_id"?: string,"reversed_at"?: string | null,"source_document_id"?: string,"target_document_id"?: string,"withholding_amount"?: number,"withholding_code_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -837,6 +837,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"exchange_rates": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"currency_code": string,"id": string,"organization_id": string,"rate": number,"rate_date": string,"source": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"currency_code": string,"id"?: string,"organization_id": string,"rate": number,"rate_date": string,"source"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"id"?: string,"organization_id"?: string,"rate"?: number,"rate_date"?: string,"source"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exchange_rates_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "exchange_rates_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"items": {
                   Row: {
                     "cogs_account_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"inventory_account_id": string | null,"is_active": boolean,"item_type": Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"purchase_account_id": string | null,"purchase_price": number | null,"purchase_tax_code_id": string | null,"sales_account_id": string | null,"sales_price": number | null,"sales_tax_code_id": string | null,"sku": string | null,"unit": string | null,"updated_at": string,"updated_by": string | null
@@ -1528,7 +1554,7 @@ isOneToOne: false
                            },
 "ap_aging":
 { Args: { "p_as_of"?: string,"p_organization_id": string }; Returns: {
-              "balance": number,"bucket": string,"contact_id": string,"contact_name": string,"days_overdue": number,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"number": string,"reference": string,"total": number
+              "balance": number,"balance_fc": number,"bucket": string,"contact_id": string,"contact_name": string,"currency_code": string,"days_overdue": number,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"number": string,"reference": string,"total": number,"total_fc": number
             }[]
                            },
 "apply_credit":
@@ -1588,7 +1614,7 @@ isOneToOne: false
       } },
 "ar_aging":
 { Args: { "p_as_of"?: string,"p_organization_id": string }; Returns: {
-              "balance": number,"bucket": string,"contact_id": string,"contact_name": string,"days_overdue": number,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"number": string,"total": number
+              "balance": number,"balance_fc": number,"bucket": string,"contact_id": string,"contact_name": string,"currency_code": string,"days_overdue": number,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"number": string,"total": number,"total_fc": number
             }[]
                            },
 "bank_accounts_overview":
@@ -1872,6 +1898,9 @@ isOneToOne: false
                            },
 "delete_recurring_schedule":
 { Args: { "p_schedule_id": string }; Returns: undefined
+                           },
+"exchange_rate_on":
+{ Args: { "p_currency": string,"p_date": string,"p_organization_id": string }; Returns: number
                            },
 "exclude_bank_transaction":
 { Args: { "p_bank_transaction_id": string,"p_excluded"?: boolean }; Returns: {

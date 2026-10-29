@@ -7,6 +7,7 @@ export const PERMISSIONS = [
   "settings.tax.manage",
   "settings.numbering.manage",
   "settings.lock_date.manage",
+  "settings.currencies.manage",
   "accountant.accounts.manage",
   "accountant.journals.create",
   "accountant.journals.post",

@@ -8,7 +8,8 @@ import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { can, getOrgContext } from "@/lib/org-context";
-import { toDecimal } from "@/lib/money";
+import { trimRate } from "@/features/currencies/rates";
+import { toBase, toDecimal } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { getDocumentHistory } from "@/features/audit/queries";
 import { HistoryTimeline } from "@/features/audit/components/history-timeline";
@@ -43,7 +44,8 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
     getSalesLookups(orgId),
     supabase.from("tax_profiles").select("registered_name, registration_type").eq("id", doc.tax_profile_id ?? "").maybeSingle(),
   ]);
-  const currency = context.organization.base_currency;
+  const baseCurrency = context.organization.base_currency;
+  const currency = doc.currency_code;
   const base = `/o/${orgSlug}/sales/${kind.segment}`;
   const isVat = profile?.registration_type === "vat_registered" && !doc.is_opening;
   const nonZero = (v: string | null) => v !== null && !toDecimal(v).isZero();
@@ -67,6 +69,7 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
               <span className="font-medium text-foreground">Walk-in customer</span>
             ) : null}
             <span>{doc.document_date}</span>
+            {currency !== baseCurrency ? <span>· {currency} at {trimRate(doc.exchange_rate)}</span> : null}
             {doc.document_type === "sales_receipt" ? (
               <span>
                 · received into {lookups.cashAccounts.find((a) => a.id === doc.cash_account_id)?.name ?? "—"}
@@ -165,6 +168,9 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
               )}
               <div className="my-2 border-t" />
               <TotalRow label="Total" value={doc.total} currency={currency} strong />
+              {currency !== baseCurrency ? (
+                <TotalRow label={`Total in ${baseCurrency}`} value={toBase(doc.total, doc.exchange_rate).toFixed(2)} currency={baseCurrency} muted />
+              ) : null}
               {doc.document_type === "invoice" && doc.status !== "draft" ? (
                 <TotalRow label="Balance due" value={doc.balance_due} currency={currency} strong />
               ) : null}
@@ -193,7 +199,7 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
                 <CardTitle className="text-base">Ledger entries</CardTitle>
               </CardHeader>
               <CardContent>
-                <LedgerEntries entries={entries} currency={currency} />
+                <LedgerEntries entries={entries} currency={baseCurrency} />
               </CardContent>
             </Card>
           ) : null}

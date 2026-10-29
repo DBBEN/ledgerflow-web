@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/components/shared/combobox";
 import { FormError } from "@/components/shared/form-error";
-import { formatMoney, toDecimal } from "@/lib/money";
+import { formatMoney, isMoneyString, toBase, toDecimal } from "@/lib/money";
+import { rateOn } from "@/features/currencies/rates";
 import { calculateLines, type VatTreatment } from "@/lib/tax/calculate";
 import { emptySalesLine } from "@/features/sales/documents/schemas";
 import { decimalForInput } from "@/features/sales/documents/form-defaults";
@@ -60,13 +61,18 @@ export function PurchaseDocumentForm({
   const form = useForm<PurchaseDocumentInput, unknown, PurchaseDocumentValues>({ resolver: zodResolver(purchaseDocumentSchema), defaultValues });
   const { errors } = form.formState;
   const lineArray = useFieldArray({ control: form.control, name: "lines" });
-  const [contactId, documentDate, pricesIncludeTax, isOpening, lines] = useWatch({
+  const [contactId, documentDate, pricesIncludeTax, isOpening, lines, exchangeRate] = useWatch({
     control: form.control,
-    name: ["contactId", "documentDate", "pricesIncludeTax", "isOpening", "lines"],
+    name: ["contactId", "documentDate", "pricesIncludeTax", "isOpening", "lines", "exchangeRate"],
   });
 
   const isVat = profileOn(lookups.taxProfiles, documentDate || "")?.isVat ?? false;
   const vendor = lookups.vendors.find((v) => v.id === contactId);
+  // A foreign-currency vendor's documents are in their currency, at a rate to the base.
+  const docCurrency = vendor?.currency_code ?? currency;
+  const foreign = docCurrency !== currency;
+  const recordedRate = foreign ? rateOn(lookups.exchangeRates, docCurrency, documentDate || "", currency) : null;
+  const effectiveRate = foreign ? (exchangeRate && isMoneyString(exchangeRate, 10) ? exchangeRate : recordedRate) : "1";
   const { nonVatSupplier, vatSupplierToNonVat } = supplierTreatment(isVat, vendor?.vat_status);
   const showVat = isVat && !nonVatSupplier && !isOpening;
   const showWithholding = lookups.withholdingEnabled && type !== "vendor_credit" && !isOpening;
@@ -156,6 +162,16 @@ export function PurchaseDocumentForm({
           <FieldLabel htmlFor="reference">{REFERENCE_LABELS[type]}</FieldLabel>
           <Input id="reference" {...form.register("reference")} />
         </Field>
+        {foreign ? (
+          <Field data-invalid={!!errors.exchangeRate}>
+            <FieldLabel htmlFor="exchangeRate">Exchange rate (1 {docCurrency} in {currency})</FieldLabel>
+            <Input id="exchangeRate" inputMode="decimal" className="tabular-nums" placeholder={recordedRate ?? "Required"} {...form.register("exchangeRate")} />
+            <FieldDescription>
+              {recordedRate ? `Leave empty to use ${recordedRate}, recorded for this date.` : "No rate is recorded for this date; enter one."}
+            </FieldDescription>
+            <FieldError errors={[errors.exchangeRate]} />
+          </Field>
+        ) : null}
         <Field data-invalid={!!errors.documentDate}>
           <FieldLabel htmlFor="documentDate">{kind.label} date</FieldLabel>
           <Input id="documentDate" type="date" {...form.register("documentDate")} />
@@ -397,7 +413,7 @@ export function PurchaseDocumentForm({
                     </td>
                   ) : null}
                   <td className="px-2 py-2.5 text-right tabular-nums" data-testid={`line-amount-${i}`}>
-                    {formatMoney(preview.lines[i]?.line_amount ?? "0", currency, { symbol: false })}
+                    {formatMoney(preview.lines[i]?.line_amount ?? "0", docCurrency, { symbol: false })}
                   </td>
                   <td className="px-1 py-1.5">
                     <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove line ${i + 1}`} onClick={() => lineArray.remove(i)} disabled={lineArray.fields.length <= 1}>
@@ -422,27 +438,32 @@ export function PurchaseDocumentForm({
           <Textarea id="notes" rows={3} {...form.register("notes")} />
         </Field>
         <dl className="space-y-1 rounded-lg border bg-muted/30 p-4 text-sm" aria-label="Totals">
-          <Row label={showVat ? "Purchases (net of VAT)" : "Subtotal"} value={t.subtotal} currency={currency} />
-          {!zero(t.discount_total) ? <Row label="Discount included" value={t.discount_total} currency={currency} muted /> : null}
+          <Row label={showVat ? "Purchases (net of VAT)" : "Subtotal"} value={t.subtotal} currency={docCurrency} />
+          {!zero(t.discount_total) ? <Row label="Discount included" value={t.discount_total} currency={docCurrency} muted /> : null}
           {showVat ? (
             <>
-              {!zero(t.vat_exempt_amount) ? <Row label="VAT-exempt purchases" value={t.vat_exempt_amount} currency={currency} muted /> : null}
-              {!zero(t.zero_rated_amount) ? <Row label="Zero-rated purchases" value={t.zero_rated_amount} currency={currency} muted /> : null}
-              <Row label="Input VAT" value={t.tax_total} currency={currency} />
+              {!zero(t.vat_exempt_amount) ? <Row label="VAT-exempt purchases" value={t.vat_exempt_amount} currency={docCurrency} muted /> : null}
+              {!zero(t.zero_rated_amount) ? <Row label="Zero-rated purchases" value={t.zero_rated_amount} currency={docCurrency} muted /> : null}
+              <Row label="Input VAT" value={t.tax_total} currency={docCurrency} />
             </>
           ) : null}
           <div className="my-2 border-t" />
-          <Row label="Total" value={t.total} currency={currency} strong testId="document-total" />
+          <Row label="Total" value={t.total} currency={docCurrency} strong testId="document-total" />
+          {foreign && effectiveRate ? (
+            <p className="text-right text-xs text-muted-foreground" data-testid="base-total">
+              ≈ {formatMoney(toBase(t.total, effectiveRate), currency)} at {effectiveRate}
+            </p>
+          ) : null}
           {!zero(t.withholding_total) && type !== "purchase_order" ? (
             ewtOnPayment ? (
               <>
-                <Row label="EWT to withhold on payment" value={`-${t.withholding_total}`} currency={currency} muted />
+                <Row label="EWT to withhold on payment" value={`-${t.withholding_total}`} currency={docCurrency} muted />
                 <p className="pt-1 text-xs text-muted-foreground">Recorded when you pay the bill (organization setting).</p>
               </>
             ) : (
               <>
-                <Row label="EWT withheld (2307 to issue)" value={`-${t.withholding_total}`} currency={currency} muted />
-                <Row label={type === "expense" ? "Paid" : "Payable to vendor"} value={net.toFixed(2)} currency={currency} strong />
+                <Row label="EWT withheld (2307 to issue)" value={`-${t.withholding_total}`} currency={docCurrency} muted />
+                <Row label={type === "expense" ? "Paid" : "Payable to vendor"} value={net.toFixed(2)} currency={docCurrency} strong />
               </>
             )
           ) : null}

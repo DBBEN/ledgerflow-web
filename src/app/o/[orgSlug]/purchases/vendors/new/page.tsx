@@ -26,6 +26,8 @@ export default async function NewVendorPage({ params }: { params: Promise<{ orgS
             paymentTerms={lookups.paymentTerms}
             withholdingCodes={lookups.withholdingCodes}
             withholdingEnabled={lookups.withholdingEnabled}
+            currencies={lookups.currencies}
+            baseCurrency={lookups.baseCurrency}
           />
         </CardContent>
       </Card>

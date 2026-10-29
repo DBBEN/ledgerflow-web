@@ -24,6 +24,8 @@ export function ContactForm({
   paymentTerms,
   withholdingCodes,
   withholdingEnabled,
+  currencies,
+  baseCurrency,
 }: {
   orgSlug: string;
   role: ContactRole;
@@ -32,6 +34,8 @@ export function ContactForm({
   paymentTerms: { id: string; name: string }[];
   withholdingCodes: { id: string; code: string; description: string; payee_type: string | null }[];
   withholdingEnabled: boolean;
+  currencies: { code: string; name: string }[];
+  baseCurrency: string;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -124,6 +128,28 @@ export function ContactForm({
                   </Select>
                 )}
               />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="currencyCode">Currency</FieldLabel>
+              <Controller
+                control={form.control}
+                name="currencyCode"
+                render={({ field }) => (
+                  <Select value={field.value || baseCurrency} onValueChange={(v) => field.onChange(v === baseCurrency ? "" : v)}>
+                    <SelectTrigger id="currencyCode" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {currencies.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>
+                          {c.code} · {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldDescription>Documents and payments are in this currency. It can&apos;t change once they exist.</FieldDescription>
             </Field>
             <Field data-invalid={!!errors.email}>
               <FieldLabel htmlFor="email">Email</FieldLabel>

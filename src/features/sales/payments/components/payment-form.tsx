@@ -5,23 +5,25 @@ import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/components/shared/combobox";
 import { FormError } from "@/components/shared/form-error";
-import { formatMoney, toDecimal } from "@/lib/money";
+import { formatMoney, isMoneyString, toBase, toDecimal } from "@/lib/money";
+import { rateOn, type ExchangeRate } from "@/features/currencies/rates";
 import { getPayableInvoices, savePayment, type PayableInvoice } from "../actions";
 import { PAYMENT_METHODS, paymentSchema, paymentTotals, type PaymentInput, type PaymentValues } from "../schemas";
 
 const NONE = "none";
 
 type Lookups = {
-  customers: { id: string; display_name: string; is_withholding_agent: boolean; default_sales_withholding_code_id: string | null }[];
+  customers: { id: string; display_name: string; is_withholding_agent: boolean; default_sales_withholding_code_id: string | null; currency_code: string }[];
   cashAccounts: { id: string; code: string; name: string }[];
   withholdingCodes: { id: string; code: string; description: string; rate: string | null }[];
   withholdingEnabled: boolean;
+  exchangeRates: ExchangeRate[];
 };
 
 // Suggested tax withheld on a full payment of the remaining balance: the invoice's expected
@@ -52,8 +54,16 @@ export function PaymentForm({
   const form = useForm<PaymentInput, unknown, PaymentValues>({ resolver: zodResolver(paymentSchema), defaultValues });
   const { errors } = form.formState;
   const allocations = useFieldArray({ control: form.control, name: "allocations" });
-  const [contactId, rows, amount] = useWatch({ control: form.control, name: ["contactId", "allocations", "amount"] });
+  const [contactId, rows, amount, documentDate, exchangeRate] = useWatch({
+    control: form.control,
+    name: ["contactId", "allocations", "amount", "documentDate", "exchangeRate"],
+  });
   const customer = lookups.customers.find((c) => c.id === contactId);
+  // A foreign-currency customer pays in their currency, at the rate on the payment date.
+  const docCurrency = customer?.currency_code ?? currency;
+  const foreign = docCurrency !== currency;
+  const recordedRate = foreign ? rateOn(lookups.exchangeRates, docCurrency, documentDate || "", currency) : null;
+  const effectiveRate = foreign ? (exchangeRate && isMoneyString(exchangeRate, 10) ? exchangeRate : recordedRate) : "1";
   const showWithholding = lookups.withholdingEnabled;
 
   const invoices = useQuery({
@@ -130,6 +140,16 @@ export function PaymentForm({
           <Input id="documentDate" type="date" {...form.register("documentDate")} />
           <FieldError errors={[errors.documentDate]} />
         </Field>
+        {foreign ? (
+          <Field data-invalid={!!errors.exchangeRate}>
+            <FieldLabel htmlFor="exchangeRate">Exchange rate (1 {docCurrency} in {currency})</FieldLabel>
+            <Input id="exchangeRate" inputMode="decimal" className="tabular-nums" placeholder={recordedRate ?? "Required"} {...form.register("exchangeRate")} />
+            <FieldDescription>
+              {recordedRate ? `Leave empty to use ${recordedRate}, recorded for this date.` : "No rate is recorded for this date; enter one."}
+            </FieldDescription>
+            <FieldError errors={[errors.exchangeRate]} />
+          </Field>
+        ) : null}
         <Field data-invalid={!!errors.cashAccountId}>
           <FieldLabel htmlFor="cashAccountId">Deposit to</FieldLabel>
           <Controller
@@ -217,7 +237,7 @@ export function PaymentForm({
                       </td>
                       <td className="px-3 py-2">{inv.due_date}</td>
                       <td className="px-3 py-2 text-right tabular-nums">
-                        {formatMoney(inv.balance, currency)}
+                        {formatMoney(inv.balance, docCurrency)}
                         <button type="button" className="block w-full text-right text-xs text-primary hover:underline" onClick={() => payInFull(i, inv)}>
                           Pay in full
                         </button>
@@ -280,19 +300,24 @@ export function PaymentForm({
             />
             <FieldError errors={[errors.amount]} />
           </Field>
+          {foreign && effectiveRate ? (
+            <p className="text-right text-xs text-muted-foreground" data-testid="base-amount">
+              ≈ {formatMoney(toBase(amount || "0", effectiveRate), currency)} at {effectiveRate}
+            </p>
+          ) : null}
           <div className="flex justify-between">
             <span>Applied to invoices</span>
-            <span className="tabular-nums">{formatMoney(totals.applied, currency)}</span>
+            <span className="tabular-nums">{formatMoney(totals.applied, docCurrency)}</span>
           </div>
           {!totals.withheld.isZero() ? (
             <div className="flex justify-between text-muted-foreground">
               <span>of which tax withheld (2307)</span>
-              <span className="tabular-nums">{formatMoney(totals.withheld, currency)}</span>
+              <span className="tabular-nums">{formatMoney(totals.withheld, docCurrency)}</span>
             </div>
           ) : null}
           <div className={`flex justify-between ${unapplied.isNegative() ? "text-destructive" : ""}`}>
             <span>{unapplied.isNegative() ? "Short by" : "Kept as customer credit"}</span>
-            <span className="tabular-nums" data-testid="unapplied">{formatMoney(unapplied.abs(), currency)}</span>
+            <span className="tabular-nums" data-testid="unapplied">{formatMoney(unapplied.abs(), docCurrency)}</span>
           </div>
         </div>
       </div>

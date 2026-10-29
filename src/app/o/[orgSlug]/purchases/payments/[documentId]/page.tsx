@@ -8,6 +8,7 @@ import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { can, getOrgContext } from "@/lib/org-context";
+import { trimRate } from "@/features/currencies/rates";
 import { toDecimal } from "@/lib/money";
 import { getDocumentHistory } from "@/features/audit/queries";
 import { HistoryTimeline } from "@/features/audit/components/history-timeline";
@@ -37,7 +38,8 @@ export default async function VendorPaymentPage({ params }: { params: Promise<{ 
     getPurchaseLookups(orgId),
     listAttachments(orgId, documentId),
   ]);
-  const currency = context.organization.base_currency;
+  const baseCurrency = context.organization.base_currency;
+  const currency = doc.currency_code;
   const isPayment = doc.document_type === "vendor_payment";
   const posted = doc.status === "posted";
   const canPost = can(context, "purchases.documents.post");
@@ -61,6 +63,7 @@ export default async function VendorPaymentPage({ params }: { params: Promise<{ 
               </Link>
             ) : null}
             <span>{doc.document_date}</span>
+            {currency !== baseCurrency ? <span>· {currency} at {trimRate(doc.exchange_rate)}</span> : null}
           </span>
         }
         actions={
@@ -140,7 +143,7 @@ export default async function VendorPaymentPage({ params }: { params: Promise<{ 
               <CardTitle className="text-base">Ledger entries</CardTitle>
             </CardHeader>
             <CardContent>
-              <LedgerEntries entries={entries} currency={currency} />
+              <LedgerEntries entries={entries} currency={baseCurrency} />
             </CardContent>
           </Card>
         </div>

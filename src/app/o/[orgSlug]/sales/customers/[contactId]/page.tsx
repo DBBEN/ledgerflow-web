@@ -200,7 +200,7 @@ export default async function CustomerPage({
                       </Link>
                       <StatusBadge status={d.status} documentType={d.document_type} dueDate={d.due_date} />
                       <span className="ml-auto">
-                        <Money value={d.total} currency={currency} />
+                        <Money value={d.total} currency={d.currency_code} />
                       </span>
                     </li>
                   ))}

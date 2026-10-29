@@ -5,13 +5,14 @@ import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/components/shared/combobox";
 import { FormError } from "@/components/shared/form-error";
-import { formatMoney, toDecimal } from "@/lib/money";
+import { formatMoney, isMoneyString, toBase, toDecimal } from "@/lib/money";
+import { rateOn, type ExchangeRate } from "@/features/currencies/rates";
 import { PAYMENT_METHODS, paymentTotals } from "@/features/sales/payments/schemas";
 import { getPayableBills, saveVendorPayment, type PayableBill } from "../actions";
 import { vendorPaymentSchema, type VendorPaymentInput, type VendorPaymentValues } from "../schemas";
@@ -19,9 +20,10 @@ import { vendorPaymentSchema, type VendorPaymentInput, type VendorPaymentValues 
 const NONE = "none";
 
 type Lookups = {
-  vendors: { id: string; display_name: string; default_purchase_withholding_code_id: string | null }[];
+  vendors: { id: string; display_name: string; default_purchase_withholding_code_id: string | null; currency_code: string }[];
   paidThroughAccounts: { id: string; code: string; name: string }[];
   withholdingCodes: { id: string; code: string; description: string }[];
+  exchangeRates: ExchangeRate[];
 };
 
 // EWT to withhold when paying the rest of a bill whose EWT waits for the payment: the bill's
@@ -52,8 +54,16 @@ export function VendorPaymentForm({
   const form = useForm<VendorPaymentInput, unknown, VendorPaymentValues>({ resolver: zodResolver(vendorPaymentSchema), defaultValues });
   const { errors } = form.formState;
   const allocations = useFieldArray({ control: form.control, name: "allocations" });
-  const [contactId, rows, amount] = useWatch({ control: form.control, name: ["contactId", "allocations", "amount"] });
+  const [contactId, rows, amount, documentDate, exchangeRate] = useWatch({
+    control: form.control,
+    name: ["contactId", "allocations", "amount", "documentDate", "exchangeRate"],
+  });
   const vendor = lookups.vendors.find((v) => v.id === contactId);
+  // A foreign-currency vendor pays in their currency, at the rate on the payment date.
+  const docCurrency = vendor?.currency_code ?? currency;
+  const foreign = docCurrency !== currency;
+  const recordedRate = foreign ? rateOn(lookups.exchangeRates, docCurrency, documentDate || "", currency) : null;
+  const effectiveRate = foreign ? (exchangeRate && isMoneyString(exchangeRate, 10) ? exchangeRate : recordedRate) : "1";
 
   const bills = useQuery({
     queryKey: ["payable-bills", orgSlug, contactId, paymentId ?? null],
@@ -129,6 +139,16 @@ export function VendorPaymentForm({
           <Input id="documentDate" type="date" {...form.register("documentDate")} />
           <FieldError errors={[errors.documentDate]} />
         </Field>
+        {foreign ? (
+          <Field data-invalid={!!errors.exchangeRate}>
+            <FieldLabel htmlFor="exchangeRate">Exchange rate (1 {docCurrency} in {currency})</FieldLabel>
+            <Input id="exchangeRate" inputMode="decimal" className="tabular-nums" placeholder={recordedRate ?? "Required"} {...form.register("exchangeRate")} />
+            <FieldDescription>
+              {recordedRate ? `Leave empty to use ${recordedRate}, recorded for this date.` : "No rate is recorded for this date; enter one."}
+            </FieldDescription>
+            <FieldError errors={[errors.exchangeRate]} />
+          </Field>
+        ) : null}
         <Field data-invalid={!!errors.cashAccountId}>
           <FieldLabel htmlFor="cashAccountId">Paid through</FieldLabel>
           <Controller
@@ -219,7 +239,7 @@ export function VendorPaymentForm({
                       </td>
                       <td className="px-3 py-2">{bill.due_date}</td>
                       <td className="px-3 py-2 text-right tabular-nums">
-                        {formatMoney(bill.balance, currency)}
+                        {formatMoney(bill.balance, docCurrency)}
                         <button type="button" className="block w-full text-right text-xs text-primary hover:underline" onClick={() => payInFull(i, bill)}>
                           Pay in full
                         </button>
@@ -281,19 +301,24 @@ export function VendorPaymentForm({
             <Input id="amount" inputMode="decimal" className="text-right text-base font-semibold tabular-nums" {...form.register("amount")} />
             <FieldError errors={[errors.amount]} />
           </Field>
+          {foreign && effectiveRate ? (
+            <p className="text-right text-xs text-muted-foreground" data-testid="base-amount">
+              ≈ {formatMoney(toBase(amount || "0", effectiveRate), currency)} at {effectiveRate}
+            </p>
+          ) : null}
           <div className="flex justify-between">
             <span>Applied to bills</span>
-            <span className="tabular-nums">{formatMoney(totals.applied, currency)}</span>
+            <span className="tabular-nums">{formatMoney(totals.applied, docCurrency)}</span>
           </div>
           {!totals.withheld.isZero() ? (
             <div className="flex justify-between text-muted-foreground">
               <span>of which EWT withheld (2307 to issue)</span>
-              <span className="tabular-nums">{formatMoney(totals.withheld, currency)}</span>
+              <span className="tabular-nums">{formatMoney(totals.withheld, docCurrency)}</span>
             </div>
           ) : null}
           <div className={`flex justify-between ${unapplied.isNegative() ? "text-destructive" : ""}`}>
             <span>{unapplied.isNegative() ? "Short by" : "Kept as prepayment"}</span>
-            <span className="tabular-nums" data-testid="unapplied">{formatMoney(unapplied.abs(), currency)}</span>
+            <span className="tabular-nums" data-testid="unapplied">{formatMoney(unapplied.abs(), docCurrency)}</span>
           </div>
         </div>
       </div>
