@@ -262,3 +262,87 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- A year of activity for the dashboard: monthly operating expenses (as journals until
+-- Purchases ships in Phase 3) and recurring invoices with payments.
+-- ---------------------------------------------------------------------------
+
+-- Dr expense / Cr bank journal for a month (amounts vary a little from month to month).
+create function pg_temp.expense(p_org uuid, p_date date, p_code text, p_amount numeric, p_ref text) returns void language sql as $$
+  select public.save_journal_document(p_org, null, 'journal', p_date, p_ref, null,
+    jsonb_build_array(pg_temp.line(p_org, p_code, p_amount::text, '0'), pg_temp.line(p_org, '1020', '0', p_amount::text)), true);
+$$;
+
+do $$
+declare
+  v_owner uuid := '11111111-1111-4111-8111-111111111111';
+  v_accountant uuid := '22222222-2222-4222-8222-222222222222';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+  v_nonvat uuid := (select id from public.organizations where slug = 'lakbay-design');
+  v_month date;
+  v_inv uuid;
+  v_i integer := 0;
+  v_mega uuid := (select id from public.contacts where display_name = 'Mega Corp');
+  v_kalinga uuid := (select id from public.contacts where display_name = 'Kalinga Exports');
+  v_lumina uuid := (select id from public.contacts where display_name = 'Cafe Lumina');
+  v_support uuid := (select id from public.items where name = 'Office IT support (monthly)');
+  v_crates uuid := (select id from public.items where name = 'Export packing crates');
+  v_logo uuid := (select id from public.items where name = 'Logo design package');
+begin
+  perform pg_temp.act_as(v_accountant);
+  for v_month in select generate_series(date '2026-02-01', date '2026-10-01', interval '1 month')::date loop
+    v_i := v_i + 1;
+    perform pg_temp.expense(v_vat, v_month + 27, '6100', 45000, 'Rent ' || to_char(v_month, 'Mon'));
+    perform pg_temp.expense(v_vat, v_month + 14, '6000', 38000 + (v_i % 3) * 1500, 'Payroll ' || to_char(v_month, 'Mon'));
+    perform pg_temp.expense(v_vat, v_month + 20, '6110', 9800 + (v_i % 4) * 850, 'Utilities ' || to_char(v_month, 'Mon'));
+    perform pg_temp.expense(v_vat, v_month + 9, '6120', 2899, 'Internet ' || to_char(v_month, 'Mon'));
+    perform pg_temp.expense(v_vat, v_month + 11, '6150', 3200 + (v_i % 5) * 700, 'Supplies ' || to_char(v_month, 'Mon'));
+    if v_i % 2 = 0 then
+      perform pg_temp.expense(v_vat, v_month + 17, '6130', 4500 + v_i * 250, 'Deliveries ' || to_char(v_month, 'Mon'));
+    end if;
+  end loop;
+
+  -- Monthly IT support for Mega Corp from April, paid (with 2% withheld) except the latest two.
+  for v_month in select generate_series(date '2026-04-01', date '2026-10-01', interval '1 month')::date loop
+    v_inv := (public.save_sales_document(v_vat, null, 'invoice',
+      jsonb_build_object('contact_id', v_mega, 'document_date', v_month + 1, 'payment_terms_id', pg_temp.terms(v_vat, 'Net 30')),
+      jsonb_build_array(pg_temp.sale(v_vat, v_support, '1', 'WC160')), true)).id;
+    if v_month <= date '2026-08-01' then
+      perform public.save_customer_payment(v_vat, null,
+        jsonb_build_object('contact_id', v_mega, 'document_date', v_month + 26, 'cash_account_id', pg_temp.acct(v_vat, '1020'),
+          'amount', '11000', 'payment_method', 'Bank transfer'),
+        jsonb_build_array(jsonb_build_object('target_document_id', v_inv, 'amount', '11200', 'withholding_amount', '200',
+          'withholding_code_id', pg_temp.code(v_vat, 'WC160'))));
+    end if;
+  end loop;
+
+  -- Larger export orders from Kalinga, paid on receipt.
+  for v_month in select unnest(array[date '2026-06-01', date '2026-08-01', date '2026-09-01']) loop
+    v_inv := (public.save_sales_document(v_vat, null, 'invoice', jsonb_build_object('contact_id', v_kalinga, 'document_date', v_month + 6),
+      jsonb_build_array(pg_temp.sale(v_vat, v_crates, (30 + extract(month from v_month)::integer * 4)::text)), true)).id;
+    perform public.save_customer_payment(v_vat, null,
+      jsonb_build_object('contact_id', v_kalinga, 'document_date', v_month + 20, 'cash_account_id', pg_temp.acct(v_vat, '1020'),
+        'amount', (select total::text from public.documents where id = v_inv), 'payment_method', 'Bank transfer'),
+      jsonb_build_array(jsonb_build_object('target_document_id', v_inv, 'amount', (select total::text from public.documents where id = v_inv))));
+  end loop;
+
+  -- Lakbay Design: studio costs and a monthly retainer from Cafe Lumina.
+  perform pg_temp.act_as(v_owner);
+  v_i := 0;
+  for v_month in select generate_series(date '2026-02-01', date '2026-10-01', interval '1 month')::date loop
+    v_i := v_i + 1;
+    perform pg_temp.expense(v_nonvat, v_month + 4, '6100', 12000, 'Studio rent ' || to_char(v_month, 'Mon'));
+    perform pg_temp.expense(v_nonvat, v_month + 19, '6110', 2600 + (v_i % 3) * 300, 'Utilities ' || to_char(v_month, 'Mon'));
+    perform pg_temp.expense(v_nonvat, v_month + 9, '6120', 1699, 'Internet ' || to_char(v_month, 'Mon'));
+    v_inv := (public.save_sales_document(v_nonvat, null, 'invoice', jsonb_build_object('contact_id', v_lumina, 'document_date', v_month + 2),
+      jsonb_build_array(pg_temp.sale(v_nonvat, v_logo, '1')), true)).id;
+    perform public.save_customer_payment(v_nonvat, null,
+      jsonb_build_object('contact_id', v_lumina, 'document_date', v_month + 5, 'cash_account_id', pg_temp.acct(v_nonvat, '1020'),
+        'amount', '15000', 'payment_method', 'GCash'),
+      jsonb_build_array(jsonb_build_object('target_document_id', v_inv, 'amount', '15000')));
+  end loop;
+
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;

@@ -84,6 +84,8 @@ document-level discounts; sales orders (Phase 6).
   Journal Report, Sales by Customer/Item, Purchases by Vendor; accrual and cash basis; CSV/PDF export
 - Tax reports: VAT summary, input/output VAT, percentage tax, EWT/CWT summaries, SLS/SLP CSV
 - Dashboard: receivables/payables, cash position, income vs expense, top expenses, overdue invoices
+  (delivered early with Phase 2 feedback: cash flow, income vs expense, top expenses, cash balances,
+  overdue invoices, accrual basis; left: payables once Phase 3 lands, cash-basis toggle)
 - Global search
 
 ## Phase 5 — Banking

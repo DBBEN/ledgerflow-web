@@ -16,7 +16,7 @@ export function SettingsNav({ orgSlug, items }: { orgSlug: string; items: { href
             key={item.href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={cn("rounded-md px-3 py-1.5 text-sm whitespace-nowrap hover:bg-muted", active && "bg-muted font-medium")}
+            className={cn("rounded-md px-3 py-1.5 text-sm whitespace-nowrap hover:bg-muted", active && "bg-primary/10 font-medium text-primary hover:bg-primary/10")}
           >
             {item.label}
           </Link>

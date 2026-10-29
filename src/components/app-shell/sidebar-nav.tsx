@@ -46,7 +46,7 @@ export function SidebarNav({ orgSlug, onNavigate }: { orgSlug: string; onNavigat
                     aria-current={isActive(child.href) ? "page" : undefined}
                     className={cn(
                       "rounded-md px-2 py-1.5 hover:bg-muted",
-                      isActive(child.href) && "bg-muted font-medium text-foreground",
+                      isActive(child.href) && "bg-primary/10 font-medium text-primary hover:bg-primary/10",
                     )}
                   >
                     {child.label}
@@ -64,7 +64,7 @@ export function SidebarNav({ orgSlug, onNavigate }: { orgSlug: string; onNavigat
             aria-current={isActive(item.href!) ? "page" : undefined}
             className={cn(
               "flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted",
-              isActive(item.href!) && "bg-muted font-medium",
+              isActive(item.href!) && "bg-primary/10 font-medium text-primary hover:bg-primary/10",
             )}
           >
             <Icon className="size-4" />

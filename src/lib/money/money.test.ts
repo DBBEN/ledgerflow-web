@@ -35,3 +35,15 @@ describe("money", () => {
     expect(equals("100.10", "100.1")).toBe(true);
   });
 });
+
+describe("formatCompactMoney", () => {
+  it("abbreviates thousands and millions", async () => {
+    const { formatCompactMoney } = await import(".");
+    expect(formatCompactMoney("50000")).toBe("₱50K");
+    expect(formatCompactMoney("1234567")).toBe("₱1.2M");
+    expect(formatCompactMoney("-3500")).toBe("-₱3.5K");
+    expect(formatCompactMoney("250000")).toBe("₱250K");
+    expect(formatCompactMoney("0")).toBe("₱0");
+    expect(formatCompactMoney("950.40")).toBe("₱950");
+  });
+});

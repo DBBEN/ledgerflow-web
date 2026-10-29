@@ -16,6 +16,16 @@ Entry format:
 
 ---
 
+## 20261029100500_dashboard.sql
+- What: `private.is_cash_account()`; `cash_balance(org, as_of)` (one-row table so clients read it as
+  text), `dashboard_monthly(org, from, to)` (per month: money in/out netted per document, opening
+  balances apart, accrual income and expense), `expenses_by_account(org, from, to)`. All
+  `security invoker`.
+- Why: dashboard cash flow, income vs expense and top expenses, from the ledger.
+- Data: seed gains a year of monthly operating expenses (journals until Phase 3) and recurring
+  invoices with payments, so the demo dashboard has data.
+- ERD: §5.0 build status (functions).
+
 ## 20261029100400_ar_reports.sql
 - What: `ar_aging(org, as_of)` (open AR items from the ledger with aging buckets; credits as negative
   items) and `customer_statement(org, contact, from, to)` (balance brought forward + AR activity).

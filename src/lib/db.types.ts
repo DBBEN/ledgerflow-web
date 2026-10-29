@@ -1194,6 +1194,11 @@ isOneToOne: false
 "calculate_tax_preview":
 { Args: { "p_input": Json }; Returns: Json
                            },
+"cash_balance":
+{ Args: { "p_as_of": string,"p_organization_id": string }; Returns: {
+              "balance": number
+            }[]
+                           },
 "change_tax_registration":
 { Args: { "p_effective_from": string,"p_organization_id": string,"p_percentage_tax_basis"?: string,"p_percentage_tax_enabled"?: boolean,"p_percentage_tax_rate"?: number,"p_registration_type": Database["public"]['Enums']["registration_type"],"p_vat_rate"?: number }; Returns: {
               "branch_code": string,
@@ -1307,8 +1312,18 @@ isOneToOne: false
               "credit": number,"debit": number,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"is_opening": boolean,"number": string
             }[]
                            },
+"dashboard_monthly":
+{ Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "cash_in": number,"cash_out": number,"expense": number,"income": number,"month": string,"opening_balances": number
+            }[]
+                           },
 "delete_draft_document":
 { Args: { "p_document_id": string }; Returns: undefined
+                           },
+"expenses_by_account":
+{ Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "account_id": string,"amount": number,"code": string,"name": string
+            }[]
                            },
 "get_invitation":
 { Args: { "p_token": string }; Returns: {

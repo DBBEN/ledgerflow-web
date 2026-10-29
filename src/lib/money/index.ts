@@ -65,3 +65,18 @@ export function currencySymbol(currency: string) {
 }
 
 export { Decimal };
+
+// Short axis labels: "₱50K", "₱1.2M", "-₱3.5K". Display only; never parse these back.
+export function formatCompactMoney(value: MoneyInput, currency = "PHP") {
+  const amount = toDecimal(value);
+  const abs = amount.abs();
+  const sign = amount.isNegative() && !amount.isZero() ? "-" : "";
+  const units: [Decimal, string][] = [[new D("1e9"), "B"], [new D("1e6"), "M"], [new D("1e3"), "K"]];
+  for (const [size, suffix] of units) {
+    if (abs.gte(size)) {
+      const scaled = abs.div(size).toDecimalPlaces(abs.div(size).gte(100) ? 0 : 1, Decimal.ROUND_HALF_UP);
+      return `${sign}${currencySymbol(currency)}${scaled.toString()}${suffix}`;
+    }
+  }
+  return `${sign}${currencySymbol(currency)}${abs.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toString()}`;
+}
