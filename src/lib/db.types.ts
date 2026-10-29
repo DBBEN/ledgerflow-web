@@ -1065,6 +1065,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tax_report_definitions": {
+                  Row: {
+                    "columns": NonNullable<Json>,"country_code": string,"description": string,"form_code": string | null,"id": string,"key": string,"name": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "columns"?: NonNullable<Json>,"country_code": string,"description": string,"form_code"?: string | null,"id"?: string,"key": string,"name": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "columns"?: NonNullable<Json>,"country_code"?: string,"description"?: string,"form_code"?: string | null,"id"?: string,"key"?: string,"name"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tax_report_definitions_country_code_fkey"
+      columns: ["country_code"]
+isOneToOne: false
+      referencedRelation: "tax_jurisdictions"
+      referencedColumns: ["country_code"]
+    }
+                  ]
                 },"withholding_certificate_lines": {
                   Row: {
                     "allocation_id": string | null,"certificate_id": string,"document_id": string | null,"id": string,"income_payment": number,"organization_id": string,"tax_code_id": string,"tax_withheld": number
@@ -1172,6 +1192,16 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"account_balances_at":
+{ Args: { "p_as_of": string,"p_organization_id": string }; Returns: {
+              "account_id": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"account_type": Database["public"]['Enums']["account_type"],"balance": number,"code": string,"line_kind": string,"name": string,"parent_id": string
+            }[]
+                           },
+"account_summary":
+{ Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "account_id": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"account_type": Database["public"]['Enums']["account_type"],"closing_balance": number,"code": string,"credit": number,"debit": number,"name": string,"opening_balance": number
+            }[]
+                           },
 "ap_aging":
 { Args: { "p_as_of"?: string,"p_organization_id": string }; Returns: {
               "balance": number,"bucket": string,"contact_id": string,"contact_name": string,"days_overdue": number,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"number": string,"reference": string,"total": number
@@ -1241,6 +1271,11 @@ isOneToOne: false
 "cash_balance":
 { Args: { "p_as_of": string,"p_organization_id": string }; Returns: {
               "balance": number
+            }[]
+                           },
+"cash_flow":
+{ Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "account_id": string,"amount": number,"code": string,"line_kind": string,"name": string,"section": string
             }[]
                            },
 "change_tax_registration":
@@ -1418,6 +1453,11 @@ isOneToOne: false
 "delete_draft_document":
 { Args: { "p_document_id": string }; Returns: undefined
                            },
+"expenses_by":
+{ Args: { "p_basis"?: string,"p_from": string,"p_group": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "amount": number,"document_count": number,"group_key": string,"label": string
+            }[]
+                           },
 "expenses_by_account":
 { Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
               "account_id": string,"amount": number,"code": string,"name": string
@@ -1426,6 +1466,16 @@ isOneToOne: false
 "get_invitation":
 { Args: { "p_token": string }; Returns: {
               "email": string,"expires_at": string,"organization_name": string,"role_name": string
+            }[]
+                           },
+"global_search":
+{ Args: { "p_organization_id": string,"p_query": string }; Returns: {
+              "document_type": Database["public"]['Enums']["document_type"],"id": string,"kind": string,"subtitle": string,"title": string
+            }[]
+                           },
+"ledger_lines":
+{ Args: { "p_account_id"?: string,"p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "account_id": string,"code": string,"contact_name": string,"credit": number,"debit": number,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"entry_kind": Database["public"]['Enums']["entry_kind"],"journal_entry_id": string,"journal_line_id": string,"line_no": number,"name": string,"number": string,"posted_at": string
             }[]
                            },
 "mark_document_sent":
@@ -1481,6 +1531,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"percentage_tax_summary":
+{ Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "gross_sales": number,"month": string,"rate": number,"receipts": number,"tax_accrued": number,"tax_on_receipts": number,"tax_on_sales": number
+            }[]
+                           },
 "post_document":
 { Args: { "p_document_id": string }; Returns: {
               "balance_due": number,
@@ -1534,6 +1589,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"profit_and_loss":
+{ Args: { "p_basis"?: string,"p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "account_id": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"account_type": Database["public"]['Enums']["account_type"],"amount": number,"code": string,"month": string,"name": string,"parent_id": string
+            }[]
+                           },
 "refund_credit":
 { Args: { "p_header": Json,"p_source_document_id": string }; Returns: {
               "balance_due": number,
@@ -1589,6 +1649,11 @@ isOneToOne: false
       } },
 "remove_allocation":
 { Args: { "p_allocation_id": string }; Returns: undefined
+                           },
+"sales_by":
+{ Args: { "p_basis"?: string,"p_from": string,"p_group": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "amount": number,"document_count": number,"group_key": string,"label": string,"quantity": number
+            }[]
                            },
 "save_contact":
 { Args: { "p_addresses"?: Json,"p_contact": Json,"p_contact_id": string,"p_organization_id": string,"p_persons"?: Json }; Returns: {
@@ -2078,6 +2143,21 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"vat_by_contact":
+{ Args: { "p_from": string,"p_organization_id": string,"p_side": string,"p_to": string }; Returns: {
+              "contact_id": string,"contact_name": string,"exempt": number,"gross": number,"no_vat": number,"tax": number,"taxable": number,"tin": string,"zero_rated": number
+            }[]
+                           },
+"vat_summary":
+{ Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "base": number,"code": string,"description": string,"rate": number,"side": string,"tax": number,"tax_code_id": string,"vat_treatment": Database["public"]['Enums']["vat_treatment"]
+            }[]
+                           },
+"vat_threshold_status":
+{ Args: { "p_as_of": string,"p_organization_id": string }; Returns: {
+              "registration_type": Database["public"]['Enums']["registration_type"],"sales_12m": number,"threshold": number,"warning_ratio": number
+            }[]
+                           },
 "vendor_statement":
 { Args: { "p_contact_id": string,"p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
               "credit": number,"debit": number,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"is_opening": boolean,"number": string
@@ -2135,7 +2215,12 @@ isOneToOne: false
         to: "documents"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"withholding_summary":
+{ Args: { "p_direction": string,"p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
+              "atc": string,"contact_id": string,"contact_name": string,"description": string,"income_payment": number,"rate": number,"tax_code_id": string,"tax_withheld": number,"tin": string
+            }[]
+                           }
           }
           Enums: {
             "account_subtype": "cash"|"bank"|"e_wallet"|"accounts_receivable"|"other_current_asset"|"input_tax"|"withholding_receivable"|"inventory"|"fixed_asset"|"accumulated_depreciation"|"other_asset"|"accounts_payable"|"credit_card"|"other_current_liability"|"output_tax"|"tax_payable"|"long_term_liability"|"equity"|"retained_earnings"|"opening_balance_equity"|"income"|"other_income"|"cost_of_goods_sold"|"expense"|"other_expense","account_type": "asset"|"liability"|"equity"|"income"|"expense","document_status": "draft"|"pending_approval"|"posted"|"open"|"partially_paid"|"paid"|"void"|"accepted"|"declined"|"expired"|"closed","document_type": "quote"|"sales_order"|"invoice"|"credit_note"|"customer_payment"|"customer_refund"|"purchase_order"|"bill"|"vendor_credit"|"vendor_payment"|"vendor_refund"|"expense"|"journal"|"opening_balance"|"transfer"|"bank_deposit"|"inventory_adjustment"|"transfer_order"|"assembly_order"|"work_order","entry_kind": "original"|"reversal"|"application"|"fx_revaluation","item_type": "service"|"non_inventory"|"inventory"|"assembly","member_status": "active"|"suspended","registration_type": "vat_registered"|"non_vat"|"exempt","tax_kind": "vat"|"percentage"|"withholding","vat_treatment": "vatable"|"exempt"|"zero_rated"|"non_vat_supplier"|"none"

@@ -16,6 +16,20 @@ Entry format:
 
 ---
 
+## 20261029100900_financial_reports.sql
+- What: reference table `tax_report_definitions` (RLS, read-only to members) seeded for PH;
+  `tax_jurisdictions.rules.vat_threshold_warning_ratio`. Helpers `private.fiscal_year_start`,
+  `private.cash_flow_section`, `private.is_settled_type`, `private.pnl_movements` (accrual and
+  cash basis), `private.vat_lines`; `private.is_cash_account` fixed to return false instead of
+  NULL for accounts without a system key. Report functions (all `security invoker`):
+  `profit_and_loss`, `account_balances_at`, `account_summary`, `cash_flow`, `sales_by`,
+  `expenses_by`, `ledger_lines`, `vat_summary`, `vat_by_contact`, `withholding_summary`,
+  `percentage_tax_summary`, `vat_threshold_status`, `global_search`.
+- Why: Phase 4 reports, dashboard cash basis and VAT threshold (Q18), global search; ADR-0011 for
+  the report definitions; ⚠️ Q25, Q26.
+- Data: seeds six PH tax report definitions.
+- ERD: §5.0, §5.6; rules in §6.7 and §7.4.
+
 ## 20261029100800_ap_reports.sql
 - What: `ap_aging(org, as_of)` (open AP items from the ledger with aging buckets; vendor credits and
   prepayments as negative items) and `vendor_statement(org, contact, from, to)`. Both `security invoker`.

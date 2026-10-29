@@ -181,6 +181,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 1) | Reference: `currencies`, `tax_jurisdictions`, `permissions`, `system_role_permissions`, `coa_templates`, `coa_template_accounts`, `tax_code_templates`, `document_wording_templates`, `document_type_defaults`. Tenancy: `profiles`, `organizations`, `organization_settings`, `branches`, `roles`, `role_permissions`, `organization_members`, `organization_invitations`, `audit_log`. Ledger/tax: `accounts`, `payment_terms`, `tax_profiles`, `tax_codes`, `document_sequences`, `documents`, `document_lines`, `journal_entries`, `journal_lines`; view `account_balances`. |
 | ✅ Built (Phase 2) | `contacts`, `contact_persons`, `contact_addresses`, `items`, `document_relations`, `allocations`, `withholding_certificates` and `withholding_certificate_lines` (received side), `email_messages`; the sales columns of `documents` / `document_lines`; `journal_lines.contact_id` and `open_item_document_id`. Functions `calculate_lines`, `ar_aging`, `customer_statement`, and for the dashboard `cash_balance`, `dashboard_monthly`, `expenses_by_account`. |
 | ✅ Built (Phase 3) | `attachments` (on documents; private Storage bucket `attachments`); `contacts.default_purchase_withholding_code_id`; `documents.withholding_on_payment`; `document_lines.withholding_base`; the issued side of `withholding_certificates` (`issued_date`) and document-based `withholding_certificate_lines` (`document_id`). Functions `save_purchase_document`, `save_vendor_payment`, `set_purchase_order_status`, `convert_purchase_order_to_bill`, `ap_aging`, `vendor_statement`; `apply_credit`, `remove_allocation`, `refund_credit` serve both AR and AP. |
+| ✅ Built (Phase 4) | Reference: `tax_report_definitions`. No business tables. Report functions (all `security invoker`, reading `journal_lines`): `profit_and_loss` (accrual or cash basis), `account_balances_at`, `account_summary`, `cash_flow`, `sales_by`, `expenses_by`, `ledger_lines`, `vat_summary`, `vat_by_contact`, `withholding_summary`, `percentage_tax_summary`, `vat_threshold_status`, `global_search`. |
 | ⬜ Later | `comments` (Phase 6); attachments on contacts, items and bank transactions (with their phases); `exchange_rates` (Phase 6); banking tables (Phase 5); `recurring_schedules` (Phase 6); §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -821,6 +822,7 @@ org-level copies created at onboarding. See [ADR-0004](adr/0004-tax-profile-hist
 erDiagram
   TAX_JURISDICTIONS ||--o{ TAX_CODE_TEMPLATES : "defines"
   TAX_JURISDICTIONS ||--o{ DOCUMENT_WORDING_TEMPLATES : "requires wording"
+  TAX_JURISDICTIONS ||--o{ TAX_REPORT_DEFINITIONS : "reports"
   TAX_JURISDICTIONS ||--o{ COA_TEMPLATES : "offers"
   COA_TEMPLATES ||--o{ COA_TEMPLATE_ACCOUNTS : "contains"
   ORGANIZATIONS ||--o{ TAX_PROFILES : "history of registrations"
@@ -864,6 +866,16 @@ erDiagram
     text placement "title | header | footer"
     text content "template with {{placeholders}}"
     daterange valid_during
+  }
+  TAX_REPORT_DEFINITIONS {
+    uuid id PK
+    text country_code FK
+    text key UK "vat_summary | percentage_tax | withholding_issued | withholding_received | sls | slp"
+    text name
+    text form_code "2550Q, 2551Q, 1601-EQ / QAP, SAWT, SLS, SLP"
+    text description
+    jsonb columns "[{key, label}] for the table and CSV"
+    smallint sort_order
   }
   COA_TEMPLATES {
     uuid id PK
@@ -1240,6 +1252,39 @@ subset with identical output. The shim lives in `scripts/pglite/` and is never a
 database. Tests switch users with `set local role authenticated` + JWT claims, so RLS is exercised
 exactly as through the API.
 
+### 6.7 Reports
+
+All reports are Postgres functions over `journal_lines` (`supabase/migrations/20261029100900_financial_reports.sql`),
+`security invoker` so RLS applies, returning `numeric(19,4)` that the app reads as text. The app
+turns each result into one `ReportModel` (`src/features/reports/model.ts`) that the page, the CSV and
+the PDF all render, so the three never disagree. Filters are URL parameters.
+
+- **Dates and reversals.** A reversal carries the date of the entry it reverses, so the sum of all
+  lines in a range is the books as they stand now: an edited or voided document drops out of its
+  own period, in every report.
+- **Fiscal year.** `private.fiscal_year_start(month, date)`. Income and expense accounts reset at
+  the start of the fiscal year; earlier years appear as one *retained earnings (prior years)* line
+  (§6.3). The balance sheet adds *current year earnings*.
+- **Cash basis** (P&L, sales and expenses by customer/vendor/month, dashboard income vs expenses):
+  invoices, credit notes, bills and vendor credits count when allocations settle them (payments,
+  applied credits, refunds), on the allocation date, as `line × allocated ÷ the document's AR/AP
+  amount` from its current entry. Withholding settled on a payment counts as paid. Expenses and
+  journals count on their date. Opening invoices/bills carry no income or expense.
+- **Cash flow** (indirect): net income plus the cash effect of every non-cash balance sheet
+  account, in operating (current assets and liabilities, accumulated depreciation), investing
+  (fixed and other assets) or financing (long-term liabilities, equity). Opening-balance documents
+  and opening invoices/bills are part of beginning cash. Beginning cash plus the sections equals
+  ending cash by construction; the page says so if it ever doesn't.
+- **Sales by item** reads the posted lines of current entries (the entry is built from those
+  lines, so totals agree with the ledger; pgTAP checks it). It is accrual only.
+- **Tax reports** take titles, BIR form codes and columns from `tax_report_definitions`. VAT
+  figures come from lines tagged with a VAT code (base = income/expense/asset lines, tax = the
+  code's VAT account), with the document line's treatment (`non_vat_supplier` shown apart).
+  Withholding reports list the 2307 lines; their tax equals the EWT payable / CWT receivable
+  postings. Percentage tax shows the tax on gross sales and on receipts, beside what was accrued.
+- **Row limits.** PostgREST returns at most `max_rows` (1000) rows per call; long detail reports
+  (journal, account transactions) read page by page (`fetchAll`).
+
 ## 7. Tax engine
 
 ### 7.1 Where it runs
@@ -1312,11 +1357,12 @@ acknowledgement number, serial range) must be confirmed** ⚠️ Q3.
 
 ### 7.4 Tax reports (Phase 4)
 
-VAT summary (2550Q basis), output/input VAT by period, percentage tax (2551Q basis), EWT summary
-(0619-E/1601-EQ basis), CWT received (SAWT basis), EWT issued (QAP basis), and Summary List of
-Sales / Purchases (SLS/SLP) as CSV. All built from `journal_lines` tagged with `tax_code_id`, with
-contact TIN/name from `contacts`. Report column layouts come from reference data so they can change
-without code changes.
+Built in Phase 4 (§6.7): VAT summary (2550Q basis), percentage tax (2551Q basis), EWT issued per
+payee and ATC (1601-EQ / QAP basis), CWT received (SAWT basis), and the Summary Lists of Sales and
+Purchases (SLS/SLP), each on screen, as CSV and as PDF. Titles, form codes and column layouts come
+from `tax_report_definitions`. They are working figures from the books, not BIR's file formats
+(DAT files, eBIRForms) ⚠️ Q25. The dashboard warns a non-VAT organization when its sales over 12
+months reach `vat_threshold_warning_ratio` (0.8) of `vat_threshold` (Q18).
 
 ## 8. Posting rules
 
@@ -1487,10 +1533,12 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q15 | Sales to government: 5% final VAT withheld by government payors. Needed in Phase 2? | Not in Phase 2; the withholding code `kind` can later include `vat_withholding`. |
 | Q16 | Senior citizen / PWD discounts (20% + VAT exemption) for retail. Needed? | Out of scope until requested. |
 | Q17 | VAT on customer advances (deposits before invoicing). | Advances are unapplied payments in AR with no VAT until invoiced. |
-| Q18 | Threshold monitoring: warn a non-VAT org approaching the ₱3,000,000 VAT threshold? | Dashboard warning in Phase 4, threshold in `tax_jurisdictions.rules`. |
+| Q18 | Threshold monitoring: warn a non-VAT org approaching the ₱3,000,000 VAT threshold? Over which 12 months, and on sales or receipts? | Dashboard warning at 80% of the threshold (`tax_jurisdictions.rules`), on sales net of credit notes over the last 12 months. |
 | Q19 | Percentage tax on the collection basis: post an accrual per payment, or only report it (and let the user post a monthly journal)? | Report only (Phase 4); nothing is posted for this basis today. |
 | Q20 | Credit memos after the EOPT Act: required title, wording and fields (reference to the original invoice, reason)? | Printed as "CREDIT MEMO" with the customer, lines, VAT breakdown and notes; the original invoice is linked but not printed. |
 | Q21 | 2307 "income payment": taken from the withholding the customer applied ÷ the ATC rate. Should it instead come from the invoice's net amount for the portion paid? | Withheld ÷ rate (matches when the customer withholds exactly the ATC rate). |
+| Q25 | SLS / SLP / QAP / SAWT: BIR takes these as DAT files from its own tools (RELIEF, Alphalist data entry). Should LedgerFlow produce those files, and in which version? Do purchases need the goods / services / capital goods split? | We produce the figures per contact on screen, CSV and PDF only, without the goods / services split. |
+| Q26 | Percentage tax on gross receipts: is the withholding a customer deducts part of the receipts for the 2551Q? | Yes; receipts are the amounts payments settled on invoices, withholding included. |
 
 **Decided by the product owner (2026-10-29):**
 

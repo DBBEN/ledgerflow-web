@@ -12,7 +12,10 @@ export function SidebarNav({ orgSlug, onNavigate }: { orgSlug: string; onNavigat
   const isActive = (href: string) => {
     const full = base + href;
     const section = full.split("/").slice(0, 4).join("/");
-    return href.startsWith("/settings") ? pathname.startsWith(section) : pathname === full || pathname.startsWith(`${full}/`);
+    if (href.startsWith("/settings")) return pathname.startsWith(section);
+    // "All reports" is the parent of every report page; only highlight it on the index.
+    if (href === "/reports") return pathname === full;
+    return pathname === full || pathname.startsWith(`${full}/`);
   };
 
   return (

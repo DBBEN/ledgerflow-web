@@ -12,8 +12,8 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 0 | Plan: architecture, ERD, posting rules, ADRs | ✅ approved 2026-10-28 |
 | 1 | Foundation | ✅ approved 2026-10-28 |
 | 2 | Sales | ✅ approved 2026-10-29 |
-| 3 | Purchases | 🟨 built, in review |
-| 4 | Reports & Dashboard | ⬜ |
+| 3 | Purchases | ✅ approved 2026-10-29 |
+| 4 | Reports & Dashboard | 🟨 built, in review |
 | 5 | Banking | ⬜ |
 | 6 | Advanced | ⬜ |
 | 7+ | Inventory, BOM, manufacturing | ⬜ (design only) |
@@ -73,7 +73,7 @@ Not in Phase 2 (moved): percentage tax on the collection basis (Phase 4 report, 
 PDF/email and payment reminders (Phase 6); attachments and comments (Phase 3, with receipts);
 document-level discounts; sales orders (Phase 6).
 
-## Phase 3 — Purchases 🟨 built, in review
+## Phase 3 — Purchases ✅
 - [x] Vendors (same contacts table; usual ATC we withhold, VAT status), CSV import/export, vendor
       page with payables and statement
 - [x] Purchase orders (draft → issued/numbered → converted to bill or closed; PDF)
@@ -99,18 +99,34 @@ Not in Phase 3 (moved): comments on documents (Phase 6); EWT reduction on vendor
 attachments on sales documents in the UI (the table and policies support it); recurring bills
 (Phase 6).
 
-## Phase 4 — Reports & Dashboard
+## Phase 4 — Reports & Dashboard 🟨 built, in review
 Must have (product owner, 2026-10-29): **Profit & Loss, Balance Sheet, Cash Flow Statement**, a
 **Sales report** and an **Expenses report**. The rest below are add-ons.
-- Core statements: P&L, Balance Sheet, Cash Flow Statement (indirect); accrual and cash basis;
-  CSV/PDF export
-- Sales: by customer, by item, by month; Expenses: by account (category), by vendor, by month
-- Add-ons: Trial Balance, General Ledger, Account Transactions, Journal Report, Purchases by Vendor
-- Tax reports: VAT summary, input/output VAT, percentage tax, EWT/CWT summaries, SLS/SLP CSV
-- Dashboard: receivables/payables, cash position, income vs expense, top expenses, overdue invoices
-  (delivered early with Phase 2 feedback: cash flow, income vs expense, top expenses, cash balances,
-  overdue invoices, accrual basis; left: payables once Phase 3 lands, cash-basis toggle)
-- Global search
+- [x] Reports page grouped by business overview, sales, expenses, accountant and taxes; filters in
+      the URL (period presets on the fiscal year, custom range, as-of date, basis, grouping,
+      account, comparison); every report exports to CSV and PDF (`reports.financial.export`)
+- [x] Profit and loss: accrual or cash basis, total or by month, compared with a year earlier;
+      accounts drill down to their transactions
+- [x] Balance sheet with current year earnings and prior years' retained earnings, compared with a
+      year earlier
+- [x] Cash flow statement (indirect), reconciling beginning to ending cash
+- [x] Sales by customer, item (with quantities) or month; Expenses by category, vendor or month;
+      accrual or cash basis
+- [x] Add-ons: trial balance, general ledger, account transactions with running balance, journal
+      report
+- [x] Tax reports: VAT summary (2550Q), percentage tax (2551Q), EWT issued (1601-EQ / QAP), CWT
+      received (SAWT), summary lists of sales and purchases (SLS/SLP); titles and columns from
+      `tax_report_definitions` (⚠️ Q25)
+- [x] Dashboard: cash-basis toggle on income vs expenses; VAT threshold warning for non-VAT
+      organizations (Q18)
+- [x] Global search (contacts, documents, items, accounts) in the header; "/" focuses it
+- [x] Tests: pgTAP 17 files / 289 assertions (statements on both bases, fiscal year rollover, cash
+      flow identity, sales/expenses, ledger detail, VAT, withholding, percentage tax, threshold,
+      search, isolation), Vitest periods, Playwright reports flow and search
+
+Not in Phase 4 (moved): purchases by item (purchases mostly post to accounts, not items; Phase 7
+with inventory); BIR DAT files for SLS/SLP/QAP/SAWT (⚠️ Q25); scheduled or emailed reports
+(Phase 6); custom report builder (parking lot).
 
 ## Phase 5 — Banking
 - Bank, e-wallet, credit card, cash accounts; transfers

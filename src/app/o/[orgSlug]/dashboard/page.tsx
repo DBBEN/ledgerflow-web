@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2Icon, CircleIcon } from "lucide-react";
+import { CheckCircle2Icon, CircleIcon, TriangleAlertIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Money } from "@/components/shared/money";
 import { PageHeader } from "@/components/shared/page-header";
@@ -9,7 +10,9 @@ import { formatMoney, sum, toDecimal } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { listAccounts } from "@/features/accountant/accounts/queries";
 import { SUBTYPE_LABELS } from "@/features/accountant/accounts/schemas";
-import { cashAccounts, getCashFlow, getIncomeExpense, getTopExpenses, parsePeriod } from "@/features/dashboard/queries";
+import { cashAccounts, getCashFlow, getIncomeExpense, getTopExpenses, getVatThresholdWarning, parsePeriod } from "@/features/dashboard/queries";
+import { orgToday } from "@/features/reports/params";
+import { BasisSelect } from "@/features/dashboard/components/basis-select";
 import { CashFlowChart } from "@/features/dashboard/components/cash-flow-chart";
 import { IncomeExpenseChart } from "@/features/dashboard/components/income-expense-chart";
 import { PeriodSelect } from "@/features/dashboard/components/period-select";
@@ -23,19 +26,20 @@ export default async function DashboardPage({
   searchParams,
 }: {
   params: Promise<{ orgSlug: string }>;
-  searchParams: Promise<{ cf?: string; ie?: string; te?: string }>;
+  searchParams: Promise<{ cf?: string; ie?: string; te?: string; ieb?: string }>;
 }) {
   const [{ orgSlug }, sp] = await Promise.all([params, searchParams]);
   const context = await getOrgContext(orgSlug);
   const orgId = context.organization.id;
   const currency = context.organization.base_currency;
   const periods = { cf: parsePeriod(sp.cf, 12), ie: parsePeriod(sp.ie, 12), te: parsePeriod(sp.te, 6) };
+  const ieBasis = sp.ieb === "cash" ? "cash" : "accrual";
   const supabase = await createClient();
 
-  const [accounts, cashFlow, incomeExpense, topExpenses, drafts, opening, members, customers, aging, apAging] = await Promise.all([
+  const [accounts, cashFlow, incomeExpense, topExpenses, drafts, opening, members, customers, aging, apAging, vatWarning] = await Promise.all([
     listAccounts(orgId),
     getCashFlow(orgId, periods.cf),
-    getIncomeExpense(orgId, periods.ie),
+    getIncomeExpense(orgId, periods.ie, ieBasis),
     getTopExpenses(orgId, periods.te),
     supabase.from("documents").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "draft"),
     supabase.from("documents").select("status").eq("organization_id", orgId).eq("document_type", "opening_balance").neq("status", "void").maybeSingle(),
@@ -43,6 +47,7 @@ export default async function DashboardPage({
     supabase.from("contacts").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("is_customer", true),
     supabase.rpc("ar_aging", { p_organization_id: orgId }).select("document_id, number, contact_name, bucket, balance::text, days_overdue"),
     supabase.rpc("ap_aging", { p_organization_id: orgId }).select("document_id, bucket, balance::text"),
+    getVatThresholdWarning(orgId, orgToday(context.organization.timezone)),
   ]);
 
   const banks = cashAccounts(accounts);
@@ -63,6 +68,17 @@ export default async function DashboardPage({
   return (
     <>
       <PageHeader title={context.organization.name} description="Figures come from posted transactions in your ledger." />
+
+      {vatWarning ? (
+        <Alert className="mb-6">
+          <TriangleAlertIcon />
+          <AlertTitle>{vatWarning.over ? "Sales have passed the VAT threshold" : "Sales are nearing the VAT threshold"}</AlertTitle>
+          <AlertDescription>
+            Sales in the last 12 months are {formatMoney(vatWarning.sales, currency)}, {vatWarning.share}% of the{" "}
+            {formatMoney(vatWarning.threshold, currency)} threshold. Ask your accountant whether you need to register for VAT.
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Stat label="Cash and bank" value={<Money value={cash} currency={currency} />} />
@@ -114,8 +130,9 @@ export default async function DashboardPage({
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Income and expenses</CardTitle>
-            <CardDescription>Accrual basis, excluding VAT</CardDescription>
-            <CardAction>
+            <CardDescription>{ieBasis === "cash" ? "Cash basis" : "Accrual basis"}, excluding VAT</CardDescription>
+            <CardAction className="flex gap-1">
+              <BasisSelect param="ieb" value={ieBasis} label="Income and expenses" />
               <PeriodSelect param="ie" value={periods.ie} label="Income and expenses" />
             </CardAction>
           </CardHeader>

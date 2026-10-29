@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { BookOpenCheckIcon, LockIcon } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -6,6 +7,7 @@ import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { OrgSwitcher } from "@/components/app-shell/org-switcher";
 import { SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { UserMenu } from "@/components/app-shell/user-menu";
+import { SearchBox } from "@/features/search/components/search-box";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 
 export default async function OrgLayout({
@@ -33,8 +35,12 @@ export default async function OrgLayout({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
           <MobileNav orgSlug={orgSlug} switcher={switcher} />
-          <div className="min-w-0 flex-1 truncate text-sm text-muted-foreground lg:hidden">{organization.name}</div>
-          <div className="hidden flex-1 lg:block" />
+          <div className="hidden max-w-40 min-w-0 truncate text-sm text-muted-foreground sm:block lg:hidden">{organization.name}</div>
+          <div className="flex min-w-0 flex-1 justify-end sm:justify-start">
+            <Suspense>
+              <SearchBox orgSlug={orgSlug} />
+            </Suspense>
+          </div>
           {organization.lock_date ? (
             <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:flex" title="Transactions on or before this date are locked">
               <LockIcon className="size-3" />

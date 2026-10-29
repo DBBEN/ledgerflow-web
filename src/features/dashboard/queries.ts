@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { sum, toDecimal } from "@/lib/money";
 import type { AccountRow } from "@/features/accountant/accounts/queries";
+import { monthsIn } from "@/features/reports/periods";
 
 export const PERIOD_OPTIONS = [3, 6, 12] as const;
 export type PeriodMonths = (typeof PERIOD_OPTIONS)[number];
@@ -60,13 +61,30 @@ export async function getCashFlow(organizationId: string, months: PeriodMonths) 
 
 export type IncomeExpensePoint = { month: string; income: string; expense: string };
 
-export async function getIncomeExpense(organizationId: string, months: PeriodMonths) {
+// Accrual figures come from dashboard_monthly; cash-basis ones from profit_and_loss, whose
+// months are filled in here so the chart keeps every month of the range.
+export async function getIncomeExpense(organizationId: string, months: PeriodMonths, basis: "accrual" | "cash" = "accrual") {
   const supabase = await createClient();
   const { from, to } = periodRange(months);
-  const { data } = await supabase
-    .rpc("dashboard_monthly", { p_organization_id: organizationId, p_from: from, p_to: to })
-    .select("month, income::text, expense::text");
-  const points: IncomeExpensePoint[] = (data ?? []).map((r) => ({ month: r.month, income: r.income, expense: r.expense }));
+  let points: IncomeExpensePoint[];
+  if (basis === "cash") {
+    const { data } = await supabase
+      .rpc("profit_and_loss", { p_organization_id: organizationId, p_from: from, p_to: to, p_basis: "cash" })
+      .select("month, account_type, amount::text");
+    points = monthsIn({ from, to }).map((month) => {
+      const rows = (data ?? []).filter((r) => r.month === month);
+      return {
+        month,
+        income: sum(rows.filter((r) => r.account_type === "income").map((r) => r.amount)).toFixed(2),
+        expense: sum(rows.filter((r) => r.account_type === "expense").map((r) => r.amount)).toFixed(2),
+      };
+    });
+  } else {
+    const { data } = await supabase
+      .rpc("dashboard_monthly", { p_organization_id: organizationId, p_from: from, p_to: to })
+      .select("month, income::text, expense::text");
+    points = (data ?? []).map((r) => ({ month: r.month, income: r.income, expense: r.expense }));
+  }
   return {
     points,
     income: sum(points.map((p) => p.income)).toFixed(2),
@@ -103,4 +121,19 @@ export function cashAccounts(accounts: AccountRow[]) {
   return accounts
     .filter((a) => a.isActive && (CASH_SUBTYPES.has(a.accountSubtype) || a.systemKey === "undeposited_funds"))
     .map((a) => ({ id: a.id, code: a.code, name: a.name, subtype: a.accountSubtype, balance: toDecimal(a.balance).toFixed(2) }));
+}
+
+// Q18: a non-VAT organization whose sales over the last 12 months reach the warning share of
+// the VAT threshold (both from tax_jurisdictions.rules).
+export async function getVatThresholdWarning(organizationId: string, today: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .rpc("vat_threshold_status", { p_organization_id: organizationId, p_as_of: today })
+    .select("registration_type, threshold::text, warning_ratio::text, sales_12m::text")
+    .maybeSingle();
+  if (!data || data.registration_type === "vat_registered" || !data.threshold) return null;
+  const threshold = toDecimal(data.threshold);
+  const sales = toDecimal(data.sales_12m);
+  if (threshold.isZero() || sales.lt(threshold.times(toDecimal(data.warning_ratio)))) return null;
+  return { threshold: threshold.toFixed(2), sales: sales.toFixed(2), share: sales.div(threshold).times(100).toFixed(0), over: sales.gte(threshold) };
 }
