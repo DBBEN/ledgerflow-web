@@ -1261,7 +1261,7 @@ which `npm run fixtures:sql` generates from the same file ([ADR-0005](adr/0005-c
    - Org profile `non_vat` / `exempt` → treatment forced to `none`; VAT fields hidden; no VAT posted.
    - Purchases by a VAT org from a contact with `vat_status` `non_vat` or `exempt` → no input VAT
      (`non_vat_supplier`); full amount goes to the expense/asset account. `unknown` is treated as
-     a VAT supplier (the line's VAT code decides). ⚠️ Q24
+     a VAT supplier (the line's VAT code decides). Decided: Q24
    - Purchases by a `non_vat` org → any VAT on the supplier's invoice is part of cost: the line is
      entered gross and posts entirely to the expense/asset account. If the supplier is
      VAT-registered, the engine gets `supplier_vat_rate` (from `tax_jurisdictions.rules`) and the
@@ -1279,7 +1279,11 @@ which `npm run fixtures:sql` generates from the same file ([ADR-0005](adr/0005-c
      customer payment allocation.
    - Purchases: posted on the bill (default) or on the payment, per `organization_settings.ewt_recognition`,
      copied to `documents.withholding_on_payment` when the bill is posted. Expenses always post EWT.
-     Vendor credits carry no withholding. ⚠️ Q4, Q23
+     Vendor credits carry no withholding (Q23, decided): correct the bill instead. ⚠️ Q4
+     To add automatic reduction later, nothing in the schema changes: let `vendor_credit` lines keep
+     their `withholding_code_id` / `withholding_base`, include `vendor_credit` in `v_wht_posted` in
+     `private.build_purchase_entry` (its `v_sign = -1` already reverses the EWT payable line), and let
+     `private.record_document_withholding` write negative 2307 lines on the vendor's certificate.
    - Each posted EWT amount becomes a 2307 line on the vendor's quarterly certificate
      (`direction = issued`): income payment = the line's `withholding_base` for bills and expenses,
      withheld ÷ rate for payments (as Q21).
@@ -1487,9 +1491,14 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q19 | Percentage tax on the collection basis: post an accrual per payment, or only report it (and let the user post a monthly journal)? | Report only (Phase 4); nothing is posted for this basis today. |
 | Q20 | Credit memos after the EOPT Act: required title, wording and fields (reference to the original invoice, reason)? | Printed as "CREDIT MEMO" with the customer, lines, VAT breakdown and notes; the original invoice is linked but not printed. |
 | Q21 | 2307 "income payment": taken from the withholding the customer applied ÷ the ATC rate. Should it instead come from the invoice's net amount for the portion paid? | Withheld ÷ rate (matches when the customer withholds exactly the ATC rate). |
-| Q22 | BIR Form 2307 we issue: may a system-generated layout with the form's data (payee, payor, ATC, monthly income payments, tax withheld) be given to vendors, or must it be transcribed to the official form / eBIRForms? | We print a "2307 data" PDF in the form's Part I–III layout and say it is for completing the official form. |
-| Q23 | Vendor credit on a bill whose EWT was posted on the bill: should the EWT (and the 2307) be reduced? | Not automatically. Vendor credits carry no withholding; correct the bill (edit re-posts EWT and the 2307 line) instead. |
-| Q24 | Supplier with unknown VAT status: claim input VAT if the supplier's invoice shows it? | Yes, the line's VAT code decides; only `non_vat` / `exempt` suppliers block input VAT. |
+
+**Decided by the product owner (2026-10-29):**
+
+| # | Question | Decision |
+|---|---|---|
+| Q22 | BIR Form 2307 we issue: may the system's own layout be given to vendors? | No. BIR prescribes the form, so the figures are copied onto the official BIR Form 2307. The app prints a **2307 worksheet** (Part I–III data, no signature block) titled "not the official form". |
+| Q23 | Vendor credit on a bill whose EWT was posted on the bill: reduce the EWT and the 2307? | Not for now: correct the bill instead (an edit re-posts EWT and the 2307 line). Kept easy to add later, see §7.2 step 4. |
+| Q24 | Supplier with unknown VAT status: claim input VAT? | Each entry decides: the user picks prices tax-inclusive or exclusive and a VAT code per line. The contact's `vat_status` stays on record and still blocks input VAT for `non_vat` / `exempt` suppliers, since their invoices carry no claimable VAT; `unknown` lets the line's VAT code decide. |
 
 **Engineering assumptions:**
 

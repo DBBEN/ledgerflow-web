@@ -84,8 +84,8 @@ document-level discounts; sales orders (Phase 6).
 - [x] Vendor payments: partial, several bills, EWT on payment, prepayments kept as open debits,
       edit and void
 - [x] Vendor credits applied to bills and refunded; prepayments applied or refunded the same way
-- [x] 2307 issued: per vendor and quarter from bills, expenses and payments; mark issued; "2307
-      data" PDF in the form's layout (⚠️ Q22)
+- [x] 2307 issued: per vendor and quarter from bills, expenses and payments; mark issued; 2307
+      worksheet PDF for copying onto the official form (Q22 decided)
 - [x] Non-VAT buyers: supplier VAT is cost, EWT base net of VAT (tax engine `supplier_vat_rate`,
       two new golden fixtures)
 - [x] AP aging (summary and detail, CSV); dashboard payables tile
@@ -95,13 +95,17 @@ document-level discounts; sales orders (Phase 6).
       EWT on bill and on payment, non-VAT buyer, permissions, isolation), Vitest, Playwright
       purchase flow (bill → payment → 2307 PDF; expense with receipt upload)
 
-Not in Phase 3 (moved): comments on documents (Phase 6); EWT reduction on vendor credits (⚠️ Q23);
+Not in Phase 3 (moved): comments on documents (Phase 6); EWT reduction on vendor credits (Q23: edit the bill for now; extension path in ARCHITECTURE §7.2);
 attachments on sales documents in the UI (the table and policies support it); recurring bills
 (Phase 6).
 
 ## Phase 4 — Reports & Dashboard
-- P&L, Balance Sheet, Cash Flow (indirect), Trial Balance, General Ledger, Account Transactions,
-  Journal Report, Sales by Customer/Item, Purchases by Vendor; accrual and cash basis; CSV/PDF export
+Must have (product owner, 2026-10-29): **Profit & Loss, Balance Sheet, Cash Flow Statement**, a
+**Sales report** and an **Expenses report**. The rest below are add-ons.
+- Core statements: P&L, Balance Sheet, Cash Flow Statement (indirect); accrual and cash basis;
+  CSV/PDF export
+- Sales: by customer, by item, by month; Expenses: by account (category), by vendor, by month
+- Add-ons: Trial Balance, General Ledger, Account Transactions, Journal Report, Purchases by Vendor
 - Tax reports: VAT summary, input/output VAT, percentage tax, EWT/CWT summaries, SLS/SLP CSV
 - Dashboard: receivables/payables, cash position, income vs expense, top expenses, overdue invoices
   (delivered early with Phase 2 feedback: cash flow, income vs expense, top expenses, cash balances,

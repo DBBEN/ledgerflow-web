@@ -18,8 +18,6 @@ const s = StyleSheet.create({
   td: { paddingVertical: 4, borderBottomWidth: 0.5, borderColor: "#ddd" },
   total: { fontFamily: "Helvetica-Bold", paddingVertical: 4, borderTopWidth: 1, borderColor: "#333" },
   note: { marginTop: 18, fontSize: 7.5, color: "#555" },
-  sign: { marginTop: 36, flexDirection: "row", justifyContent: "space-between" },
-  line: { borderTopWidth: 0.75, borderColor: "#333", width: 220, paddingTop: 3, textAlign: "center", fontSize: 8 },
 });
 
 const COLS = [{ flex: 1 }, { width: 50 }, { width: 70, textAlign: "right" as const }, { width: 70, textAlign: "right" as const }, { width: 70, textAlign: "right" as const }, { width: 75, textAlign: "right" as const }, { width: 70, textAlign: "right" as const }];
@@ -31,11 +29,11 @@ function CertificatePdf({ c }: { c: IssuedCertificate }) {
     return d.toLocaleDateString("en-PH", { month: "short", timeZone: "UTC" });
   });
   return (
-    <Document title={`2307 ${c.payee.name} ${quarterLabel(c.periodFrom)}`} author={c.payor.name}>
+    <Document title={`2307 worksheet ${c.payee.name} ${quarterLabel(c.periodFrom)}`} author={c.payor.name}>
       <Page size="A4" orientation="landscape" style={s.page}>
-        <Text style={s.title}>Certificate of Creditable Tax Withheld at Source</Text>
+        <Text style={s.title}>BIR Form 2307 worksheet — not the official form</Text>
         <Text style={s.subtitle}>
-          Data for BIR Form 2307 · For the period {c.periodFrom} to {c.periodTo} ({quarterLabel(c.periodFrom)})
+          Certificate of Creditable Tax Withheld at Source · For the period {c.periodFrom} to {c.periodTo} ({quarterLabel(c.periodFrom)})
         </Text>
 
         <View style={[s.row, { gap: 12 }]}>
@@ -86,13 +84,9 @@ function CertificatePdf({ c }: { c: IssuedCertificate }) {
           </View>
         </View>
 
-        <View style={s.sign}>
-          <Text style={s.line}>Payor / authorized representative</Text>
-          <Text style={s.line}>Payee / authorized representative</Text>
-        </View>
         <Text style={s.note}>
-          Amounts in PHP. Prepared from the payor&apos;s books for completing the official BIR Form 2307; confirm with your accountant whether this
-          layout may be given to the payee as is.{c.certificateNo ? ` Reference no. ${c.certificateNo}.` : ""}
+          Amounts in PHP. Worksheet prepared from the payor&apos;s books. This is not the BIR form: copy these figures onto the official BIR
+          Form 2307, which is signed and given to the payee.{c.certificateNo ? ` Reference no. ${c.certificateNo}.` : ""}
         </Text>
       </Page>
     </Document>
