@@ -112,6 +112,8 @@ webhook must reach `/api/payments/paymongo/webhook` (use a tunnel such as ngrok 
 | Start it again | `npx supabase start` |
 | Re-apply migrations + seed on an empty DB | `npx supabase db reset` |
 | Wipe everything, including data volumes | `npx supabase stop --no-backup`, then `npx supabase start` |
+| After pulling new code (apply new migrations, keep your data) | `npx supabase migration up --local` |
+| See which migrations the local DB is missing | `npx supabase migration list --local` |
 | After changing a migration | `npx supabase db reset`, `npm run db:test`, `npm run db:types` |
 
 ## Without Docker
@@ -137,5 +139,8 @@ requires Docker.
   `npx supabase stop --no-backup` and start again.
 - **Seed or migration error on start**: run `npx supabase db reset` to see the full error; the
   migration that failed is named in the output.
+- **404 right after saving a document, or "column … does not exist"**: the code is newer than
+  the local database. Run `npx supabase migration list --local`; apply the missing ones with
+  `npx supabase migration up --local` (keeps data) or `npx supabase db reset` (fresh seed).
 - **Login fails with "Invalid API key"**: the key in `.env.local` is from a different machine or
   stack. Copy it again from `npx supabase status` and restart `npm run dev`.

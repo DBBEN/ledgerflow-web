@@ -50,13 +50,15 @@ export type JournalDocument = {
 
 export async function getJournalDocument(organizationId: string, documentId: string): Promise<JournalDocument | null> {
   const supabase = await createClient();
-  const { data: doc } = await supabase
+  const { data: doc, error } = await supabase
     .from("documents")
     .select("id, document_type, number, status, document_date, reference, notes, void_reason")
     .eq("organization_id", organizationId)
     .eq("id", documentId)
     .in("document_type", ["journal", "opening_balance"])
     .maybeSingle();
+  // A failed query (e.g. a migration not applied yet) is an error, not a missing document.
+  if (error) throw new Error(error.message);
   if (!doc) return null;
 
   const { data: lines } = await supabase
