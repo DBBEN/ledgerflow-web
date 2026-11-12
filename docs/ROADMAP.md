@@ -15,8 +15,8 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 3 | Purchases | ✅ approved 2026-10-29 |
 | 4 | Reports & Dashboard | ✅ approved 2026-10-29 |
 | 5 | Banking | ✅ approved 2026-10-29 |
-| 6 | Advanced | ✅ approved 2026-11-12 (follow-ups below in progress) |
-| 7 | Inventory & manufacturing | ⬜ |
+| 6 | Advanced | ✅ approved 2026-11-12 (follow-ups below built) |
+| 7 | Inventory & manufacturing | 🟨 built, in review |
 | 8 | Point of sale | ⬜ |
 
 ## Phase 0 — Plan ✅
@@ -242,7 +242,11 @@ working assumptions stay in place until then.
       `attachments.files.manage`. Files are added after the first save (the card is on the
       document page, not the form).
 
-## Phase 7 — Inventory & manufacturing
+## Phase 7 — Inventory & manufacturing 🟨 built, in review
+Built 2026-11-12, one commit per part (items and processes, fleet, stock, production). Totals at
+the end: pgTAP 32 files / 536 assertions (Docker and PGlite), Vitest 91 tests, Playwright 29
+tests, all passing on the local stack with the seed.
+
 The *Items* menu becomes **Inventory**, holding Items, Warehouses / locations, Stock (on hand,
 adjustments, transfers), BOMs, Processes, Fleet and Production. Design: ARCHITECTURE §5.7,
 ADR-0010 (weighted average by default, FIFO as an option), posting rules §8.4.
@@ -267,6 +271,20 @@ ADR-0010 (weighted average by default, FIFO as an option), posting rules §8.4.
 - [x] **Fleet:** delivery vehicles (plate, driver, capacity; used on transfers) and machines /
       equipment (status, the process they run, hourly rate). Built: `/inventory/fleet`.
 - Later: lots and serial numbers, units-of-measure conversions, back orders.
+
+To decide at this review:
+- ⚠️ Q21 (ARCHITECTURE §10): stock is costed when a document posts; a backdated bill does not
+  recost sales already made, and with FIFO a bill whose stock was sold can't be voided or edited
+  first. Is that acceptable, or is a recost job needed?
+- Production is one step (materials in, finished goods out on completion). Multi-step work orders
+  with work in progress and production variances wait until requested.
+- Applied Production Costs (5200) is credited with the process costs absorbed into stock; the
+  real labor and machine costs are expensed as usual. The accountant should confirm this
+  presentation (a contra expense under cost of sales).
+- Staff may create income accounts (sales categories) from the item form; only accountants
+  manage the rest of the chart. Keep, or limit to accountants?
+- Not yet in the forms: choosing a warehouse per line (one warehouse per document for now), lots
+  and serial numbers, and stock reorder points.
 
 ## Phase 8 — Point of sale
 After Phase 7, so the till shows stock on hand and each sale deducts stock. Details in the
