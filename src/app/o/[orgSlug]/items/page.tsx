@@ -28,9 +28,9 @@ export default async function ItemsPage({
   searchParams,
 }: {
   params: Promise<{ orgSlug: string }>;
-  searchParams: Promise<{ archived?: string }>;
+  searchParams: Promise<{ archived?: string; new?: string }>;
 }) {
-  const [{ orgSlug }, { archived }] = await Promise.all([params, searchParams]);
+  const [{ orgSlug }, { archived, new: openNew }] = await Promise.all([params, searchParams]);
   const context = await getOrgContext(orgSlug);
   const orgId = context.organization.id;
   const supabase = await createClient();
@@ -69,6 +69,7 @@ export default async function ItemsPage({
               <>
                 <CsvImportDialog title="Import items" columns={ITEM_CSV_COLUMNS} onImport={importItems.bind(null, orgSlug)} />
                 <ItemDialog
+                  defaultOpen={openNew === "item"}
                   {...dialogProps}
                   defaultValues={emptyItem}
                   trigger={

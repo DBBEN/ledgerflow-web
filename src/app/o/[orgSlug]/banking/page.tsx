@@ -17,7 +17,14 @@ import { formatDate } from "@/features/reports/periods";
 
 export const metadata: Metadata = { title: "Banking" };
 
-export default async function BankingPage({ params }: { params: Promise<{ orgSlug: string }> }) {
+export default async function BankingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ orgSlug: string }>;
+  searchParams: Promise<{ new?: string }>;
+}) {
+  const { new: openNew } = await searchParams;
   const { orgSlug } = await params;
   const context = await getOrgContext(orgSlug);
   requireAccess(context, ACCESS.banking);
@@ -48,6 +55,7 @@ export default async function BankingPage({ params }: { params: Promise<{ orgSlu
             ) : null}
             {can(context, "banking.accounts.manage") ? (
               <BankAccountDialog
+                defaultOpen={openNew === "account"}
                 orgSlug={orgSlug}
                 defaultValues={{ kind: "bank", code: "", name: "", institution: "", accountNumberLast4: "", description: "" }}
                 trigger={

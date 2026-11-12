@@ -20,13 +20,16 @@ export function BankAccountDialog({
   accountId,
   defaultValues,
   trigger,
+  defaultOpen = false,
 }: {
   orgSlug: string;
   accountId?: string;
   defaultValues: BankAccountInput;
   trigger: React.ReactNode;
+  // Opened from the header's + New menu.
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const form = useForm<BankAccountInput>({ resolver: zodResolver(bankAccountSchema), defaultValues });

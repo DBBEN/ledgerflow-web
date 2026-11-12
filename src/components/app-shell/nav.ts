@@ -7,7 +7,6 @@ import {
   LayoutDashboardIcon,
   PackageIcon,
   ReceiptIcon,
-  SettingsIcon,
   ShoppingCartIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -89,7 +88,6 @@ export const NAV: NavItem[] = [
       { label: "Expenses", href: "/reports/expenses" },
     ],
   },
-  { label: "Settings", href: "/settings", icon: SettingsIcon, access: ACCESS.settings },
 ];
 
 // The menu for a role: items and children it can open; a section with no children left goes.

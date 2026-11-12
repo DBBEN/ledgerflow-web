@@ -227,7 +227,7 @@ working assumptions stay in place until then.
       names and numbers, instructions), and the customer can **report a payment** (amount,
       reference no., screenshot); staff confirm it, which records the customer payment, or
       decline it. Replaces Settings › Online payments with Settings › Payment methods.
-- [ ] **Header shortcuts:** a *+ New* menu next to search (quote, sales order, invoice, sales
+- [x] **Header shortcuts:** a *+ New* menu next to search (quote, sales order, invoice, sales
       receipt, customer, expense, purchase order, bill, payment made, vendor, transfer, money
       account; items, BOMs and stock transfers once Phase 7 adds them), Settings moved there, and
       a notifications bell (overdue invoices, bills due, approvals waiting, reported payments,

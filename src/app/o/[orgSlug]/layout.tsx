@@ -1,12 +1,18 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BookOpenCheckIcon, LockIcon } from "lucide-react";
+import { BookOpenCheckIcon, LockIcon, SettingsIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ACCESS, hasAccess } from "@/lib/access";
 import { getCurrentUser } from "@/lib/auth";
 import { getMemberships, getOrgContext } from "@/lib/org-context";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { OrgSwitcher } from "@/components/app-shell/org-switcher";
 import { SidebarNav } from "@/components/app-shell/sidebar-nav";
 import { UserMenu } from "@/components/app-shell/user-menu";
+import { NotificationsBell } from "@/components/app-shell/notifications-bell";
+import { QuickCreateMenu } from "@/components/app-shell/quick-create-menu";
+import { quickCreateFor } from "@/components/app-shell/quick-create";
+import { getNotifications } from "@/features/notifications/queries";
 import { SearchBox } from "@/features/search/components/search-box";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 
@@ -19,6 +25,7 @@ export default async function OrgLayout({
 }) {
   const { orgSlug } = await params;
   const [context, memberships, user] = await Promise.all([getOrgContext(orgSlug), getMemberships(), getCurrentUser()]);
+  const notifications = await getNotifications(context);
   const { organization } = context;
   const switcher = <OrgSwitcher current={organization} organizations={memberships} />;
 
@@ -46,6 +53,15 @@ export default async function OrgLayout({
               <LockIcon className="size-3" />
               Locked through {organization.lock_date}
             </span>
+          ) : null}
+          <QuickCreateMenu orgSlug={orgSlug} groups={quickCreateFor(context.permissions)} />
+          <NotificationsBell notifications={notifications} />
+          {hasAccess(context.permissions, ACCESS.settings) ? (
+            <Button variant="ghost" size="icon" asChild>
+              <Link href={`/o/${orgSlug}/settings`} aria-label="Settings" title="Settings">
+                <SettingsIcon />
+              </Link>
+            </Button>
           ) : null}
           <ThemeToggle />
           <UserMenu name={user?.fullName ?? null} email={user?.email ?? ""} roleName={context.role.name} />

@@ -1765,6 +1765,12 @@ System accounts are looked up by `accounts.system_key`.
   (Organization is readable by anyone with some settings access). Documents linked from reports
   (a journal, a transfer) stay viewable. This only shapes the UI: RLS and the RPCs enforce every
   action.
+- **Header** (`src/components/app-shell`): search; *+ New* (`quick-create.ts`: each entry shows
+  to roles with its create permission); a notifications bell (`src/features/notifications`:
+  overdue invoices, bills due within 7 days, the member's rejected documents, and for those who
+  can act on them approvals waiting, reported payments and recurring schedules paused by an
+  error; counted live on each page load, nothing stored); Settings (for roles with any settings
+  access; it left the sidebar); theme; the user menu.
 
 ### 9.2 RLS policies
 

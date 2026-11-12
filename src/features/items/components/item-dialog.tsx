@@ -24,6 +24,7 @@ export function ItemDialog({
   vatCodes,
   isVat,
   trigger,
+  defaultOpen = false,
 }: {
   orgSlug: string;
   itemId?: string;
@@ -32,8 +33,10 @@ export function ItemDialog({
   vatCodes: { id: string; code: string; description: string }[];
   isVat: boolean;
   trigger: React.ReactNode;
+  // Opened from the header's + New menu.
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const form = useForm<ItemInput>({ resolver: zodResolver(itemSchema), defaultValues });
