@@ -1,6 +1,6 @@
 # 0010. Inventory costing method (planned, Phase 7+)
 
-- Status: Accepted as design — nothing is built
+- Status: Accepted; built in Phase 7 (2026-11-12)
 - Date: 2026-10-28
 
 ## Context
@@ -17,6 +17,14 @@ Inventory, assemblies and manufacturing come later, but the core must not need r
 - Backdated movements trigger an async recost of later outbound movements and adjusting
   COGS/Inventory entries, never on or before the lock date.
 - Posting rules are in ARCHITECTURE.md §8.4.
+
+## As built (Phase 7)
+- Movements are valued when their document posts and linked to that journal entry; reversing the
+  entry reverses them (edits and voids). Weighted average is computed from the movements of the
+  item and warehouse at that moment.
+- Backdated documents do **not** trigger a recost yet (ARCHITECTURE §10, Q21). FIFO: a bill
+  whose layer has been consumed can't be voided or edited before the later sales are.
+- Vendor credits take stock out at stock cost; the difference to the credited amount goes to COGS.
 
 ## Consequences
 - Sales/purchase document tables stay unchanged; their posting functions gain an inventory branch.

@@ -197,6 +197,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 6) | Approvals: `organization_settings.approvals`; `documents.submitted_at/_by`, `approved_at/_by`, `approval_note`; status `pending_approval` used. RPCs `approve_document`, `reject_document`, `withdraw_approval_request`. |
 | ✅ Built (Phase 7) | Items upgrade (§5.7): `items.can_sell/can_purchase/can_make/show_in_pos/purchase_description/preferred_vendor_id/image_path`, `item_type = inventory` allowed; `standard_units`, `units_of_measure`, `processes`, `item_processes`. RPCs `save_item`, `save_process`, `add_unit_of_measure`, `create_income_account`. |
 | ✅ Built (Phase 7) | Fleet: `fleet_assets` (vehicles and machines). RPC `save_fleet_asset`. |
+| ✅ Built (Phase 7) | Stock: `warehouses`, `stock_movements`, `cost_layers`, `cost_layer_consumptions`; `document_lines.warehouse_id/to_warehouse_id/stock_direction`, `documents.vehicle_id`, `organization_settings.costing_method/allow_negative_stock`. RPCs `save_warehouse`, `save_stock_document`, `save_inventory_settings`; read `stock_on_hand`; trigger `documents_apply_stock`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -1124,8 +1125,33 @@ production and fleet. Built so far:
   transfers, and machines (the process they run, an hourly rate that production uses instead of
   the process rate when the step runs on that machine). Status active / maintenance / retired;
   `save_fleet_asset` keeps each kind to its own fields.
+- **Warehouses** (`warehouses`), with locations inside them (`parent_id`). Every organization has
+  one default warehouse (created with the organization); lines without a warehouse use it. Sales
+  and purchase forms show *Ship from* / *Receive into* when there is more than one; the choice is
+  stored on each line (`document_lines.warehouse_id`).
+- **Stock movements** (`stock_movements`) are append-only: signed quantity and cost in the base
+  currency, the document, its line and the journal entry that values the movement. Stock on hand
+  and value are sums (`stock_on_hand`, `private.stock_level`). `private.reverse_entry` reverses
+  the movements of the entry it reverses, so editing (reversal + re-post) and voiding move stock
+  back exactly as the ledger goes back.
+- **Costing** (`organization_settings.costing_method`): weighted average (default) or FIFO
+  (`cost_layers` per inbound movement, `cost_layer_consumptions` per outbound movement). Fixed
+  once stock has moved. `allow_negative_stock` (default off) refuses selling more than is on hand.
+- **Posting** (§8.4): a trigger on `documents.current_entry_id` calls
+  `private.apply_document_stock` for the document's new entry. Bills and expenses bring tracked
+  items in at the line's net cost (`save_purchase_document` points such lines at the item's
+  Inventory account); invoices and sales receipts take them out at stock cost and add Dr COGS /
+  Cr Inventory to the same entry; credit notes bring them back at the current average; vendor
+  credits take them out at stock cost and post the difference to the amount credited to COGS.
+- **Inventory adjustments** (`document_type = inventory_adjustment`, ADJ-) and **transfer orders**
+  (`transfer_order`, TO-, optionally with a delivery vehicle in `documents.vehicle_id`) post when
+  saved through `save_stock_document`; editing reverses and re-posts; `void_document` voids them.
+  Adjustments post Inventory against the adjustment account (default 5100 Inventory
+  Adjustments); a transfer's entry debits and credits Inventory with the value moved, so it is
+  in the ledger without changing balances.
 - Permissions: `inventory.stock.manage` and `inventory.production.manage` (admin, accountant,
-  staff), `inventory.fleet.manage` (admin, accountant).
+  staff), `inventory.fleet.manage` (admin, accountant). The costing settings need
+  `accountant.accounts.manage`.
 
 ```mermaid
 erDiagram
@@ -1134,6 +1160,18 @@ erDiagram
   CONTACTS |o--o{ ITEMS : "preferred vendor"
   ORGANIZATIONS ||--o{ UNITS_OF_MEASURE : "adds"
   PROCESSES |o--o{ FLEET_ASSETS : "machine runs"
+  WAREHOUSES |o--o{ WAREHOUSES : "locations inside"
+  ITEMS ||--o{ STOCK_MOVEMENTS : "moves"
+  WAREHOUSES ||--o{ STOCK_MOVEMENTS : "at"
+  DOCUMENTS ||--o{ STOCK_MOVEMENTS : "source document"
+  DOCUMENT_LINES |o--o{ STOCK_MOVEMENTS : "source line"
+  JOURNAL_ENTRIES ||--o{ STOCK_MOVEMENTS : "valued in"
+  STOCK_MOVEMENTS |o--o| STOCK_MOVEMENTS : "reverses"
+  STOCK_MOVEMENTS ||--o| COST_LAYERS : "inbound creates (FIFO)"
+  COST_LAYERS ||--o{ COST_LAYER_CONSUMPTIONS : "consumed by"
+  STOCK_MOVEMENTS ||--o{ COST_LAYER_CONSUMPTIONS : "outbound consumes"
+  WAREHOUSES |o--o{ DOCUMENT_LINES : "from / to"
+  FLEET_ASSETS |o--o{ DOCUMENTS : "transfer vehicle"
 
   PROCESSES {
     uuid id PK
@@ -1148,6 +1186,47 @@ erDiagram
     uuid item_id PK, FK
     uuid process_id PK, FK
     uuid organization_id FK
+  }
+  WAREHOUSES {
+    uuid id PK
+    uuid organization_id FK
+    text code UK "per organization"
+    text name
+    text address
+    uuid parent_id FK "location inside a warehouse"
+    boolean is_default "one per organization"
+    boolean is_active
+  }
+  STOCK_MOVEMENTS {
+    uuid id PK "append-only"
+    uuid organization_id FK
+    uuid item_id FK
+    uuid warehouse_id FK
+    uuid document_id FK
+    uuid document_line_id FK "set null when an edit replaces the line"
+    uuid journal_entry_id FK
+    date movement_date
+    text kind "purchase, purchase_return, sale, sale_return, adjustment, transfer, production, reversal"
+    numeric quantity "signed"
+    numeric total_cost "base currency, same sign"
+    uuid reverses_movement_id FK
+  }
+  COST_LAYERS {
+    uuid id PK "FIFO only"
+    uuid movement_id FK
+    uuid item_id FK
+    uuid warehouse_id FK
+    date layer_date
+    numeric quantity
+    numeric remaining
+    numeric unit_cost
+  }
+  COST_LAYER_CONSUMPTIONS {
+    uuid id PK
+    uuid cost_layer_id FK
+    uuid movement_id FK "outbound"
+    numeric quantity
+    numeric cost
   }
   FLEET_ASSETS {
     uuid id PK
@@ -1803,7 +1882,16 @@ System accounts are looked up by `accounts.system_key`.
 | Void of any document | mirror of the current entry | | `entry_kind = reversal`. |
 | Edit of posted document | reversal of old + new original | | See §6.2. |
 
-### 8.4 Planned (Phase 7+, inventory) — documented now so the core doesn't need to change
+### 8.4 Inventory (Phase 7)
+
+Built: purchases, sales, returns, adjustments and transfers (rows 1–5 and transfers below).
+Assembly and work orders follow with production; backdated recosting is not built (§10, Q21).
+
+| Event (built) | Debit | Credit |
+|---|---|---|
+| Transfer order between warehouses | Inventory (value moved) | Inventory (same amount) |
+| Vendor credit with return of tracked items | AP; Inventory (credited amount − stock cost, if positive) | Inventory (credited amount); COGS (difference) |
+
 
 | Event | Debit | Credit |
 |---|---|---|
@@ -1929,6 +2017,7 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q17 | VAT on customer advances (deposits before invoicing). | Advances are unapplied payments in AR with no VAT until invoiced. |
 | Q18 | Threshold monitoring: warn a non-VAT org approaching the ₱3,000,000 VAT threshold? Over which 12 months, and on sales or receipts? | Dashboard warning at 80% of the threshold (`tax_jurisdictions.rules`), on sales net of credit notes over the last 12 months. |
 | Q19 | Percentage tax on the collection basis: post an accrual per payment, or only report it (and let the user post a monthly journal)? | Report only (Phase 4); nothing is posted for this basis today. |
+| Q21 | Inventory costing when documents are backdated: costs are taken from the stock as it stands when a document posts, so a bill dated before earlier sales does not recost them; FIFO bills whose stock was already sold can't be voided or edited until the later sales are. Acceptable for books, or is periodic recosting needed? | Costed at posting; no automatic recost. Sales returns come back at the current average cost. |
 | Q20 | Credit memos after the EOPT Act: required title, wording and fields (reference to the original invoice, reason)? | Printed as "CREDIT MEMO" with the customer, lines, VAT breakdown and notes; the original invoice is linked but not printed. |
 | Q21 | 2307 "income payment": taken from the withholding the customer applied ÷ the ATC rate. Should it instead come from the invoice's net amount for the portion paid? | Withheld ÷ rate (matches when the customer withholds exactly the ATC rate). |
 | Q25 | SLS / SLP / QAP / SAWT: BIR takes these as DAT files from its own tools (RELIEF, Alphalist data entry). Should LedgerFlow produce those files, and in which version? Do purchases need the goods / services / capital goods split? | We produce the figures per contact on screen, CSV and PDF only, without the goods / services split. |

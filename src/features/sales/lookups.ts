@@ -12,7 +12,13 @@ export function parseRange(range: string) {
 // Everything the sales forms need, loaded once per page.
 export async function getSalesLookups(organizationId: string) {
   const supabase = await createClient();
-  const [customers, items, accounts, taxCodes, terms, profiles, settings, cashAccounts, currency] = await Promise.all([
+  const warehousesQuery = supabase
+    .from("warehouses")
+    .select("id, code, name, is_default")
+    .eq("organization_id", organizationId)
+    .eq("is_active", true)
+    .order("name");
+  const [customers, items, accounts, taxCodes, terms, profiles, settings, cashAccounts, currency, warehouses] = await Promise.all([
     supabase
       .from("contacts")
       .select("id, display_name, email, payment_terms_id, is_withholding_agent, default_sales_withholding_code_id, entity_type, currency_code")
@@ -55,6 +61,7 @@ export async function getSalesLookups(organizationId: string) {
       .or("account_subtype.in.(cash,bank,e_wallet),system_key.eq.undeposited_funds")
       .order("code"),
     getCurrencyLookups(organizationId),
+    warehousesQuery,
   ]);
 
   const taxProfiles: TaxProfilePeriod[] = (profiles.data ?? []).map((p) => ({
@@ -68,6 +75,7 @@ export async function getSalesLookups(organizationId: string) {
 
   const codes = taxCodes.data ?? [];
   return {
+    warehouses: warehouses.data ?? [],
     customers: customers.data ?? [],
     items: items.data ?? [],
     incomeAccounts: accounts.data ?? [],

@@ -50,7 +50,7 @@ export async function getPurchaseDocument(organizationId: string, documentId: st
     supabase
       .from("document_lines")
       .select(
-        "line_no, item_id, description, quantity::text, unit_price::text, discount_rate::text, account_id, tax_code_id, withholding_code_id, vat_treatment, line_amount::text, net_amount::text, tax_amount::text, withholding_amount::text, items(name), accounts(code, name), tax_codes!document_lines_tax_code_id_organization_id_fkey(code, description), withholding:tax_codes!document_lines_withholding_fk(code)",
+        "line_no, item_id, warehouse_id, description, quantity::text, unit_price::text, discount_rate::text, account_id, tax_code_id, withholding_code_id, vat_treatment, line_amount::text, net_amount::text, tax_amount::text, withholding_amount::text, items(name), accounts(code, name), tax_codes!document_lines_tax_code_id_organization_id_fkey(code, description), withholding:tax_codes!document_lines_withholding_fk(code)",
       )
       .eq("document_id", documentId)
       .order("line_no"),

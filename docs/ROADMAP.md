@@ -253,10 +253,12 @@ ADR-0010 (weighted average by default, FIFO as an option), posting rules §8.4.
       *Track inventory* toggle; unit of measure from a standard list, with new units addable;
       for *Make* items the processes used (3D printing, CNC cutting, …, addable); *Show in POS*
       for sell items. Built: `/inventory/items` (full-page form), `save_item`.
-- [ ] **Warehouses and locations;** stock movements ledger (append-only); stock on hand and
+- [x] **Warehouses and locations;** stock movements ledger (append-only); stock on hand and
       valuation by item and warehouse; inventory adjustments; transfers between warehouses
       (optionally by a delivery vehicle); bills and expenses of tracked items post to Inventory,
-      invoices and sales receipts post COGS; weighted average or FIFO.
+      invoices and sales receipts post COGS; weighted average or FIFO. Built: `/inventory/stock`,
+      `/inventory/adjustments`, `/inventory/transfers`, `/inventory/warehouses`,
+      Settings › Inventory; stock card per item. Backdated recosting: ⚠️ Q21.
 - [x] **Processes** with a cost per hour, per unit of material, or a fixed cost per run.
       Built: `/inventory/processes`, also addable from the item form.
 - [ ] **BOMs** (materials and process steps) and **production orders** that consume materials,

@@ -47,6 +47,7 @@ export function toPurchaseFormValues(detail: PurchaseDocumentDetail): PurchaseDo
     paymentMethod: doc.payment_method ?? "",
     creditForBillId: "",
     exchangeRate: toDecimal(doc.exchange_rate).equals(1) ? "" : trimRate(doc.exchange_rate),
+    warehouseId: lines.find((l) => l.warehouse_id)?.warehouse_id ?? "",
     lines: linesFromDetail(lines),
   };
 }

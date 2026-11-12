@@ -36,7 +36,11 @@ export const QUICK_CREATE: { group: string; entries: QuickCreateEntry[] }[] = [
   },
   {
     group: "Inventory",
-    entries: [{ label: "Item", href: "/inventory/items/new", permission: "items.records.manage" }],
+    entries: [
+      { label: "Item", href: "/inventory/items/new", permission: "items.records.manage" },
+      { label: "Inventory adjustment", href: "/inventory/adjustments/new", permission: "inventory.stock.manage" },
+      { label: "Transfer order", href: "/inventory/transfers/new", permission: "inventory.stock.manage" },
+    ],
   },
 ];
 

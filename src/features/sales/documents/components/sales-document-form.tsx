@@ -23,6 +23,9 @@ import { decimalForInput } from "../form-defaults";
 import { PAYMENT_METHODS } from "../../payments/schemas";
 import { emptySalesLine, previewInput, salesDocumentSchemaFor, type SalesDocumentInput, type SalesDocumentValues } from "../schemas";
 
+// Documents whose tracked items move stock (sales orders keep the warehouse for the invoice).
+const STOCK_TYPES: string[] = ["sales_order", "invoice", "sales_receipt", "credit_note"];
+
 const NONE = "none";
 
 export function SalesDocumentForm({
@@ -154,6 +157,29 @@ export function SalesDocumentForm({
           <FieldLabel htmlFor="reference">Reference</FieldLabel>
           <Input id="reference" placeholder="PO number" {...form.register("reference")} />
         </Field>
+        {lookups.warehouses.length > 1 && STOCK_TYPES.includes(kind.type) ? (
+          <Field>
+            <FieldLabel htmlFor="warehouseId">Ship from</FieldLabel>
+            <Controller
+              control={form.control}
+              name="warehouseId"
+              render={({ field }) => (
+                <Select value={field.value || lookups.warehouses.find((w) => w.is_default)?.id || ""} onValueChange={field.onChange}>
+                  <SelectTrigger id="warehouseId" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {lookups.warehouses.map((w) => (
+                      <SelectItem key={w.id} value={w.id}>
+                        {w.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
+        ) : null}
         <Field data-invalid={!!errors.documentDate}>
           <FieldLabel htmlFor="documentDate">{kind.label} date</FieldLabel>
           <Input id="documentDate" type="date" {...form.register("documentDate")} />

@@ -29,12 +29,17 @@ export default async function ItemsPage({
   const orgId = context.organization.id;
   const supabase = await createClient();
   const showArchived = archived === "1";
-  const { data: items } = await supabase
-    .from("items")
-    .select("id, name, sku, item_type, unit, image_path, can_sell, can_purchase, can_make, show_in_pos, sales_price::text, purchase_price::text, is_active")
-    .eq("organization_id", orgId)
-    .eq("is_active", !showArchived)
-    .order("name");
+  const [{ data: items }, { data: levels }] = await Promise.all([
+    supabase
+      .from("items")
+      .select("id, name, sku, item_type, unit, image_path, can_sell, can_purchase, can_make, show_in_pos, sales_price::text, purchase_price::text, is_active")
+      .eq("organization_id", orgId)
+      .eq("is_active", !showArchived)
+      .order("name"),
+    supabase.rpc("stock_on_hand", { p_organization_id: orgId }),
+  ]);
+  const onHand = new Map<string, number>();
+  for (const l of levels ?? []) onHand.set(l.item_id, (onHand.get(l.item_id) ?? 0) + Number(l.quantity));
   const images = await itemImageUrls((items ?? []).flatMap((i) => (i.image_path ? [i.image_path] : [])));
   const canManage = can(context, "items.records.manage");
   const currency = context.organization.base_currency;
@@ -83,6 +88,7 @@ export default async function ItemsPage({
                 <TableHead className="hidden lg:table-cell">For</TableHead>
                 <TableHead className="text-right">Price</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">Cost</TableHead>
+                <TableHead className="text-right">On hand</TableHead>
                 {canManage ? <TableHead className="w-28" /> : null}
               </TableRow>
             </TableHeader>
@@ -119,6 +125,15 @@ export default async function ItemsPage({
                     </TableCell>
                     <TableCell className="hidden text-right sm:table-cell">
                       {item.can_purchase && item.purchase_price ? <Money value={item.purchase_price} currency={currency} /> : "—"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {item.item_type === "inventory" ? (
+                        <Link href={`/o/${orgSlug}/inventory/stock/${item.id}`} className="hover:underline">
+                          {onHand.get(item.id) ?? 0}
+                        </Link>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                     {canManage ? (
                       <TableCell className="text-right">

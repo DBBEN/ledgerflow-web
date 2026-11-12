@@ -23,6 +23,8 @@ export const purchaseDocumentSchema = z
     paymentMethod: z.string().trim().max(60),
     creditForBillId: z.string(),
     exchangeRate: exchangeRateSchema,
+    // Tracked items arrive in this warehouse (empty: the default warehouse).
+    warehouseId: z.string().default(""),
     lines: z.array(purchaseLineSchema).min(1, "Add at least one line"),
   })
   .superRefine((v, ctx) => {
@@ -63,6 +65,7 @@ export function toRpcPurchaseDocument(v: PurchaseDocumentValues) {
       account_id: l.accountId || null,
       tax_code_id: l.taxCodeId || null,
       withholding_code_id: l.withholdingCodeId || null,
+      warehouse_id: v.warehouseId || null,
     })),
   };
 }

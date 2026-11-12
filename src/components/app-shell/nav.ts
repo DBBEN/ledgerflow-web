@@ -29,6 +29,10 @@ export const NAV: NavItem[] = [
     icon: PackageIcon,
     children: [
       { label: "Items", href: "/inventory/items" },
+      { label: "Stock on hand", href: "/inventory/stock" },
+      { label: "Adjustments", href: "/inventory/adjustments" },
+      { label: "Stock transfers", href: "/inventory/transfers" },
+      { label: "Warehouses", href: "/inventory/warehouses" },
       { label: "Processes", href: "/inventory/processes" },
       { label: "Fleet", href: "/inventory/fleet" },
     ],

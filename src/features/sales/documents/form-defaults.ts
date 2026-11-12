@@ -48,6 +48,7 @@ export function toFormValues(detail: SalesDocumentDetail, creditForInvoiceId = "
     cashAccountId: doc.cash_account_id ?? "",
     paymentMethod: doc.payment_method ?? "",
     exchangeRate: toDecimal(doc.exchange_rate).equals(1) ? "" : trimRate(doc.exchange_rate),
+    warehouseId: lines.find((l) => l.warehouse_id)?.warehouse_id ?? "",
     lines: lines.map((l) => ({
       itemId: l.item_id ?? "",
       description: l.description ?? "",

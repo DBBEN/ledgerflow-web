@@ -24,6 +24,9 @@ import { PURCHASE_KINDS, type PurchaseKindKey } from "../../kinds";
 import { savePurchaseDocument } from "../actions";
 import { previewPurchaseInput, purchaseDocumentSchema, supplierTreatment, type PurchaseDocumentInput, type PurchaseDocumentValues } from "../schemas";
 
+// Documents whose tracked items move stock (purchase orders keep the warehouse for the bill).
+const STOCK_TYPES: string[] = ["purchase_order", "bill", "expense", "vendor_credit"];
+
 const NONE = "none";
 
 const REFERENCE_LABELS = {
@@ -162,6 +165,29 @@ export function PurchaseDocumentForm({
           <FieldLabel htmlFor="reference">{REFERENCE_LABELS[type]}</FieldLabel>
           <Input id="reference" {...form.register("reference")} />
         </Field>
+        {lookups.warehouses.length > 1 && STOCK_TYPES.includes(type) ? (
+          <Field>
+            <FieldLabel htmlFor="warehouseId">Receive into</FieldLabel>
+            <Controller
+              control={form.control}
+              name="warehouseId"
+              render={({ field }) => (
+                <Select value={field.value || lookups.warehouses.find((w) => w.is_default)?.id || ""} onValueChange={field.onChange}>
+                  <SelectTrigger id="warehouseId" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {lookups.warehouses.map((w) => (
+                      <SelectItem key={w.id} value={w.id}>
+                        {w.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
+        ) : null}
         {foreign ? (
           <Field data-invalid={!!errors.exchangeRate}>
             <FieldLabel htmlFor="exchangeRate">Exchange rate (1 {docCurrency} in {currency})</FieldLabel>

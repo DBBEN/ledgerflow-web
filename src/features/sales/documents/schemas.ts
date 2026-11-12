@@ -45,6 +45,8 @@ export const salesDocumentSchema = z.object({
   paymentMethod: z.string().trim().max(60),
   // Foreign-currency customers: base currency per 1 unit; empty uses the rate recorded for the date.
   exchangeRate: exchangeRateSchema,
+  // Tracked items leave from this warehouse (empty: the default warehouse).
+  warehouseId: z.string().default(""),
   lines: z.array(salesLineSchema).min(1, "Add at least one line"),
 });
 
@@ -98,6 +100,7 @@ export function toRpcSalesDocument(v: SalesDocumentValues) {
       account_id: l.accountId || null,
       tax_code_id: l.taxCodeId || null,
       withholding_code_id: l.withholdingCodeId || null,
+      warehouse_id: v.warehouseId || null,
     })),
   };
 }

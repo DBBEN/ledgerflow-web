@@ -11,6 +11,9 @@
 --   viewer@ledgerflow.test      Read-only at Lakbay Design
 -- Password: LedgerFlow-demo-2026
 --
+-- Inventory (Bayani Trading): Main warehouse and Quezon City store, wireless earbuds and PLA
+-- filament in stock, a van and two 3D printers, processes for the custom drone frame.
+--
 -- Customer portal (local only): http://localhost:3000/portal/demo-sari-sari-hub-portal shows
 -- Sari-Sari Hub's invoices of Bayani Trading, where payments can be reported.
 
@@ -721,6 +724,69 @@ begin
       'contact_id', (select id from public.contacts where organization_id = v_vat and display_name = 'Metro Power and Water'),
       'document_date', '2026-10-28', 'reference', 'Generator overhaul', 'payment_terms_id', pg_temp.terms(v_vat, 'Due on receipt')),
     jsonb_build_array(pg_temp.buy(v_vat, '6110', 'Standby generator overhaul', 68000, 'VAT12')));
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
+-- Inventory (Phase 7) at Bayani Trading: a second warehouse, a van and a 3D printer, processes,
+-- tracked items bought into the main warehouse, some sold, moved to the Quezon City store by
+-- van, and one written off.
+do $$
+declare
+  v_accountant uuid := '22222222-2222-4222-8222-222222222222';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+  v_main uuid;
+  v_qc uuid;
+  v_van uuid;
+  v_print uuid;
+  v_filament uuid;
+  v_assembly uuid;
+  v_buds uuid;
+  v_pla uuid;
+  v_office uuid;
+begin
+  perform pg_temp.act_as(v_accountant);
+  v_main := (select id from public.warehouses where organization_id = v_vat and is_default);
+  v_qc := (public.save_warehouse(v_vat, null, '{"code": "QC", "name": "Quezon City store", "address": "Tomas Morato Ave, Quezon City"}')).id;
+  v_print := (public.save_process(v_vat, null, '{"name": "3D printing", "cost_basis": "per_hour", "rate": "150", "description": "FDM printing"}')).id;
+  v_filament := (public.save_process(v_vat, null, '{"name": "Filament use", "cost_basis": "per_unit", "rate": "2.50", "unit": "g"}')).id;
+  v_assembly := (public.save_process(v_vat, null, '{"name": "Assembly", "cost_basis": "per_hour", "rate": "120"}')).id;
+  perform public.save_process(v_vat, null, '{"name": "Packaging", "cost_basis": "fixed", "rate": "35"}');
+  v_van := (public.save_fleet_asset(v_vat, null, '{"kind": "vehicle", "name": "L300 van", "plate_number": "NBC 1234", "driver_name": "Jun Reyes", "capacity": "1 ton"}')).id;
+  perform public.save_fleet_asset(v_vat, null, jsonb_build_object('kind', 'machine', 'name', 'Bambu printer 1', 'process_id', v_print, 'hourly_rate', '180'));
+  perform public.save_fleet_asset(v_vat, null, jsonb_build_object('kind', 'machine', 'name', 'Bambu printer 2', 'process_id', v_print, 'status', 'maintenance'));
+
+  v_office := (select id from public.contacts where organization_id = v_vat and display_name = 'Office Hub Supplies');
+  v_buds := (public.save_item(v_vat, null, jsonb_build_object(
+    'name', 'Wireless earbuds', 'sku', 'EB-200', 'item_type', 'inventory', 'unit', 'pc', 'can_sell', true, 'can_purchase', true,
+    'show_in_pos', true, 'sales_price', '1299', 'sales_tax_code_id', pg_temp.code(v_vat, 'VAT12'),
+    'purchase_price', '650', 'purchase_tax_code_id', pg_temp.code(v_vat, 'VAT12'), 'preferred_vendor_id', v_office,
+    'purchase_description', 'EB-200 earbuds, black'))).id;
+  v_pla := (public.save_item(v_vat, null, jsonb_build_object(
+    'name', 'PLA filament 1 kg', 'sku', 'PLA-1K', 'item_type', 'inventory', 'unit', 'roll', 'can_purchase', true, 'can_sell', false,
+    'purchase_price', '900', 'purchase_tax_code_id', pg_temp.code(v_vat, 'VAT12'), 'preferred_vendor_id', v_office))).id;
+  perform public.save_item(v_vat, null, jsonb_build_object(
+    'name', 'Custom drone frame', 'sku', 'DF-01', 'item_type', 'inventory', 'unit', 'pc', 'can_sell', true, 'can_make', true,
+    'sales_price', '2500', 'sales_tax_code_id', pg_temp.code(v_vat, 'VAT12')),
+    jsonb_build_array(v_print, v_filament, v_assembly));
+
+  perform pg_temp.purchase(v_vat, 'bill', jsonb_build_object('contact_id', v_office, 'document_date', '2026-10-05', 'reference', 'OH-5521',
+      'payment_terms_id', pg_temp.terms(v_vat, 'Net 30')),
+    jsonb_build_array(
+      jsonb_build_object('item_id', v_buds, 'description', 'EB-200 earbuds, black', 'quantity', '40', 'unit_price', '650', 'discount_rate', '0',
+                         'tax_code_id', pg_temp.code(v_vat, 'VAT12'), 'warehouse_id', v_main),
+      jsonb_build_object('item_id', v_pla, 'description', 'PLA filament 1 kg', 'quantity', '10', 'unit_price', '900', 'discount_rate', '0',
+                         'tax_code_id', pg_temp.code(v_vat, 'VAT12'), 'warehouse_id', v_main)));
+  perform public.save_sales_document(v_vat, null, 'invoice',
+    jsonb_build_object('contact_id', (select id from public.contacts where organization_id = v_vat and display_name = 'Sari-Sari Hub'),
+                       'document_date', '2026-10-20', 'payment_terms_id', pg_temp.terms(v_vat, 'Net 15')),
+    jsonb_build_array(pg_temp.sale(v_vat, v_buds, '6', null, '4000')), true);
+  perform public.save_stock_document(v_vat, null, 'transfer_order',
+    jsonb_build_object('document_date', '2026-10-22', 'reference', 'DR-0042', 'warehouse_id', v_main, 'to_warehouse_id', v_qc, 'vehicle_id', v_van),
+    jsonb_build_array(jsonb_build_object('item_id', v_buds, 'quantity', '10')));
+  perform public.save_stock_document(v_vat, null, 'inventory_adjustment',
+    jsonb_build_object('document_date', '2026-10-25', 'reference', 'Damaged in transit', 'warehouse_id', v_qc),
+    jsonb_build_array(jsonb_build_object('item_id', v_buds, 'quantity', '1', 'direction', 'out')));
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;

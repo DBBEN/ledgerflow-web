@@ -16,6 +16,24 @@ Entry format:
 
 ---
 
+## 20261112105000_stock.sql
+- What: tables `warehouses` (locations via `parent_id`, one default per organization),
+  `stock_movements` (append-only), `cost_layers`, `cost_layer_consumptions`; columns
+  `document_lines.warehouse_id`, `to_warehouse_id`, `stock_direction`, `documents.vehicle_id`,
+  `organization_settings.costing_method` (weighted_average | fifo) and `allow_negative_stock`.
+  Functions: `save_warehouse`, `save_stock_document` (inventory adjustments and transfer orders),
+  `save_inventory_settings`, `stock_on_hand`; private `default_warehouse`, `stock_level`,
+  `current_unit_cost`, `record_inbound`, `record_outbound`, `reverse_entry_stock`,
+  `apply_document_stock` (trigger `documents_apply_stock` on `current_entry_id`),
+  `inventory_line_accounts`, `is_tracked_item`; trigger `organizations_default_warehouse`.
+  Replaced: `private.reverse_entry` (reverses stock too), `private.document_permission` (stock
+  and production types), `save_sales_document` and `save_purchase_document` (lines keep their
+  warehouse; tracked purchase lines post to the item's Inventory account),
+  `private.item_has_stock_movements`.
+- Why: Phase 7 (ROADMAP: warehouses, stock movements, costing, adjustments, transfers; ADR-0010).
+- Data: a "Main warehouse" (MAIN, default) for every existing organization.
+- ERD: §5.7 built section; §8.4 posting rules.
+
 ## 20261112104000_fleet.sql
 - What: enums `fleet_kind` (vehicle, machine) and `fleet_status` (active, maintenance, retired);
   table `fleet_assets` (vehicle: plate, driver, capacity; machine: process, hourly rate); RLS:

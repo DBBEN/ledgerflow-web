@@ -12,7 +12,13 @@ const EXCLUDED_SUBTYPES = new Set([
 // Everything the purchase forms need, loaded once per page.
 export async function getPurchaseLookups(organizationId: string) {
   const supabase = await createClient();
-  const [vendors, items, accounts, taxCodes, terms, profiles, settings, org, currency] = await Promise.all([
+  const warehousesQuery = supabase
+    .from("warehouses")
+    .select("id, code, name, is_default")
+    .eq("organization_id", organizationId)
+    .eq("is_active", true)
+    .order("name");
+  const [vendors, items, accounts, taxCodes, terms, profiles, settings, org, currency, warehouses] = await Promise.all([
     supabase
       .from("contacts")
       .select("id, display_name, email, payment_terms_id, vat_status, entity_type, default_purchase_withholding_code_id, currency_code")
@@ -52,6 +58,7 @@ export async function getPurchaseLookups(organizationId: string) {
       .single(),
     supabase.from("organizations").select("country_code, tax_jurisdictions(rules)").eq("id", organizationId).single(),
     getCurrencyLookups(organizationId),
+    warehousesQuery,
   ]);
 
   const taxProfiles: TaxProfilePeriod[] = (profiles.data ?? []).map((p) => ({
@@ -64,6 +71,7 @@ export async function getPurchaseLookups(organizationId: string) {
   const rules = (org.data?.tax_jurisdictions as { rules: Record<string, unknown> } | null)?.rules ?? {};
 
   return {
+    warehouses: warehouses.data ?? [],
     vendors: vendors.data ?? [],
     // Purchase documents describe items with their purchase description.
     items: (items.data ?? []).map(({ purchase_description, ...i }) => ({ ...i, description: purchase_description ?? i.description })),
