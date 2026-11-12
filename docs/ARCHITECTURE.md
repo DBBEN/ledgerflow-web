@@ -4,7 +4,7 @@
 > and `docs/SCHEMA_CHANGELOG.md` in the same commit.**
 >
 > Status: **Phase 0 approved 2026-10-28** (data-model questions Q1, Q2, Q4, Q12, Q13, Q14 decided as the
-> defaults below). Phases 1–5 approved. **Phase 6 (Advanced) built, awaiting review** — see §5.0 for which
+> defaults below). Phases 1–6 approved; Phase 7 (inventory and manufacturing) is next — see §5.0 for which
 > tables exist. Items marked
 > ⚠️ are assumptions that need confirmation (see [§10 Open questions](#10-open-questions--assumptions-needing-confirmation)).
 

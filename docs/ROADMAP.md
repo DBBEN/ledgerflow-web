@@ -15,8 +15,9 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 3 | Purchases | ✅ approved 2026-10-29 |
 | 4 | Reports & Dashboard | ✅ approved 2026-10-29 |
 | 5 | Banking | ✅ approved 2026-10-29 |
-| 6 | Advanced | 🟨 built, in review |
-| 7+ | Inventory, BOM, manufacturing | ⬜ (design only) |
+| 6 | Advanced | ✅ approved 2026-11-12 (follow-ups below in progress) |
+| 7 | Inventory & manufacturing | ⬜ |
+| 8 | Point of sale | ⬜ |
 
 ## Phase 0 — Plan ✅
 - [x] `docs/ARCHITECTURE.md` (folder structure, ERDs per section + planned modules, posting rules, RLS, open questions)
@@ -168,7 +169,7 @@ Funds).
       post, edit, void, delete draft; item reports), Playwright walk-in receipt, the new report
       defaults and menus per role
 
-## Phase 6 — Advanced 🟨 built, in review
+## Phase 6 — Advanced ✅
 Built 2026-10-29, one commit per item. Totals at the end: pgTAP 26 files / 458 assertions (Docker
 and PGlite), Vitest 94 tests, Playwright 22 tests, all passing on the local stack.
 
@@ -218,9 +219,50 @@ and reconciliation, and transfers between currencies (Phase 5 note); unrealized 
 (optional in the plan). Also open from Phase 6: partial invoicing of sales orders, statements in a
 customer's currency, multi-level approvals, more payment gateways (Xendit, Dragonpay).
 
-## Phase 7+ — Inventory & BOM (future)
-- Warehouses, UoM, stock movements ledger, costing (weighted average / FIFO), adjustments
-- Lots/serials, assemblies/BOMs, later work orders
+### After the Phase 6 review (product owner feedback, 2026-11-12)
+Phase 6 approved. The accountant questions (ARCHITECTURE §10) will be answered later; their
+working assumptions stay in place until then.
+- [ ] **Payment methods instead of a gateway.** PayMongo is not needed. The portal's *Pay* shows
+      the organization's accepted payment methods (QR code images, bank and e-wallet account
+      names and numbers, instructions), and the customer can **report a payment** (amount,
+      reference no., screenshot); staff confirm it, which records the customer payment, or
+      decline it. Replaces Settings › Online payments with Settings › Payment methods.
+- [ ] **Header shortcuts:** a *+ New* menu next to search (quote, sales order, invoice, sales
+      receipt, customer, expense, purchase order, bill, payment made, vendor, transfer, money
+      account; items, BOMs and stock transfers once Phase 7 adds them), Settings moved there, and
+      a notifications bell (overdue invoices, bills due, approvals waiting, reported payments,
+      paused schedules).
+- [ ] **Money accounts at setup:** onboarding asks which accounts the business uses (banks such
+      as BPI, e-wallets such as GCash, cash register, Undeposited Funds) and creates them.
+- [ ] **Attachments on every document** (quotes, sales orders, invoices, sales receipts, credit
+      notes, expenses, purchase orders, bills, vendor credits, payments, journals, transfers):
+      at most 5 files of 10 MB each.
+
+## Phase 7 — Inventory & manufacturing
+The *Items* menu becomes **Inventory**, holding Items, Warehouses / locations, Stock (on hand,
+adjustments, transfers), BOMs, Processes, Fleet and Production. Design: ARCHITECTURE §5.7,
+ADR-0010 (weighted average by default, FIFO as an option), posting rules §8.4.
+- [ ] **Items upgrade:** image; what the item is for — *Sell*, *Purchase*, *Make* (any
+      combination); sales and purchase information each with price, account, description and
+      tax (purchase also a preferred vendor); income account = the default sales account, a
+      sub-account of it (e.g. a product category) or one just for the item, created on the spot;
+      *Track inventory* toggle; unit of measure from a standard list, with new units addable;
+      for *Make* items the processes used (3D printing, CNC cutting, …, addable); *Show in POS*
+      for sell items.
+- [ ] **Warehouses and locations;** stock movements ledger (append-only); stock on hand and
+      valuation by item and warehouse; inventory adjustments; transfers between warehouses
+      (optionally by a delivery vehicle); bills and expenses of tracked items post to Inventory,
+      invoices and sales receipts post COGS; weighted average or FIFO.
+- [ ] **Processes** with a cost per hour, per unit of material, or a fixed cost per run.
+- [ ] **BOMs** (materials and process steps) and **production orders** that consume materials,
+      absorb process cost and add finished goods to stock.
+- [ ] **Fleet:** delivery vehicles (plate, driver, capacity; used on transfers) and machines /
+      equipment (status, the process they run, hourly rate).
+- Later: lots and serial numbers, units-of-measure conversions, back orders.
+
+## Phase 8 — Point of sale
+After Phase 7, so the till shows stock on hand and each sale deducts stock. Details in the
+product owner note below.
 
 ## Future — Data migration and bulk import (product owner note, 2026-10-29; not scheduled)
 Move a business onto LedgerFlow from Zoho Books, QuickBooks (Online or Desktop) or spreadsheets.
@@ -243,7 +285,7 @@ Move a business onto LedgerFlow from Zoho Books, QuickBooks (Online or Desktop) 
 - To decide: which source systems and versions first; full history or cut-over; whether
   migrated tax data needs to reconcile to filed BIR returns.
 
-## Future — Point of sale (POS) (product owner note, 2026-10-29; not scheduled)
+## Point of sale (POS) — product owner note, 2026-10-29 (scheduled as Phase 8 on 2026-11-12)
 - A POS screen that turns the web app into a till: pick items (search or barcode), quantities and
   prices from the item list, take payment (cash with change, GCash/Maya, card) and print or send
   the receipt. Each sale posts as a **sales receipt** (built after Phase 5), so the ledger, VAT
