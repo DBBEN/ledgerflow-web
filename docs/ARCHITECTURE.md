@@ -196,6 +196,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 6) | Sales orders: no new tables (`document_type = sales_order`). RPCs `set_sales_order_status`, `convert_quote_to_sales_order`, `convert_sales_order_to_invoice`; `save_sales_document` and `post_document` take sales orders. |
 | ✅ Built (Phase 6) | Approvals: `organization_settings.approvals`; `documents.submitted_at/_by`, `approved_at/_by`, `approval_note`; status `pending_approval` used. RPCs `approve_document`, `reject_document`, `withdraw_approval_request`. |
 | ✅ Built (Phase 7) | Items upgrade (§5.7): `items.can_sell/can_purchase/can_make/show_in_pos/purchase_description/preferred_vendor_id/image_path`, `item_type = inventory` allowed; `standard_units`, `units_of_measure`, `processes`, `item_processes`. RPCs `save_item`, `save_process`, `add_unit_of_measure`, `create_income_account`. |
+| ✅ Built (Phase 7) | Fleet: `fleet_assets` (vehicles and machines). RPC `save_fleet_asset`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -1119,6 +1120,10 @@ production and fleet. Built so far:
   (`item_processes`); the BOM says how much of each.
 - **Accounts** added to every chart: 1200 Inventory, 5100 Inventory Adjustments, 5200 Applied
   Production Costs (a contra expense credited with the process costs absorbed into stock).
+- **Fleet** (`fleet_assets`): delivery vehicles (plate, driver, capacity), chosen on stock
+  transfers, and machines (the process they run, an hourly rate that production uses instead of
+  the process rate when the step runs on that machine). Status active / maintenance / retired;
+  `save_fleet_asset` keeps each kind to its own fields.
 - Permissions: `inventory.stock.manage` and `inventory.production.manage` (admin, accountant,
   staff), `inventory.fleet.manage` (admin, accountant).
 
@@ -1128,6 +1133,7 @@ erDiagram
   PROCESSES ||--o{ ITEM_PROCESSES : "used by"
   CONTACTS |o--o{ ITEMS : "preferred vendor"
   ORGANIZATIONS ||--o{ UNITS_OF_MEASURE : "adds"
+  PROCESSES |o--o{ FLEET_ASSETS : "machine runs"
 
   PROCESSES {
     uuid id PK
@@ -1142,6 +1148,18 @@ erDiagram
     uuid item_id PK, FK
     uuid process_id PK, FK
     uuid organization_id FK
+  }
+  FLEET_ASSETS {
+    uuid id PK
+    uuid organization_id FK
+    fleet_kind kind "vehicle | machine"
+    text name UK "per organization and kind"
+    fleet_status status "active | maintenance | retired"
+    text plate_number "vehicles"
+    text driver_name "vehicles"
+    text capacity "vehicles"
+    uuid process_id FK "machines"
+    numeric hourly_rate "machines; null = process rate"
   }
   STANDARD_UNITS {
     text code PK "global reference: pc, box, kg, g, m, L, hr, ..."

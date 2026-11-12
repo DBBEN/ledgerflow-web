@@ -16,6 +16,14 @@ Entry format:
 
 ---
 
+## 20261112104000_fleet.sql
+- What: enums `fleet_kind` (vehicle, machine) and `fleet_status` (active, maintenance, retired);
+  table `fleet_assets` (vehicle: plate, driver, capacity; machine: process, hourly rate); RLS:
+  members read, no direct writes. RPC `save_fleet_asset` (`inventory.fleet.manage`).
+- Why: Phase 7 (ROADMAP: Fleet).
+- Data: none.
+- ERD: §5.7 built section.
+
 ## 20261112103000_items_upgrade.sql
 - What: `items` gains `can_sell`, `can_purchase`, `can_make`, `show_in_pos`,
   `purchase_description`, `preferred_vendor_id`, `image_path`; `item_type = inventory` is

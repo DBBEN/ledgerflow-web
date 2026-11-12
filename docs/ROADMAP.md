@@ -261,8 +261,8 @@ ADR-0010 (weighted average by default, FIFO as an option), posting rules §8.4.
       Built: `/inventory/processes`, also addable from the item form.
 - [ ] **BOMs** (materials and process steps) and **production orders** that consume materials,
       absorb process cost and add finished goods to stock.
-- [ ] **Fleet:** delivery vehicles (plate, driver, capacity; used on transfers) and machines /
-      equipment (status, the process they run, hourly rate).
+- [x] **Fleet:** delivery vehicles (plate, driver, capacity; used on transfers) and machines /
+      equipment (status, the process they run, hourly rate). Built: `/inventory/fleet`.
 - Later: lots and serial numbers, units-of-measure conversions, back orders.
 
 ## Phase 8 — Point of sale

@@ -941,6 +941,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"fleet_assets": {
+                  Row: {
+                    "capacity": string | null,"created_at": string,"created_by": string | null,"driver_name": string | null,"hourly_rate": number | null,"id": string,"kind": Database["public"]['Enums']["fleet_kind"],"name": string,"notes": string | null,"organization_id": string,"plate_number": string | null,"process_id": string | null,"status": Database["public"]['Enums']["fleet_status"],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "capacity"?: string | null,"created_at"?: string,"created_by"?: string | null,"driver_name"?: string | null,"hourly_rate"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["fleet_kind"],"name": string,"notes"?: string | null,"organization_id": string,"plate_number"?: string | null,"process_id"?: string | null,"status"?: Database["public"]['Enums']["fleet_status"],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "capacity"?: string | null,"created_at"?: string,"created_by"?: string | null,"driver_name"?: string | null,"hourly_rate"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["fleet_kind"],"name"?: string,"notes"?: string | null,"organization_id"?: string,"plate_number"?: string | null,"process_id"?: string | null,"status"?: Database["public"]['Enums']["fleet_status"],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fleet_assets_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fleet_assets_process_id_organization_id_fkey"
+      columns: ["process_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "processes"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
                 },"item_processes": {
                   Row: {
                     "item_id": string,"organization_id": string,"process_id": string
@@ -3044,6 +3070,30 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_fleet_asset":
+{ Args: { "p_asset": Json,"p_asset_id": string,"p_organization_id": string }; Returns: {
+              "capacity": string | null,
+"created_at": string,
+"created_by": string | null,
+"driver_name": string | null,
+"hourly_rate": number | null,
+"id": string,
+"kind": Database["public"]['Enums']["fleet_kind"],
+"name": string,
+"notes": string | null,
+"organization_id": string,
+"plate_number": string | null,
+"process_id": string | null,
+"status": Database["public"]['Enums']["fleet_status"],
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "fleet_assets"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "save_item":
 { Args: { "p_item": Json,"p_item_id": string,"p_organization_id": string,"p_process_ids"?: Json }; Returns: {
               "can_make": boolean,
@@ -4001,7 +4051,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_subtype": "cash"|"bank"|"e_wallet"|"accounts_receivable"|"other_current_asset"|"input_tax"|"withholding_receivable"|"inventory"|"fixed_asset"|"accumulated_depreciation"|"other_asset"|"accounts_payable"|"credit_card"|"other_current_liability"|"output_tax"|"tax_payable"|"long_term_liability"|"equity"|"retained_earnings"|"opening_balance_equity"|"income"|"other_income"|"cost_of_goods_sold"|"expense"|"other_expense","account_type": "asset"|"liability"|"equity"|"income"|"expense","document_status": "draft"|"pending_approval"|"posted"|"open"|"partially_paid"|"paid"|"void"|"accepted"|"declined"|"expired"|"closed","document_type": "quote"|"sales_order"|"invoice"|"credit_note"|"customer_payment"|"customer_refund"|"sales_receipt"|"purchase_order"|"bill"|"vendor_credit"|"vendor_payment"|"vendor_refund"|"expense"|"journal"|"opening_balance"|"transfer"|"bank_deposit"|"inventory_adjustment"|"transfer_order"|"assembly_order"|"work_order","entry_kind": "original"|"reversal"|"application"|"fx_revaluation","item_type": "service"|"non_inventory"|"inventory"|"assembly","member_status": "active"|"suspended","process_cost_basis": "per_hour"|"per_unit"|"fixed","registration_type": "vat_registered"|"non_vat"|"exempt","tax_kind": "vat"|"percentage"|"withholding","vat_treatment": "vatable"|"exempt"|"zero_rated"|"non_vat_supplier"|"none"
+            "account_subtype": "cash"|"bank"|"e_wallet"|"accounts_receivable"|"other_current_asset"|"input_tax"|"withholding_receivable"|"inventory"|"fixed_asset"|"accumulated_depreciation"|"other_asset"|"accounts_payable"|"credit_card"|"other_current_liability"|"output_tax"|"tax_payable"|"long_term_liability"|"equity"|"retained_earnings"|"opening_balance_equity"|"income"|"other_income"|"cost_of_goods_sold"|"expense"|"other_expense","account_type": "asset"|"liability"|"equity"|"income"|"expense","document_status": "draft"|"pending_approval"|"posted"|"open"|"partially_paid"|"paid"|"void"|"accepted"|"declined"|"expired"|"closed","document_type": "quote"|"sales_order"|"invoice"|"credit_note"|"customer_payment"|"customer_refund"|"sales_receipt"|"purchase_order"|"bill"|"vendor_credit"|"vendor_payment"|"vendor_refund"|"expense"|"journal"|"opening_balance"|"transfer"|"bank_deposit"|"inventory_adjustment"|"transfer_order"|"assembly_order"|"work_order","entry_kind": "original"|"reversal"|"application"|"fx_revaluation","fleet_kind": "vehicle"|"machine","fleet_status": "active"|"maintenance"|"retired","item_type": "service"|"non_inventory"|"inventory"|"assembly","member_status": "active"|"suspended","process_cost_basis": "per_hour"|"per_unit"|"fixed","registration_type": "vat_registered"|"non_vat"|"exempt","tax_kind": "vat"|"percentage"|"withholding","vat_treatment": "vatable"|"exempt"|"zero_rated"|"non_vat_supplier"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -4121,7 +4171,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_subtype": ["cash", "bank", "e_wallet", "accounts_receivable", "other_current_asset", "input_tax", "withholding_receivable", "inventory", "fixed_asset", "accumulated_depreciation", "other_asset", "accounts_payable", "credit_card", "other_current_liability", "output_tax", "tax_payable", "long_term_liability", "equity", "retained_earnings", "opening_balance_equity", "income", "other_income", "cost_of_goods_sold", "expense", "other_expense"],"account_type": ["asset", "liability", "equity", "income", "expense"],"document_status": ["draft", "pending_approval", "posted", "open", "partially_paid", "paid", "void", "accepted", "declined", "expired", "closed"],"document_type": ["quote", "sales_order", "invoice", "credit_note", "customer_payment", "customer_refund", "sales_receipt", "purchase_order", "bill", "vendor_credit", "vendor_payment", "vendor_refund", "expense", "journal", "opening_balance", "transfer", "bank_deposit", "inventory_adjustment", "transfer_order", "assembly_order", "work_order"],"entry_kind": ["original", "reversal", "application", "fx_revaluation"],"item_type": ["service", "non_inventory", "inventory", "assembly"],"member_status": ["active", "suspended"],"process_cost_basis": ["per_hour", "per_unit", "fixed"],"registration_type": ["vat_registered", "non_vat", "exempt"],"tax_kind": ["vat", "percentage", "withholding"],"vat_treatment": ["vatable", "exempt", "zero_rated", "non_vat_supplier", "none"]
+            "account_subtype": ["cash", "bank", "e_wallet", "accounts_receivable", "other_current_asset", "input_tax", "withholding_receivable", "inventory", "fixed_asset", "accumulated_depreciation", "other_asset", "accounts_payable", "credit_card", "other_current_liability", "output_tax", "tax_payable", "long_term_liability", "equity", "retained_earnings", "opening_balance_equity", "income", "other_income", "cost_of_goods_sold", "expense", "other_expense"],"account_type": ["asset", "liability", "equity", "income", "expense"],"document_status": ["draft", "pending_approval", "posted", "open", "partially_paid", "paid", "void", "accepted", "declined", "expired", "closed"],"document_type": ["quote", "sales_order", "invoice", "credit_note", "customer_payment", "customer_refund", "sales_receipt", "purchase_order", "bill", "vendor_credit", "vendor_payment", "vendor_refund", "expense", "journal", "opening_balance", "transfer", "bank_deposit", "inventory_adjustment", "transfer_order", "assembly_order", "work_order"],"entry_kind": ["original", "reversal", "application", "fx_revaluation"],"fleet_kind": ["vehicle", "machine"],"fleet_status": ["active", "maintenance", "retired"],"item_type": ["service", "non_inventory", "inventory", "assembly"],"member_status": ["active", "suspended"],"process_cost_basis": ["per_hour", "per_unit", "fixed"],"registration_type": ["vat_registered", "non_vat", "exempt"],"tax_kind": ["vat", "percentage", "withholding"],"vat_treatment": ["vatable", "exempt", "zero_rated", "non_vat_supplier", "none"]
           }
         }
 } as const

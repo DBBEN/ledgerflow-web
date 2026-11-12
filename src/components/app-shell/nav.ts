@@ -30,6 +30,7 @@ export const NAV: NavItem[] = [
     children: [
       { label: "Items", href: "/inventory/items" },
       { label: "Processes", href: "/inventory/processes" },
+      { label: "Fleet", href: "/inventory/fleet" },
     ],
   },
   { label: "Approvals", href: "/approvals", icon: ClipboardCheckIcon, access: ACCESS.approvals },
