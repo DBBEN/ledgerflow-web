@@ -16,6 +16,16 @@ Entry format:
 
 ---
 
+## 20261112102000_attachments_everywhere.sql
+- What: trigger `attachments_limit` (`private.check_attachment_limit`): at most 5 attachments per
+  document (LF005). `private.user_org_ids_attaching()` now means `attachments.files.manage` (was:
+  can create sales or purchase documents). The `attachments` bucket also accepts CSV, Excel and
+  Word files.
+- Why: product owner feedback after the Phase 6 review: attachments on every document, at most 5
+  files of 10 MB (ROADMAP, "Attachments on every document").
+- Data: none.
+- ERD: §5.4 Purchases ERD notes the limit on `ATTACHMENTS.document_id`; §5.4 text updated.
+
 ## 20261112101000_setup_money_accounts.sql
 - What: RPC `setup_money_accounts(organization_id, main_bank, accounts)` (renames the default bank
   account, adds the other money accounts through `save_bank_account`); helper

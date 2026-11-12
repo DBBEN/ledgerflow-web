@@ -23,6 +23,8 @@ import { DocumentActions } from "@/features/sales/documents/components/document-
 import { AllocationList } from "@/features/sales/documents/components/allocation-list";
 import { decimalForInput, percentForInput } from "@/features/sales/documents/form-defaults";
 import { DocumentRecurringCard } from "@/features/recurring/components/document-recurring-card";
+import { listAttachments } from "@/features/attachments/queries";
+import { AttachmentsCard } from "@/features/attachments/components/attachments-card";
 import { PaymentReportsCard } from "@/features/payment-methods/components/payment-reports-card";
 
 export const metadata: Metadata = { title: "Document" };
@@ -40,11 +42,12 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
   const { doc, lines, contact, allocations, relations, emails } = detail;
 
   const supabase = await createClient();
-  const [entries, history, lookups, { data: profile }] = await Promise.all([
+  const [entries, history, lookups, { data: profile }, attachments] = await Promise.all([
     getLedgerEntries(orgId, documentId),
     getDocumentHistory(orgId, documentId),
     getSalesLookups(orgId),
     supabase.from("tax_profiles").select("registered_name, registration_type").eq("id", doc.tax_profile_id ?? "").maybeSingle(),
+    listAttachments(orgId, documentId),
   ]);
   const baseCurrency = context.organization.base_currency;
   const currency = doc.currency_code;
@@ -213,6 +216,7 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
           {doc.document_type === "invoice" ? (
             <PaymentReportsCard orgSlug={orgSlug} organizationId={orgId} documentId={doc.id} baseCurrency={baseCurrency} canReview={can(context, "sales.documents.post")} />
           ) : null}
+          <AttachmentsCard orgSlug={orgSlug} organizationId={orgId} documentId={doc.id} attachments={attachments} canAttach={can(context, "attachments.files.manage")} />
           <DocumentRecurringCard
             orgSlug={orgSlug}
             doc={{ ...doc, contactName: contact?.display_name ?? null }}

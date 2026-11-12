@@ -20,6 +20,8 @@ import { getSalesLookups } from "@/features/sales/lookups";
 import { getSalesDocument } from "@/features/sales/documents/queries";
 import { AllocationList } from "@/features/sales/documents/components/allocation-list";
 import { ApplyCreditDialog } from "@/features/sales/documents/components/apply-credit-dialog";
+import { listAttachments } from "@/features/attachments/queries";
+import { AttachmentsCard } from "@/features/attachments/components/attachments-card";
 import { RefundDialog } from "@/features/sales/documents/components/refund-dialog";
 
 export const metadata: Metadata = { title: "Payment" };
@@ -32,11 +34,12 @@ export default async function PaymentPage({ params }: { params: Promise<{ orgSlu
   if (!detail || !["customer_payment", "customer_refund"].includes(detail.doc.document_type)) notFound();
   const { doc, contact, allocations } = detail;
   const supabase = await createClient();
-  const [entries, history, lookups, { data: account }] = await Promise.all([
+  const [entries, history, lookups, { data: account }, attachments] = await Promise.all([
     getLedgerEntries(orgId, documentId),
     getDocumentHistory(orgId, documentId),
     getSalesLookups(orgId),
     supabase.from("accounts").select("code, name").eq("id", doc.cash_account_id ?? "").maybeSingle(),
+    listAttachments(orgId, documentId),
   ]);
   const baseCurrency = context.organization.base_currency;
   const currency = doc.currency_code;
@@ -147,14 +150,17 @@ export default async function PaymentPage({ params }: { params: Promise<{ orgSlu
             </CardContent>
           </Card>
         </div>
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle className="text-base">History</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <HistoryTimeline events={history} />
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <AttachmentsCard orgSlug={orgSlug} organizationId={orgId} documentId={doc.id} attachments={attachments} canAttach={can(context, "attachments.files.manage")} />
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">History</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <HistoryTimeline events={history} />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </>
   );

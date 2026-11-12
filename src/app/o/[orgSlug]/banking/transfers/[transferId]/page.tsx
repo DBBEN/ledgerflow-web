@@ -9,6 +9,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { can, getOrgContext } from "@/lib/org-context";
 import { getLedgerEntries } from "@/features/accountant/journals/queries";
 import { LedgerEntries } from "@/features/accountant/journals/components/ledger-entries";
+import { listAttachments } from "@/features/attachments/queries";
+import { AttachmentsCard } from "@/features/attachments/components/attachments-card";
 import { TransferActions } from "@/features/banking/components/transfer-actions";
 import { getTransfer } from "@/features/banking/queries";
 
@@ -19,7 +21,10 @@ export default async function TransferPage({ params }: { params: Promise<{ orgSl
   const context = await getOrgContext(orgSlug);
   const transfer = await getTransfer(transferId);
   if (!transfer || transfer.organization_id !== context.organization.id) notFound();
-  const entries = await getLedgerEntries(context.organization.id, transferId);
+  const [entries, attachments] = await Promise.all([
+    getLedgerEntries(context.organization.id, transferId),
+    listAttachments(context.organization.id, transferId),
+  ]);
   const currency = context.organization.base_currency;
 
   return (
@@ -67,6 +72,13 @@ export default async function TransferPage({ params }: { params: Promise<{ orgSl
             <LedgerEntries entries={entries} currency={currency} />
           </CardContent>
         </Card>
+        <AttachmentsCard
+          orgSlug={orgSlug}
+          organizationId={context.organization.id}
+          documentId={transferId}
+          attachments={attachments}
+          canAttach={can(context, "attachments.files.manage")}
+        />
       </div>
     </>
   );

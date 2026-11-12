@@ -148,7 +148,7 @@ export default async function VendorPaymentPage({ params }: { params: Promise<{ 
           </Card>
         </div>
         <div className="space-y-6">
-          <AttachmentsCard orgSlug={orgSlug} organizationId={orgId} documentId={doc.id} attachments={attachments} canAttach={can(context, "purchases.documents.create")} />
+          <AttachmentsCard orgSlug={orgSlug} organizationId={orgId} documentId={doc.id} attachments={attachments} canAttach={can(context, "attachments.files.manage")} />
           <Card className="h-fit">
             <CardHeader>
               <CardTitle className="text-base">History</CardTitle>

@@ -235,9 +235,12 @@ working assumptions stay in place until then.
 - [x] **Money accounts at setup:** onboarding asks which accounts the business uses (banks such
       as BPI, e-wallets such as GCash, cash register, Undeposited Funds) and creates them.
       Built: `/o/[orgSlug]/setup/accounts` after onboarding, `setup_money_accounts`.
-- [ ] **Attachments on every document** (quotes, sales orders, invoices, sales receipts, credit
+- [x] **Attachments on every document** (quotes, sales orders, invoices, sales receipts, credit
       notes, expenses, purchase orders, bills, vendor credits, payments, journals, transfers):
-      at most 5 files of 10 MB each.
+      at most 5 files of 10 MB each. Built: the Attachments card on every document page (images,
+      PDF, Excel, Word, CSV), `private.check_attachment_limit`, attaching needs
+      `attachments.files.manage`. Files are added after the first save (the card is on the
+      document page, not the form).
 
 ## Phase 7 — Inventory & manufacturing
 The *Items* menu becomes **Inventory**, holding Items, Warehouses / locations, Stock (on hand,

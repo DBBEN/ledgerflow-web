@@ -13,6 +13,8 @@ import { HistoryTimeline } from "@/features/audit/components/history-timeline";
 import { getJournalDocument, getLedgerEntries } from "@/features/accountant/journals/queries";
 import { journalTotals } from "@/features/accountant/journals/schemas";
 import { JournalActions } from "@/features/accountant/journals/components/journal-actions";
+import { listAttachments } from "@/features/attachments/queries";
+import { AttachmentsCard } from "@/features/attachments/components/attachments-card";
 import { LedgerEntries } from "@/features/accountant/journals/components/ledger-entries";
 
 export const metadata: Metadata = { title: "Journal" };
@@ -24,7 +26,11 @@ export default async function JournalPage({ params }: { params: Promise<{ orgSlu
   const journal = await getJournalDocument(orgId, documentId);
   if (!journal || journal.documentType !== "journal") notFound();
 
-  const [entries, history] = await Promise.all([getLedgerEntries(orgId, documentId), getDocumentHistory(orgId, documentId)]);
+  const [entries, history, attachments] = await Promise.all([
+    getLedgerEntries(orgId, documentId),
+    getDocumentHistory(orgId, documentId),
+    listAttachments(orgId, documentId),
+  ]);
   const currency = context.organization.base_currency;
   const totals = journalTotals(journal.lines);
   const base = `/o/${orgSlug}/accountant/journals`;
@@ -117,14 +123,17 @@ export default async function JournalPage({ params }: { params: Promise<{ orgSlu
           </Card>
         </div>
 
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle className="text-base">History</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <HistoryTimeline events={history} />
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <AttachmentsCard orgSlug={orgSlug} organizationId={orgId} documentId={documentId} attachments={attachments} canAttach={can(context, "attachments.files.manage")} />
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">History</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <HistoryTimeline events={history} />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </>
   );

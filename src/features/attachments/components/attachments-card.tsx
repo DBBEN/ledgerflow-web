@@ -8,14 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { deleteAttachment, recordAttachment } from "../actions";
-import { ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES, attachmentPath } from "../schemas";
+import { ATTACHMENT_ACCEPT, ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_FILES, ATTACHMENT_TYPES_LABEL, attachmentPath, attachmentType } from "../schemas";
 
 type Item = { id: string; file_name: string; content_type: string; size_bytes: number; url: string | null };
 
 const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
-// Receipts and supporting files. The browser uploads straight to the private bucket with the
-// user's session; the server action then records it.
+// Receipts and supporting files, at most 5 per document and 10 MB each. The browser uploads
+// straight to the private bucket with the user's session; the server action then records it.
 export function AttachmentsCard({
   orgSlug,
   organizationId,
@@ -36,11 +36,17 @@ export function AttachmentsCard({
 
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
+    const room = Math.max(ATTACHMENT_MAX_FILES - attachments.length, 0);
+    const chosen = Array.from(files);
+    if (chosen.length > room) {
+      toast.error(`A document can have at most ${ATTACHMENT_MAX_FILES} files${room ? `; only the first ${room} will be attached` : ""}.`);
+    }
     setUploading(true);
     const supabase = createClient();
-    for (const file of Array.from(files)) {
-      if (!(ATTACHMENT_TYPES as readonly string[]).includes(file.type)) {
-        toast.error(`${file.name}: attach a JPG, PNG, WebP, HEIC image or a PDF`);
+    for (const file of chosen.slice(0, room)) {
+      const contentType = attachmentType(file.name, file.type);
+      if (!contentType) {
+        toast.error(`${file.name}: attach ${ATTACHMENT_TYPES_LABEL}`);
         continue;
       }
       if (file.size > ATTACHMENT_MAX_BYTES) {
@@ -48,12 +54,12 @@ export function AttachmentsCard({
         continue;
       }
       const path = attachmentPath(organizationId, documentId, file.name, crypto.randomUUID());
-      const { error } = await supabase.storage.from("attachments").upload(path, file, { contentType: file.type });
+      const { error } = await supabase.storage.from("attachments").upload(path, file, { contentType });
       if (error) {
         toast.error(`${file.name} could not be uploaded`);
         continue;
       }
-      const result = await recordAttachment(orgSlug, documentId, { storagePath: path, fileName: file.name, contentType: file.type, sizeBytes: file.size });
+      const result = await recordAttachment(orgSlug, documentId, { storagePath: path, fileName: file.name, contentType, sizeBytes: file.size });
       if (!result.ok) toast.error(result.error);
     }
     setUploading(false);
@@ -64,10 +70,15 @@ export function AttachmentsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Attachments</CardTitle>
+        <CardTitle className="text-base">
+          Attachments{" "}
+          <span className="font-normal text-muted-foreground">
+            {attachments.length}/{ATTACHMENT_MAX_FILES}
+          </span>
+        </CardTitle>
         {canAttach ? (
           <CardAction>
-            <Button variant="outline" size="sm" disabled={uploading} onClick={() => input.current?.click()}>
+            <Button variant="outline" size="sm" disabled={uploading || attachments.length >= ATTACHMENT_MAX_FILES} onClick={() => input.current?.click()}>
               <PaperclipIcon />
               {uploading ? "Uploading…" : "Attach"}
             </Button>
@@ -75,7 +86,7 @@ export function AttachmentsCard({
               ref={input}
               type="file"
               className="sr-only"
-              accept={ATTACHMENT_TYPES.join(",")}
+              accept={ATTACHMENT_ACCEPT}
               multiple
               aria-label="Attach files"
               onChange={(e) => void upload(e.target.files)}
@@ -85,7 +96,7 @@ export function AttachmentsCard({
       </CardHeader>
       <CardContent>
         {attachments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No receipts or files attached.</p>
+          <p className="text-sm text-muted-foreground">No receipts or files attached. Up to {ATTACHMENT_MAX_FILES} files, 10 MB each.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {attachments.map((a) => (

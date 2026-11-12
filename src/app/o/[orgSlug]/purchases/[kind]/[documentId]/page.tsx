@@ -211,7 +211,7 @@ export default async function PurchaseDocumentPage({ params }: { params: Promise
             organizationId={orgId}
             documentId={doc.id}
             attachments={attachments}
-            canAttach={can(context, "purchases.documents.create")}
+            canAttach={can(context, "attachments.files.manage")}
           />
           {relations.length ? (
             <Card>

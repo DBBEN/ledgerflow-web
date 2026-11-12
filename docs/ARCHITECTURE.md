@@ -750,7 +750,11 @@ Same tables as Sales, seen from the vendor side. Purchase-specific behaviour is 
 rules and tax engine, not in separate tables. AP open items mirror AR: a bill's open balance is a
 credit on AP; vendor credits and prepayments are debits. Receipts are `attachments` in the private
 `attachments` Storage bucket, under `{organization_id}/{document_id}/`; Storage policies check the
-organization in the path, the table's RLS checks membership and create permission.
+organization in the path, the table's RLS checks membership and `attachments.files.manage` (admin,
+accountant and staff; not read-only). Every document page (sales, purchases, payments, journals,
+transfers) has the Attachments card: at most 5 files per document (trigger
+`private.check_attachment_limit`, LF005, which locks the document row so parallel uploads can't
+both be the fifth) and 10 MB each (the bucket limit); images, PDF, Excel, Word and CSV.
 
 ```mermaid
 erDiagram
@@ -797,7 +801,7 @@ erDiagram
   }
   ATTACHMENTS {
     uuid id PK
-    uuid document_id FK
+    uuid document_id FK "any document; at most 5"
   }
   WITHHOLDING_CERTIFICATES {
     uuid id PK
