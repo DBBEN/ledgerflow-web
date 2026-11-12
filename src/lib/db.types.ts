@@ -1181,14 +1181,14 @@ isOneToOne: false
                   ]
                 },"organization_settings": {
                   Row: {
-                    "approvals": NonNullable<Json>,"ewt_recognition": string,"invoice_template": NonNullable<Json>,"online_payments": NonNullable<Json>,"organization_id": string,"payment_reminders": NonNullable<Json>,"prices_include_tax_default": boolean,"rounding_mode": string,"updated_at": string,"updated_by": string | null,"withholding_enabled": boolean
+                    "approvals": NonNullable<Json>,"ewt_recognition": string,"invoice_template": NonNullable<Json>,"organization_id": string,"payment_reminders": NonNullable<Json>,"prices_include_tax_default": boolean,"rounding_mode": string,"updated_at": string,"updated_by": string | null,"withholding_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "approvals"?: NonNullable<Json>,"ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"online_payments"?: NonNullable<Json>,"organization_id": string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
+                    "approvals"?: NonNullable<Json>,"ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"organization_id": string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
                   }
                   Update: {
-                    "approvals"?: NonNullable<Json>,"ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"online_payments"?: NonNullable<Json>,"organization_id"?: string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
+                    "approvals"?: NonNullable<Json>,"ewt_recognition"?: string,"invoice_template"?: NonNullable<Json>,"organization_id"?: string,"payment_reminders"?: NonNullable<Json>,"prices_include_tax_default"?: boolean,"rounding_mode"?: string,"updated_at"?: string,"updated_by"?: string | null,"withholding_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -1225,48 +1225,36 @@ isOneToOne: false
       referencedColumns: ["country_code"]
     }
                   ]
-                },"payment_intents": {
+                },"payment_methods": {
                   Row: {
-                    "amount": number,"checkout_url": string | null,"contact_id": string,"created_at": string,"currency_code": string,"document_id": string,"error": string | null,"id": string,"organization_id": string,"paid_at": string | null,"payment_document_id": string | null,"provider": string,"provider_reference": string | null,"status": string,"updated_at": string,"updated_by": string | null
+                    "account_name": string | null,"account_number": string | null,"created_at": string,"created_by": string | null,"deposit_account_id": string,"id": string,"instructions": string | null,"is_active": boolean,"kind": string,"name": string,"organization_id": string,"qr_path": string | null,"sort_order": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"checkout_url"?: string | null,"contact_id": string,"created_at"?: string,"currency_code": string,"document_id": string,"error"?: string | null,"id"?: string,"organization_id": string,"paid_at"?: string | null,"payment_document_id"?: string | null,"provider": string,"provider_reference"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "account_name"?: string | null,"account_number"?: string | null,"created_at"?: string,"created_by"?: string | null,"deposit_account_id": string,"id"?: string,"instructions"?: string | null,"is_active"?: boolean,"kind": string,"name": string,"organization_id": string,"qr_path"?: string | null,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "amount"?: number,"checkout_url"?: string | null,"contact_id"?: string,"created_at"?: string,"currency_code"?: string,"document_id"?: string,"error"?: string | null,"id"?: string,"organization_id"?: string,"paid_at"?: string | null,"payment_document_id"?: string | null,"provider"?: string,"provider_reference"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "account_name"?: string | null,"account_number"?: string | null,"created_at"?: string,"created_by"?: string | null,"deposit_account_id"?: string,"id"?: string,"instructions"?: string | null,"is_active"?: boolean,"kind"?: string,"name"?: string,"organization_id"?: string,"qr_path"?: string | null,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "payment_intents_contact_id_organization_id_fkey"
-      columns: ["contact_id","organization_id"]
+      foreignKeyName: "payment_methods_deposit_account_id_organization_id_fkey"
+      columns: ["deposit_account_id","organization_id"]
 isOneToOne: false
-      referencedRelation: "contacts"
+      referencedRelation: "account_balances"
+      referencedColumns: ["account_id","organization_id"]
+    },{
+      foreignKeyName: "payment_methods_deposit_account_id_organization_id_fkey"
+      columns: ["deposit_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
       referencedColumns: ["id","organization_id"]
     },{
-      foreignKeyName: "payment_intents_currency_code_fkey"
-      columns: ["currency_code"]
-isOneToOne: false
-      referencedRelation: "currencies"
-      referencedColumns: ["code"]
-    },{
-      foreignKeyName: "payment_intents_document_id_organization_id_fkey"
-      columns: ["document_id","organization_id"]
-isOneToOne: false
-      referencedRelation: "documents"
-      referencedColumns: ["id","organization_id"]
-    },{
-      foreignKeyName: "payment_intents_organization_id_fkey"
+      foreignKeyName: "payment_methods_organization_id_fkey"
       columns: ["organization_id"]
 isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payment_intents_payment_document_id_organization_id_fkey"
-      columns: ["payment_document_id","organization_id"]
-isOneToOne: false
-      referencedRelation: "documents"
-      referencedColumns: ["id","organization_id"]
     }
                   ]
                 },"payment_reminders": {
@@ -1286,6 +1274,56 @@ isOneToOne: false
       columns: ["document_id","organization_id"]
 isOneToOne: false
       referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"payment_reports": {
+                  Row: {
+                    "amount": number,"contact_id": string,"created_at": string,"currency_code": string,"decline_reason": string | null,"document_id": string,"id": string,"note": string | null,"organization_id": string,"paid_on": string,"payment_document_id": string | null,"payment_method_id": string | null,"proof_path": string | null,"reference": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"contact_id": string,"created_at"?: string,"currency_code": string,"decline_reason"?: string | null,"document_id": string,"id"?: string,"note"?: string | null,"organization_id": string,"paid_on": string,"payment_document_id"?: string | null,"payment_method_id"?: string | null,"proof_path"?: string | null,"reference"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"contact_id"?: string,"created_at"?: string,"currency_code"?: string,"decline_reason"?: string | null,"document_id"?: string,"id"?: string,"note"?: string | null,"organization_id"?: string,"paid_on"?: string,"payment_document_id"?: string | null,"payment_method_id"?: string | null,"proof_path"?: string | null,"reference"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_reports_contact_id_organization_id_fkey"
+      columns: ["contact_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "payment_reports_currency_code_fkey"
+      columns: ["currency_code"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "payment_reports_document_id_organization_id_fkey"
+      columns: ["document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "payment_reports_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_reports_payment_document_id_organization_id_fkey"
+      columns: ["payment_document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "payment_reports_payment_method_id_organization_id_fkey"
+      columns: ["payment_method_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "payment_methods"
       referencedColumns: ["id","organization_id"]
     }
                   ]
@@ -1829,9 +1867,6 @@ isOneToOne: false
               "balance": number,"balance_fc": number,"bucket": string,"contact_id": string,"contact_name": string,"currency_code": string,"days_overdue": number,"document_date": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string,"number": string,"total": number,"total_fc": number
             }[]
                            },
-"attach_payment_checkout":
-{ Args: { "p_checkout_url": string,"p_intent_id": string,"p_reference": string }; Returns: undefined
-                           },
 "bank_accounts_overview":
 { Args: { "p_organization_id": string }; Returns: {
               "account_id": string,"account_number_last4": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"book_balance": number,"code": string,"institution": string,"is_active": boolean,"last_reconciled_balance": number,"last_reconciled_date": string,"last_statement_date": string,"name": string,"to_review": number
@@ -1961,6 +1996,32 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "bank_reconciliations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"confirm_payment_report":
+{ Args: { "p_header"?: Json,"p_report_id": string }; Returns: {
+              "amount": number,
+"contact_id": string,
+"created_at": string,
+"currency_code": string,
+"decline_reason": string | null,
+"document_id": string,
+"id": string,
+"note": string | null,
+"organization_id": string,
+"paid_on": string,
+"payment_document_id": string | null,
+"payment_method_id": string | null,
+"proof_path": string | null,
+"reference": string | null,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payment_reports"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -2243,6 +2304,32 @@ isOneToOne: false
               "cash_in": number,"cash_out": number,"expense": number,"income": number,"month": string,"opening_balances": number
             }[]
                            },
+"decline_payment_report":
+{ Args: { "p_reason": string,"p_report_id": string }; Returns: {
+              "amount": number,
+"contact_id": string,
+"created_at": string,
+"currency_code": string,
+"decline_reason": string | null,
+"document_id": string,
+"id": string,
+"note": string | null,
+"organization_id": string,
+"paid_on": string,
+"payment_document_id": string | null,
+"payment_method_id": string | null,
+"proof_path": string | null,
+"reference": string | null,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payment_reports"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "delete_bank_rule":
 { Args: { "p_rule_id": string }; Returns: undefined
                            },
@@ -2251,6 +2338,9 @@ isOneToOne: false
                            },
 "delete_draft_document":
 { Args: { "p_document_id": string }; Returns: undefined
+                           },
+"delete_payment_method":
+{ Args: { "p_method_id": string }; Returns: string
                            },
 "delete_recurring_schedule":
 { Args: { "p_schedule_id": string }; Returns: undefined
@@ -2417,53 +2507,35 @@ isOneToOne: false
 "portal_document":
 { Args: { "p_document_id": string,"p_token": string }; Returns: string
                            },
-"portal_payment_intent":
-{ Args: { "p_intent_id": string,"p_token": string }; Returns: {
+"portal_organization":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"portal_payment_method_qr":
+{ Args: { "p_method_id": string,"p_token": string }; Returns: string
+                           },
+"portal_report_payment":
+{ Args: { "p_document_id": string,"p_report": Json,"p_token": string }; Returns: {
               "amount": number,
-"checkout_url": string | null,
 "contact_id": string,
 "created_at": string,
 "currency_code": string,
+"decline_reason": string | null,
 "document_id": string,
-"error": string | null,
 "id": string,
+"note": string | null,
 "organization_id": string,
-"paid_at": string | null,
+"paid_on": string,
 "payment_document_id": string | null,
-"provider": string,
-"provider_reference": string | null,
-"status": string,
-"updated_at": string,
-"updated_by": string | null
+"payment_method_id": string | null,
+"proof_path": string | null,
+"reference": string | null,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"status": string
             }
                           SetofOptions: {
         from: "*"
-        to: "payment_intents"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
-"portal_start_payment":
-{ Args: { "p_document_id": string,"p_token": string }; Returns: {
-              "amount": number,
-"checkout_url": string | null,
-"contact_id": string,
-"created_at": string,
-"currency_code": string,
-"document_id": string,
-"error": string | null,
-"id": string,
-"organization_id": string,
-"paid_at": string | null,
-"payment_document_id": string | null,
-"provider": string,
-"provider_reference": string | null,
-"status": string,
-"updated_at": string,
-"updated_by": string | null
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "payment_intents"
+        to: "payment_reports"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -2548,31 +2620,6 @@ isOneToOne: false
               "amount": number,"cleared": boolean,"contact_name": string,"description": string,"document_id": string,"document_type": Database["public"]['Enums']["document_type"],"entry_date": string,"journal_line_id": string,"number": string,"statement_matched": boolean
             }[]
                            },
-"record_gateway_payment":
-{ Args: { "p_amount": number,"p_provider": string,"p_reference": string,"p_status": string }; Returns: {
-              "amount": number,
-"checkout_url": string | null,
-"contact_id": string,
-"created_at": string,
-"currency_code": string,
-"document_id": string,
-"error": string | null,
-"id": string,
-"organization_id": string,
-"paid_at": string | null,
-"payment_document_id": string | null,
-"provider": string,
-"provider_reference": string | null,
-"status": string,
-"updated_at": string,
-"updated_by": string | null
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "payment_intents"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
 "refund_credit":
 { Args: { "p_header": Json,"p_source_document_id": string }; Returns: {
               "approval_note": string | null,
@@ -2943,9 +2990,30 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
-"save_online_payment_settings":
-{ Args: { "p_organization_id": string,"p_settings": Json }; Returns: Json
-                           },
+"save_payment_method":
+{ Args: { "p_method": Json,"p_method_id": string,"p_organization_id": string }; Returns: {
+              "account_name": string | null,
+"account_number": string | null,
+"created_at": string,
+"created_by": string | null,
+"deposit_account_id": string,
+"id": string,
+"instructions": string | null,
+"is_active": boolean,
+"kind": string,
+"name": string,
+"organization_id": string,
+"qr_path": string | null,
+"sort_order": number,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payment_methods"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "save_purchase_document":
 { Args: { "p_document_id": string,"p_document_type": Database["public"]['Enums']["document_type"],"p_header": Json,"p_lines": Json,"p_organization_id": string,"p_post"?: boolean }; Returns: {
               "approval_note": string | null,

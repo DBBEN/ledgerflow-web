@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { can, getOrgContext } from "@/lib/org-context";
 import { listSalesDocuments } from "@/features/sales/documents/queries";
+import { PendingReportsList } from "@/features/payment-methods/components/pending-reports-list";
 
 export const metadata: Metadata = { title: "Payments received" };
 
@@ -34,6 +35,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ orgSl
           ) : null
         }
       />
+      <PendingReportsList orgSlug={orgSlug} organizationId={context.organization.id} />
       {docs.length === 0 ? (
         <EmptyState title="No payments yet" description="Record a payment when a customer pays an invoice." />
       ) : (

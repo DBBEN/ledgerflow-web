@@ -4,19 +4,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Money } from "@/components/shared/money";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { sum } from "@/lib/money";
+import { sum, toDecimal } from "@/lib/money";
 import type { Enums } from "@/lib/db.types";
-import { canPayOnline, getPortalIntent, getPortalSummary, type PortalDocument } from "@/features/portal/server";
-import { payInvoice } from "@/features/portal/actions";
+import Link from "next/link";
+import { getPortalSummary, type PortalDocument } from "@/features/portal/server";
 
 export default async function PortalPage({
   params,
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ paid?: string; error?: string }>;
+  searchParams: Promise<{ reported?: string; error?: string }>;
 }) {
-  const [{ token }, { paid, error }] = await Promise.all([params, searchParams]);
+  const [{ token }, { reported, error }] = await Promise.all([params, searchParams]);
   const summary = await getPortalSummary(token);
   if (!summary) {
     return (
@@ -28,7 +28,6 @@ export default async function PortalPage({
       </Card>
     );
   }
-  const intent = paid && /^[0-9a-f-]{36}$/i.test(paid) ? await getPortalIntent(token, paid) : null;
   const open = summary.documents.filter((d) => d.status === "open" || d.status === "partially_paid");
   const paidDocs = summary.documents.filter((d) => d.status === "paid");
   const owed = (currency: string) =>
@@ -42,12 +41,10 @@ export default async function PortalPage({
         <h1 className="text-2xl font-semibold tracking-tight">{summary.customer.name}</h1>
       </div>
 
-      {intent ? (
+      {reported ? (
         <p className="flex items-center gap-2 rounded-md border border-emerald-600/30 bg-emerald-600/10 p-3 text-sm" role="status">
           <CheckCircle2Icon className="size-4 text-emerald-600" />
-          {intent.status === "paid"
-            ? "Thank you, your payment was received."
-            : "Thank you. Your payment is being confirmed and will show here shortly."}
+          Thank you. We&apos;ll check your payment and update the invoice once it is confirmed.
         </p>
       ) : null}
       {error ? (
@@ -75,7 +72,7 @@ export default async function PortalPage({
           {open.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing is due. Thank you!</p>
           ) : (
-            <DocumentTable token={token} documents={open} payable={(d) => canPayOnline(summary, d)} />
+            <DocumentTable token={token} documents={open} payable={(d) => d.type === "invoice" && summary.payment_methods.length > 0 && toDecimal(d.balance).gt(0)} />
           )}
         </CardContent>
       </Card>
@@ -126,6 +123,7 @@ function DocumentTable({
             <TableCell>{d.due_date ?? "—"}</TableCell>
             <TableCell>
               <StatusBadge status={d.status as Enums<"document_status">} documentType={d.type} dueDate={d.due_date} />
+              {toDecimal(d.reported).gt(0) ? <div className="mt-1 text-xs text-muted-foreground">Payment reported, being checked</div> : null}
             </TableCell>
             <TableCell className="text-right">
               <Money value={d.status === "paid" ? d.total : d.type === "credit_note" ? `-${d.balance}` : d.balance} currency={d.currency} />
@@ -139,11 +137,9 @@ function DocumentTable({
                   </a>
                 </Button>
                 {payable(d) ? (
-                  <form action={payInvoice.bind(null, token, d.id)}>
-                    <Button size="sm" type="submit">
-                      Pay {d.number}
-                    </Button>
-                  </form>
+                  <Button size="sm" asChild>
+                    <Link href={`/portal/${token}/pay/${d.id}`}>Pay {d.number}</Link>
+                  </Button>
                 ) : null}
               </div>
             </TableCell>

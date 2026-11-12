@@ -222,7 +222,7 @@ customer's currency, multi-level approvals, more payment gateways (Xendit, Drago
 ### After the Phase 6 review (product owner feedback, 2026-11-12)
 Phase 6 approved. The accountant questions (ARCHITECTURE §10) will be answered later; their
 working assumptions stay in place until then.
-- [ ] **Payment methods instead of a gateway.** PayMongo is not needed. The portal's *Pay* shows
+- [x] **Payment methods instead of a gateway.** PayMongo is not needed. The portal's *Pay* shows
       the organization's accepted payment methods (QR code images, bank and e-wallet account
       names and numbers, instructions), and the customer can **report a payment** (amount,
       reference no., screenshot); staff confirm it, which records the customer payment, or

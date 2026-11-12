@@ -69,12 +69,12 @@ flowchart LR
 
 - **All database access from Next.js uses the signed-in user's JWT** (`@supabase/ssr`), so RLS applies
   to every query. The exceptions are the server-only entry points without a signed-in user: the
-  scheduled job (`/api/cron`, [ADR-0014](adr/0014-scheduled-jobs.md)), the customer portal
-  (`/portal/[token]`) and payment webhooks (`/api/payments/[provider]/webhook`,
-  [ADR-0016](adr/0016-customer-portal-and-payments.md)). They use the service role through the
-  `server-only` module `src/lib/supabase/admin.ts` and call only functions granted to
-  `service_role`, each checking its own secret (cron secret, link token, gateway signature). The
-  key is never bundled for the client, and `anon` executes nothing.
+  scheduled job (`/api/cron`, [ADR-0014](adr/0014-scheduled-jobs.md)) and the customer portal
+  (`/portal/[token]`, [ADR-0016](adr/0016-customer-portal-and-payments.md),
+  [ADR-0017](adr/0017-payment-methods-and-reported-payments.md)). They use the service role through
+  the `server-only` module `src/lib/supabase/admin.ts` and call only functions granted to
+  `service_role`, each checking its own secret (cron secret, link token). The key is never bundled
+  for the client, and `anon` executes nothing.
 - **Next.js 16 specifics:** `src/proxy.ts` (Next 16's name for middleware) refreshes the Supabase
   session and redirects signed-out visitors; pages and actions verify the user again with
   `getClaims()`. `cacheComponents` is **off**: every page is per-user and per-organization, so pages
@@ -111,7 +111,7 @@ ledgerflow-web/
 │  │  ├─ o/[orgSlug]/        # authenticated app shell, one segment per module
 │  │  │  ├─ dashboard/  accountant/  settings/   (Phase 1)
 │  │  │  └─ sales/  purchases/  banking/  items/  reports/   (later phases)
-│  │  └─ api/                # route handlers: pdf, exports, cron (scheduled job), webhooks
+│  │  └─ api/                # route handlers: pdf, exports, cron (scheduled job)
 │  ├─ features/<module>/     # colocated feature code (see below)
 │  ├─ components/
 │  │  ├─ ui/                 # shadcn/ui primitives (generated)
@@ -192,7 +192,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 6) | Multi-currency: `exchange_rates`, `allocations.fx_gain_loss`; contacts' currency editable until they have documents. Functions `exchange_rate_on`; `ar_aging` / `ap_aging` add `currency_code`, `total_fc`, `balance_fc` (ADR-0015). |
 | ✅ Built (Phase 6) | Budgets: `budgets`, `budget_lines` (§5.2). RPCs `save_budget`, `delete_budget`; reads `account_monthly_actuals`, `budget_vs_actual`. |
 | ✅ Built (Phase 6) | Payment reminders: `organization_settings.payment_reminders`, `contacts.send_reminders`, `payment_reminders`; service role only `queue_payment_reminders`. |
-| ✅ Built (Phase 6) | Customer portal and online payments: `organization_settings.online_payments`, `customer_portal_links`, `payment_intents`. RPCs `create_portal_link`, `revoke_portal_link`, `save_online_payment_settings`; service role only `portal_summary`, `portal_document`, `portal_start_payment`, `portal_payment_intent`, `attach_payment_checkout`, `record_gateway_payment`. |
+| ✅ Built (Phase 6) | Customer portal: `customer_portal_links`; RPCs `create_portal_link`, `revoke_portal_link`; service role only `portal_summary`, `portal_document`. Payment methods (follow-up, ADR-0017): `payment_methods`, `payment_reports`; RPCs `save_payment_method`, `delete_payment_method`, `confirm_payment_report`, `decline_payment_report`; service role only `portal_payment_method_qr`, `portal_report_payment`, `portal_organization`. (The gateway's `payment_intents` was removed.) |
 | ✅ Built (Phase 6) | Sales orders: no new tables (`document_type = sales_order`). RPCs `set_sales_order_status`, `convert_quote_to_sales_order`, `convert_sales_order_to_invoice`; `save_sales_document` and `post_document` take sales orders. |
 | ✅ Built (Phase 6) | Approvals: `organization_settings.approvals`; `documents.submitted_at/_by`, `approved_at/_by`, `approval_note`; status `pending_approval` used. RPCs `approve_document`, `reject_document`, `withdraw_approval_request`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
@@ -255,7 +255,6 @@ erDiagram
     text rounding_mode "per_line | per_document"
     jsonb invoice_template "branding, colors, footer"
     jsonb payment_reminders "{enabled, days: offsets from the due date}"
-    jsonb online_payments "{enabled, provider, account_id, run_as}"
     jsonb approvals "{enabled, document_types, min_amount}"
   }
   BRANCHES {
@@ -506,8 +505,11 @@ erDiagram
   DOCUMENTS ||--o{ PAYMENT_REMINDERS : "reminded"
   EMAIL_OUTBOX |o--o| PAYMENT_REMINDERS : "sent as"
   CONTACTS ||--o{ CUSTOMER_PORTAL_LINKS : "portal link (one active)"
-  DOCUMENTS ||--o{ PAYMENT_INTENTS : "paid online"
-  PAYMENT_INTENTS |o--o| DOCUMENTS : "recorded as customer payment"
+  ORGANIZATIONS ||--o{ PAYMENT_METHODS : "accepts"
+  PAYMENT_METHODS }o--|| ACCOUNTS : "recorded in (money account)"
+  DOCUMENTS ||--o{ PAYMENT_REPORTS : "payment reported by the customer"
+  PAYMENT_METHODS |o--o{ PAYMENT_REPORTS : "paid by"
+  PAYMENT_REPORTS |o--o| DOCUMENTS : "confirmed as customer payment"
   DOCUMENTS ||--o{ JOURNAL_ENTRIES : "posts"
 
   CONTACTS {
@@ -693,18 +695,30 @@ erDiagram
     timestamptz revoked_at
     timestamptz last_viewed_at
   }
-  PAYMENT_INTENTS {
+  PAYMENT_METHODS {
     uuid id PK
     uuid organization_id FK
-    uuid contact_id FK
+    text kind "bank | e_wallet | qr | other"
+    text name "BPI Savings, GCash, ..."
+    text account_name
+    text account_number
+    text instructions
+    text qr_path "private storage: org/payment-methods/..."
+    uuid deposit_account_id FK "money account"
+    boolean is_active
+  }
+  PAYMENT_REPORTS {
+    uuid id PK
+    uuid organization_id FK
     uuid document_id FK "invoice"
-    numeric amount "its balance when started"
-    text currency_code
-    text provider "paymongo | test | ..."
-    text provider_reference "UK with provider"
-    text status "pending | paid | failed | cancelled"
+    uuid payment_method_id FK
+    numeric amount "up to the balance"
+    date paid_on
+    text reference
+    text proof_path "private storage: org/payment-reports/..."
+    text status "pending | confirmed | declined"
     uuid payment_document_id FK "customer payment recorded"
-    text error "paid but not recorded: why"
+    text decline_reason
   }
   TAX_PROFILES {
     uuid id PK
@@ -1509,22 +1523,24 @@ Migration `20261029105000_payment_reminders.sql`; settings under Settings › Pa
   date and open balance in the invoice currency, with the PDF attached, and is logged on the
   invoice like any email. *Send reminder* on an unpaid invoice sends one by hand.
 
-### 6.13 Customer portal and online payments
+### 6.13 Customer portal and payment methods
 
-Migration `20261029106000_customer_portal.sql`; [ADR-0016](adr/0016-customer-portal-and-payments.md);
-portal at `src/app/portal/[token]`, server code in `src/features/portal`, gateways in
-`src/lib/payments`; links on the customer page, settings under Settings › Online payments.
+Migrations `20261029106000_customer_portal.sql` and `20261112100000_payment_methods.sql`;
+[ADR-0016](adr/0016-customer-portal-and-payments.md),
+[ADR-0017](adr/0017-payment-methods-and-reported-payments.md); portal at `src/app/portal/[token]`,
+server code in `src/features/portal`, methods and reports in `src/features/payment-methods`; links
+on the customer page, methods under Settings › Payment methods.
 
 - *Create link* on a customer (needs `sales.documents.post`) shows the URL once; a new link or
   *Turn off* revokes the old one. The portal lists the customer's open invoices and credits (amount
   due per currency) and the last 10 paid invoices, with PDFs.
-- With online payments on (provider, deposit account; saved by someone with
-  `settings.organization.manage` and `sales.documents.post`), each open invoice in a currency the
-  provider charges has *Pay*: a payment intent for its balance, then the provider's checkout.
-- The provider's paid event records a customer payment (method "Online payment", reference
-  "<provider> <checkout id>") dated today in the deposit account, applied to the invoice, as the
-  member who saved the settings. Anything else (different amount, books refuse it) is listed in
-  Settings › Online payments as "paid, not recorded" with the reason.
+- With at least one active payment method, each open invoice has *Pay*: the balance, every
+  active method (account details, instructions, QR image) and a form to report the payment
+  (method, amount up to the balance, date, reference, note, screenshot up to 10 MB).
+- Staff see reported payments on the invoice and on Payments received. *Confirm* records the
+  customer payment (date paid, the method's deposit account, the reference; changeable) applied
+  to the invoice; *Decline* needs a reason. Until then the portal shows "payment reported, being
+  checked".
 
 ### 6.14 Sales orders
 
@@ -1781,8 +1797,8 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 ### 9.3 Client/server boundary
 
 - `src/lib/supabase/admin.ts` imports `server-only` and is the only file that reads
-  `SUPABASE_SERVICE_ROLE_KEY`. Only the scheduled job (`src/features/jobs`, `/api/cron`), the
-  customer portal and the payment webhooks (`src/features/portal`) use it.
+  `SUPABASE_SERVICE_ROLE_KEY`. Only the scheduled job (`src/features/jobs`, `/api/cron`) and the
+  customer portal (`src/features/portal`) use it.
 - The UI hides actions with `can(permission)` from the member's permissions, but this is only
   convenience; RLS and RPC checks are the enforcement.
 

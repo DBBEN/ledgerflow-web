@@ -16,6 +16,22 @@ Entry format:
 
 ---
 
+## 20261112100000_payment_methods.sql
+- What: removed the gateway: `payment_intents`, `organization_settings.online_payments`,
+  `portal_start_payment`, `attach_payment_checkout`, `portal_payment_intent`,
+  `record_gateway_payment`, `save_online_payment_settings`. Added tables `payment_methods` (kind,
+  name, account details, instructions, QR image path, deposit account, active) and
+  `payment_reports` (invoice, method, amount, date paid, reference, note, proof path, status,
+  recorded payment, decline reason); RLS: members read, no direct writes. RPCs
+  `save_payment_method`, `delete_payment_method`, `confirm_payment_report` (records the customer
+  payment), `decline_payment_report`; service role only `portal_payment_method_qr`,
+  `portal_report_payment`, `portal_organization`; `portal_summary` returns payment methods and
+  amounts reported per invoice.
+- Why: product owner feedback after the Phase 6 review: no gateway, show payment methods and let
+  customers report payments; ADR-0017.
+- Data: the demo seed adds BPI and GCash for Bayani and BDO for Lakbay.
+- ERD: §5.0, §5.1 (`ORGANIZATION_SETTINGS`), §5.3 (`PAYMENT_METHODS`, `PAYMENT_REPORTS`); §6.13.
+
 ## 20261029108000_approvals.sql
 - What: permission `approvals.documents.approve` (Admin, Accountant; synced to every org).
   `organization_settings.approvals` (`{enabled, document_types, min_amount}`, checked by

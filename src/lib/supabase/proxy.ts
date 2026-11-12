@@ -2,9 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseEnv } from "./env";
 
-// /api/cron checks its own secret (ADR-0014); /portal its link token and /api/payments the
-// gateway signature (ADR-0016).
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/invite", "/api/cron", "/portal", "/api/payments"];
+// /api/cron checks its own secret (ADR-0014); /portal its link token (ADR-0016, ADR-0017).
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/invite", "/api/cron", "/portal"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

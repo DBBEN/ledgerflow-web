@@ -1,6 +1,6 @@
 # 0016. Customer portal by private link; pluggable payment gateways
 
-- Status: Accepted
+- Status: Accepted; the payment gateway part is superseded by [0017](0017-payment-methods-and-reported-payments.md) (2026-11-12)
 - Date: 2026-10-29
 
 ## Context

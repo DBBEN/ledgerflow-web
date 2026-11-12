@@ -12,7 +12,7 @@
 -- Password: LedgerFlow-demo-2026
 --
 -- Customer portal (local only): http://localhost:3000/portal/demo-sari-sari-hub-portal shows
--- Sari-Sari Hub's invoices of Bayani Trading, payable with the built-in test gateway.
+-- Sari-Sari Hub's invoices of Bayani Trading, where payments can be reported.
 
 create function pg_temp.seed_user(p_id uuid, p_email text, p_name text) returns void language sql as $$
   insert into auth.users (
@@ -655,16 +655,27 @@ $$;
 update public.organization_settings set payment_reminders = '{"enabled": true, "days": [-3, 1, 7, 30]}'
 where organization_id = (select id from public.organizations where slug = 'bayani-trading');
 
--- Customer portal and online payments (Phase 6): Bayani takes online payments through the test
--- gateway into Undeposited Funds, and Sari-Sari Hub has a portal link with a known token.
+-- Customer portal and payment methods (Phase 6): Sari-Sari Hub has a portal link with a known
+-- token; Bayani accepts BPI transfers and GCash, Lakbay bank transfers. Customers report what
+-- they paid from the portal and staff confirm it.
 do $$
 declare
   v_owner uuid := '11111111-1111-4111-8111-111111111111';
   v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+  v_nonvat uuid := (select id from public.organizations where slug = 'lakbay-design');
 begin
   perform pg_temp.act_as(v_owner);
-  perform public.save_online_payment_settings(v_vat, jsonb_build_object('enabled', true, 'provider', 'test',
-    'account_id', (select id from public.accounts where organization_id = v_vat and system_key = 'undeposited_funds')));
+  perform public.save_payment_method(v_vat, null, jsonb_build_object('kind', 'bank', 'name', 'BPI Current Account',
+    'account_name', 'Bayani Trading Corp.', 'account_number', '1234-5678-90', 'sort_order', 1,
+    'instructions', 'InstaPay or PESONet to BPI. Put the invoice number in the remarks.',
+    'deposit_account_id', pg_temp.acct(v_vat, '1020')));
+  perform public.save_payment_method(v_vat, null, jsonb_build_object('kind', 'e_wallet', 'name', 'GCash',
+    'account_name', 'Bayani Trading Corp.', 'account_number', '0917 123 4567', 'sort_order', 2,
+    'instructions', 'Send to this number or scan our QR at the counter.',
+    'deposit_account_id', pg_temp.acct(v_vat, '1040')));
+  perform public.save_payment_method(v_nonvat, null, jsonb_build_object('kind', 'bank', 'name', 'BDO Savings',
+    'account_name', 'Lakbay Design Studio', 'account_number', '0098-7654-321',
+    'deposit_account_id', pg_temp.acct(v_nonvat, '1020')));
   perform set_config('request.jwt.claims', '', true);
   insert into public.customer_portal_links (organization_id, contact_id, token_hash, created_by)
   select v_vat, c.id, private.hash_token('demo-sari-sari-hub-portal'), v_owner

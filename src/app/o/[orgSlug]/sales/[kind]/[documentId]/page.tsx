@@ -23,6 +23,7 @@ import { DocumentActions } from "@/features/sales/documents/components/document-
 import { AllocationList } from "@/features/sales/documents/components/allocation-list";
 import { decimalForInput, percentForInput } from "@/features/sales/documents/form-defaults";
 import { DocumentRecurringCard } from "@/features/recurring/components/document-recurring-card";
+import { PaymentReportsCard } from "@/features/payment-methods/components/payment-reports-card";
 
 export const metadata: Metadata = { title: "Document" };
 
@@ -209,6 +210,9 @@ export default async function SalesDocumentPage({ params }: { params: Promise<{ 
         </div>
 
         <div className="space-y-6">
+          {doc.document_type === "invoice" ? (
+            <PaymentReportsCard orgSlug={orgSlug} organizationId={orgId} documentId={doc.id} baseCurrency={baseCurrency} canReview={can(context, "sales.documents.post")} />
+          ) : null}
           <DocumentRecurringCard
             orgSlug={orgSlug}
             doc={{ ...doc, contactName: contact?.display_name ?? null }}
