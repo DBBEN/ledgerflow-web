@@ -33,7 +33,8 @@ test("accountant imports a statement, records a line and transfers to GCash", as
   await page.getByLabel("Statement file").setInputFiles(file);
   await expect(page.getByText(`ATM FEE ${stamp}`)).toBeVisible();
   await page.getByRole("button", { name: "Import 2 lines" }).click();
-  await expect(page.getByText("2 imported")).toBeVisible();
+  // Back on the account, the imported lines wait for review.
+  await expect(page.getByRole("row", { name: new RegExp(`ATM FEE ${stamp}`) })).toBeVisible();
 
   // The same file again adds nothing.
   await page.getByRole("link", { name: "Import statement" }).click();

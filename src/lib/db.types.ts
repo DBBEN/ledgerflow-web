@@ -941,16 +941,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"items": {
+                },"item_processes": {
                   Row: {
-                    "cogs_account_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"inventory_account_id": string | null,"is_active": boolean,"item_type": Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"purchase_account_id": string | null,"purchase_price": number | null,"purchase_tax_code_id": string | null,"sales_account_id": string | null,"sales_price": number | null,"sales_tax_code_id": string | null,"sku": string | null,"unit": string | null,"updated_at": string,"updated_by": string | null
+                    "item_id": string,"organization_id": string,"process_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"purchase_account_id"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "item_id": string,"organization_id": string,"process_id": string
                   }
                   Update: {
-                    "cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name"?: string,"organization_id"?: string,"purchase_account_id"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "item_id"?: string,"organization_id"?: string,"process_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "item_processes_item_id_organization_id_fkey"
+      columns: ["item_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "item_processes_process_id_organization_id_fkey"
+      columns: ["process_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "processes"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"items": {
+                  Row: {
+                    "can_make": boolean,"can_purchase": boolean,"can_sell": boolean,"cogs_account_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"image_path": string | null,"inventory_account_id": string | null,"is_active": boolean,"item_type": Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"preferred_vendor_id": string | null,"purchase_account_id": string | null,"purchase_description": string | null,"purchase_price": number | null,"purchase_tax_code_id": string | null,"sales_account_id": string | null,"sales_price": number | null,"sales_tax_code_id": string | null,"show_in_pos": boolean,"sku": string | null,"unit": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "can_make"?: boolean,"can_purchase"?: boolean,"can_sell"?: boolean,"cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"image_path"?: string | null,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"preferred_vendor_id"?: string | null,"purchase_account_id"?: string | null,"purchase_description"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"show_in_pos"?: boolean,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "can_make"?: boolean,"can_purchase"?: boolean,"can_sell"?: boolean,"cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"image_path"?: string | null,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name"?: string,"organization_id"?: string,"preferred_vendor_id"?: string | null,"purchase_account_id"?: string | null,"purchase_description"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"show_in_pos"?: boolean,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -983,6 +1009,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "items_preferred_vendor_fk"
+      columns: ["preferred_vendor_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id","organization_id"]
     },{
       foreignKeyName: "items_purchase_account_id_organization_id_fkey"
       columns: ["purchase_account_id","organization_id"]
@@ -1361,6 +1393,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"processes": {
+                  Row: {
+                    "cost_basis": Database["public"]['Enums']["process_cost_basis"],"created_at": string,"created_by": string | null,"description": string | null,"id": string,"is_active": boolean,"name": string,"organization_id": string,"rate": number,"unit": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_basis"?: Database["public"]['Enums']["process_cost_basis"],"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"organization_id": string,"rate"?: number,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "cost_basis"?: Database["public"]['Enums']["process_cost_basis"],"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"organization_id"?: string,"rate"?: number,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "processes_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_path": string | null,"created_at": string,"email": string,"full_name": string | null,"id": string,"last_organization_id": string | null,"updated_at": string,"updated_by": string | null
@@ -1452,6 +1504,20 @@ isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
     }
+                  ]
+                },"standard_units": {
+                  Row: {
+                    "category": string,"code": string,"name": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"code": string,"name": string,"sort_order": number
+                  }
+                  Update: {
+                    "category"?: string,"code"?: string,"name"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"system_role_permissions": {
                   Row: {
@@ -1615,6 +1681,26 @@ isOneToOne: false
       referencedColumns: ["country_code"]
     }
                   ]
+                },"units_of_measure": {
+                  Row: {
+                    "code": string,"created_at": string,"created_by": string | null,"id": string,"name": string,"organization_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"organization_id": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"organization_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "units_of_measure_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"withholding_certificate_lines": {
                   Row: {
                     "allocation_id": string | null,"certificate_id": string,"document_id": string | null,"id": string,"income_payment": number,"organization_id": string,"tax_code_id": string,"tax_withheld": number
@@ -1736,6 +1822,9 @@ isOneToOne: false
 { Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
               "account_id": string,"account_subtype": Database["public"]['Enums']["account_subtype"],"account_type": Database["public"]['Enums']["account_type"],"closing_balance": number,"code": string,"credit": number,"debit": number,"name": string,"opening_balance": number
             }[]
+                           },
+"add_unit_of_measure":
+{ Args: { "p_code": string,"p_name": string,"p_organization_id": string }; Returns: string
                            },
 "ap_aging":
 { Args: { "p_as_of"?: string,"p_organization_id": string }; Returns: {
@@ -2262,6 +2351,31 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"create_income_account":
+{ Args: { "p_name": string,"p_organization_id": string,"p_parent_id": string }; Returns: {
+              "account_subtype": Database["public"]['Enums']["account_subtype"],
+"account_type": Database["public"]['Enums']["account_type"],
+"allow_manual_posting": boolean,
+"code": string,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string | null,
+"description": string | null,
+"id": string,
+"is_active": boolean,
+"name": string,
+"organization_id": string,
+"parent_id": string | null,
+"system_key": string | null,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "accounts"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -2930,6 +3044,42 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_item":
+{ Args: { "p_item": Json,"p_item_id": string,"p_organization_id": string,"p_process_ids"?: Json }; Returns: {
+              "can_make": boolean,
+"can_purchase": boolean,
+"can_sell": boolean,
+"cogs_account_id": string | null,
+"created_at": string,
+"created_by": string | null,
+"description": string | null,
+"id": string,
+"image_path": string | null,
+"inventory_account_id": string | null,
+"is_active": boolean,
+"item_type": Database["public"]['Enums']["item_type"],
+"name": string,
+"organization_id": string,
+"preferred_vendor_id": string | null,
+"purchase_account_id": string | null,
+"purchase_description": string | null,
+"purchase_price": number | null,
+"purchase_tax_code_id": string | null,
+"sales_account_id": string | null,
+"sales_price": number | null,
+"sales_tax_code_id": string | null,
+"show_in_pos": boolean,
+"sku": string | null,
+"unit": string | null,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "items"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "save_journal_document":
 { Args: { "p_document_date": string,"p_document_id": string,"p_document_type": Database["public"]['Enums']["document_type"],"p_lines": Json,"p_notes": string,"p_organization_id": string,"p_post"?: boolean,"p_reference": string }; Returns: {
               "approval_note": string | null,
@@ -3011,6 +3161,27 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "payment_methods"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_process":
+{ Args: { "p_organization_id": string,"p_process": Json,"p_process_id": string }; Returns: {
+              "cost_basis": Database["public"]['Enums']["process_cost_basis"],
+"created_at": string,
+"created_by": string | null,
+"description": string | null,
+"id": string,
+"is_active": boolean,
+"name": string,
+"organization_id": string,
+"rate": number,
+"unit": string | null,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "processes"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -3830,7 +4001,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_subtype": "cash"|"bank"|"e_wallet"|"accounts_receivable"|"other_current_asset"|"input_tax"|"withholding_receivable"|"inventory"|"fixed_asset"|"accumulated_depreciation"|"other_asset"|"accounts_payable"|"credit_card"|"other_current_liability"|"output_tax"|"tax_payable"|"long_term_liability"|"equity"|"retained_earnings"|"opening_balance_equity"|"income"|"other_income"|"cost_of_goods_sold"|"expense"|"other_expense","account_type": "asset"|"liability"|"equity"|"income"|"expense","document_status": "draft"|"pending_approval"|"posted"|"open"|"partially_paid"|"paid"|"void"|"accepted"|"declined"|"expired"|"closed","document_type": "quote"|"sales_order"|"invoice"|"credit_note"|"customer_payment"|"customer_refund"|"sales_receipt"|"purchase_order"|"bill"|"vendor_credit"|"vendor_payment"|"vendor_refund"|"expense"|"journal"|"opening_balance"|"transfer"|"bank_deposit"|"inventory_adjustment"|"transfer_order"|"assembly_order"|"work_order","entry_kind": "original"|"reversal"|"application"|"fx_revaluation","item_type": "service"|"non_inventory"|"inventory"|"assembly","member_status": "active"|"suspended","registration_type": "vat_registered"|"non_vat"|"exempt","tax_kind": "vat"|"percentage"|"withholding","vat_treatment": "vatable"|"exempt"|"zero_rated"|"non_vat_supplier"|"none"
+            "account_subtype": "cash"|"bank"|"e_wallet"|"accounts_receivable"|"other_current_asset"|"input_tax"|"withholding_receivable"|"inventory"|"fixed_asset"|"accumulated_depreciation"|"other_asset"|"accounts_payable"|"credit_card"|"other_current_liability"|"output_tax"|"tax_payable"|"long_term_liability"|"equity"|"retained_earnings"|"opening_balance_equity"|"income"|"other_income"|"cost_of_goods_sold"|"expense"|"other_expense","account_type": "asset"|"liability"|"equity"|"income"|"expense","document_status": "draft"|"pending_approval"|"posted"|"open"|"partially_paid"|"paid"|"void"|"accepted"|"declined"|"expired"|"closed","document_type": "quote"|"sales_order"|"invoice"|"credit_note"|"customer_payment"|"customer_refund"|"sales_receipt"|"purchase_order"|"bill"|"vendor_credit"|"vendor_payment"|"vendor_refund"|"expense"|"journal"|"opening_balance"|"transfer"|"bank_deposit"|"inventory_adjustment"|"transfer_order"|"assembly_order"|"work_order","entry_kind": "original"|"reversal"|"application"|"fx_revaluation","item_type": "service"|"non_inventory"|"inventory"|"assembly","member_status": "active"|"suspended","process_cost_basis": "per_hour"|"per_unit"|"fixed","registration_type": "vat_registered"|"non_vat"|"exempt","tax_kind": "vat"|"percentage"|"withholding","vat_treatment": "vatable"|"exempt"|"zero_rated"|"non_vat_supplier"|"none"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -3950,7 +4121,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_subtype": ["cash", "bank", "e_wallet", "accounts_receivable", "other_current_asset", "input_tax", "withholding_receivable", "inventory", "fixed_asset", "accumulated_depreciation", "other_asset", "accounts_payable", "credit_card", "other_current_liability", "output_tax", "tax_payable", "long_term_liability", "equity", "retained_earnings", "opening_balance_equity", "income", "other_income", "cost_of_goods_sold", "expense", "other_expense"],"account_type": ["asset", "liability", "equity", "income", "expense"],"document_status": ["draft", "pending_approval", "posted", "open", "partially_paid", "paid", "void", "accepted", "declined", "expired", "closed"],"document_type": ["quote", "sales_order", "invoice", "credit_note", "customer_payment", "customer_refund", "sales_receipt", "purchase_order", "bill", "vendor_credit", "vendor_payment", "vendor_refund", "expense", "journal", "opening_balance", "transfer", "bank_deposit", "inventory_adjustment", "transfer_order", "assembly_order", "work_order"],"entry_kind": ["original", "reversal", "application", "fx_revaluation"],"item_type": ["service", "non_inventory", "inventory", "assembly"],"member_status": ["active", "suspended"],"registration_type": ["vat_registered", "non_vat", "exempt"],"tax_kind": ["vat", "percentage", "withholding"],"vat_treatment": ["vatable", "exempt", "zero_rated", "non_vat_supplier", "none"]
+            "account_subtype": ["cash", "bank", "e_wallet", "accounts_receivable", "other_current_asset", "input_tax", "withholding_receivable", "inventory", "fixed_asset", "accumulated_depreciation", "other_asset", "accounts_payable", "credit_card", "other_current_liability", "output_tax", "tax_payable", "long_term_liability", "equity", "retained_earnings", "opening_balance_equity", "income", "other_income", "cost_of_goods_sold", "expense", "other_expense"],"account_type": ["asset", "liability", "equity", "income", "expense"],"document_status": ["draft", "pending_approval", "posted", "open", "partially_paid", "paid", "void", "accepted", "declined", "expired", "closed"],"document_type": ["quote", "sales_order", "invoice", "credit_note", "customer_payment", "customer_refund", "sales_receipt", "purchase_order", "bill", "vendor_credit", "vendor_payment", "vendor_refund", "expense", "journal", "opening_balance", "transfer", "bank_deposit", "inventory_adjustment", "transfer_order", "assembly_order", "work_order"],"entry_kind": ["original", "reversal", "application", "fx_revaluation"],"item_type": ["service", "non_inventory", "inventory", "assembly"],"member_status": ["active", "suspended"],"process_cost_basis": ["per_hour", "per_unit", "fixed"],"registration_type": ["vat_registered", "non_vat", "exempt"],"tax_kind": ["vat", "percentage", "withholding"],"vat_treatment": ["vatable", "exempt", "zero_rated", "non_vat_supplier", "none"]
           }
         }
 } as const

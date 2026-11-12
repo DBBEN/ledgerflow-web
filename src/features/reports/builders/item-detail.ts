@@ -68,7 +68,7 @@ function build(
 
   const rows: ReportRow[] = [];
   for (const [name, g] of groups) {
-    rows.push({ type: "section", cells: { ...blank, date: name }, links: g.itemId ? { date: `/o/${ctx.orgSlug}/items/${g.itemId}` } : undefined });
+    rows.push({ type: "section", cells: { ...blank, date: name }, links: g.itemId ? { date: `/o/${ctx.orgSlug}/inventory/items/${g.itemId}` } : undefined });
     for (const l of g.lines) {
       rows.push({
         depth: 1,

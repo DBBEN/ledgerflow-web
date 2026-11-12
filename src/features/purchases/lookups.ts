@@ -22,9 +22,10 @@ export async function getPurchaseLookups(organizationId: string) {
       .order("display_name"),
     supabase
       .from("items")
-      .select("id, name, sku, description, unit, purchase_price::text, purchase_account_id, purchase_tax_code_id")
+      .select("id, name, sku, description, purchase_description, unit, purchase_price::text, purchase_account_id, purchase_tax_code_id")
       .eq("organization_id", organizationId)
       .eq("is_active", true)
+      .or("can_purchase.eq.true,can_make.eq.true")
       .order("name"),
     supabase
       .from("accounts")
@@ -64,7 +65,8 @@ export async function getPurchaseLookups(organizationId: string) {
 
   return {
     vendors: vendors.data ?? [],
-    items: items.data ?? [],
+    // Purchase documents describe items with their purchase description.
+    items: (items.data ?? []).map(({ purchase_description, ...i }) => ({ ...i, description: purchase_description ?? i.description })),
     lineAccounts: all.filter(
       (a) => (a.account_type === "expense" || a.account_type === "asset") && !EXCLUDED_SUBTYPES.has(a.account_subtype) && a.system_key !== "undeposited_funds",
     ),

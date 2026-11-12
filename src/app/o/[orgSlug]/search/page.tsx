@@ -41,7 +41,7 @@ export default async function SearchPage({
       case "document":
         return r.document_type ? documentHref(orgSlug, r.document_type, r.id) : `/o/${orgSlug}/dashboard`;
       case "item":
-        return `/o/${orgSlug}/items/${r.id}`;
+        return `/o/${orgSlug}/inventory/items/${r.id}`;
       default:
         return `/o/${orgSlug}/reports/account-transactions?preset=year_to_date&account=${r.id}`;
     }

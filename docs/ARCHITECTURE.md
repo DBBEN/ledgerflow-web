@@ -195,6 +195,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 6) | Customer portal: `customer_portal_links`; RPCs `create_portal_link`, `revoke_portal_link`; service role only `portal_summary`, `portal_document`. Payment methods (follow-up, ADR-0017): `payment_methods`, `payment_reports`; RPCs `save_payment_method`, `delete_payment_method`, `confirm_payment_report`, `decline_payment_report`; service role only `portal_payment_method_qr`, `portal_report_payment`, `portal_organization`. (The gateway's `payment_intents` was removed.) |
 | ✅ Built (Phase 6) | Sales orders: no new tables (`document_type = sales_order`). RPCs `set_sales_order_status`, `convert_quote_to_sales_order`, `convert_sales_order_to_invoice`; `save_sales_document` and `post_document` take sales orders. |
 | ✅ Built (Phase 6) | Approvals: `organization_settings.approvals`; `documents.submitted_at/_by`, `approved_at/_by`, `approval_note`; status `pending_approval` used. RPCs `approve_document`, `reject_document`, `withdraw_approval_request`. |
+| ✅ Built (Phase 7) | Items upgrade (§5.7): `items.can_sell/can_purchase/can_make/show_in_pos/purchase_description/preferred_vendor_id/image_path`, `item_type = inventory` allowed; `standard_units`, `units_of_measure`, `processes`, `item_processes`. RPCs `save_item`, `save_process`, `add_unit_of_measure`, `create_income_account`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -558,19 +559,26 @@ erDiagram
   ITEMS {
     uuid id PK
     uuid organization_id FK
-    item_type item_type "service | non_inventory | inventory | assembly"
+    item_type item_type "service | non_inventory | inventory (tracked, Phase 7)"
     text sku UK
     text name
-    text description
-    text unit "free text until UoM module"
+    text unit "code from standard_units or units_of_measure"
+    text image_path "attachments bucket, {org}/items/"
+    boolean can_sell "Phase 7"
+    boolean can_purchase "Phase 7"
+    boolean can_make "Phase 7"
+    boolean show_in_pos "Phase 7, sell items only"
+    text description "on sales documents"
     numeric sales_price
-    uuid sales_account_id FK
+    uuid sales_account_id FK "income; null = default Sales"
     uuid sales_tax_code_id FK "default VAT code"
+    text purchase_description "Phase 7"
     numeric purchase_price
-    uuid purchase_account_id FK
+    uuid purchase_account_id FK "null for tracked items"
     uuid purchase_tax_code_id FK
-    uuid inventory_account_id FK "planned"
-    uuid cogs_account_id FK "planned"
+    uuid preferred_vendor_id FK "Phase 7"
+    uuid inventory_account_id FK "tracked items"
+    uuid cogs_account_id FK "tracked items"
     boolean is_active
   }
   DOCUMENTS {
@@ -1094,7 +1102,62 @@ erDiagram
   }
 ```
 
-### 5.7 Planned modules (Inventory, BOM / Assembly, Manufacturing) — NOT BUILT
+### 5.7 Inventory and manufacturing (Phase 7)
+
+The **Inventory** menu holds Items, Processes and (as Phase 7 lands) warehouses, stock, BOMs,
+production and fleet. Built so far:
+
+- **Items** say what they are for (`can_sell`, `can_purchase`, `can_make`, any combination) and
+  carry sales and purchase details separately; `item_type = inventory` means *Track inventory*:
+  `save_item` sets the item's Inventory and COGS accounts and drops its purchase expense account.
+  Images live in the private attachments bucket under `{org}/items/`. One RPC, `save_item`, saves
+  the item and its processes; `create_income_account` adds a sales category (an income account
+  under another, e.g. 4000 Sales › Printed parts) from the item form; `add_unit_of_measure` adds a
+  unit next to the global `standard_units`.
+- **Processes** cost production per hour (`rate × hours`), per unit of material (`rate × units`,
+  e.g. grams of filament) or a fixed amount per run. *Make* items list the processes they use
+  (`item_processes`); the BOM says how much of each.
+- **Accounts** added to every chart: 1200 Inventory, 5100 Inventory Adjustments, 5200 Applied
+  Production Costs (a contra expense credited with the process costs absorbed into stock).
+- Permissions: `inventory.stock.manage` and `inventory.production.manage` (admin, accountant,
+  staff), `inventory.fleet.manage` (admin, accountant).
+
+```mermaid
+erDiagram
+  ITEMS ||--o{ ITEM_PROCESSES : "made with"
+  PROCESSES ||--o{ ITEM_PROCESSES : "used by"
+  CONTACTS |o--o{ ITEMS : "preferred vendor"
+  ORGANIZATIONS ||--o{ UNITS_OF_MEASURE : "adds"
+
+  PROCESSES {
+    uuid id PK
+    uuid organization_id FK
+    text name UK "per organization, case-insensitive"
+    process_cost_basis cost_basis "per_hour | per_unit | fixed"
+    numeric rate
+    text unit "material unit, per_unit only"
+    boolean is_active
+  }
+  ITEM_PROCESSES {
+    uuid item_id PK, FK
+    uuid process_id PK, FK
+    uuid organization_id FK
+  }
+  STANDARD_UNITS {
+    text code PK "global reference: pc, box, kg, g, m, L, hr, ..."
+    text name
+    text category
+  }
+  UNITS_OF_MEASURE {
+    uuid id PK
+    uuid organization_id FK
+    text code UK "per organization"
+    text name
+  }
+```
+
+#### Still planned in this phase
+
 
 > ⛔ Nothing in this section exists. Entities carry a `PLANNED` marker attribute and every
 > relationship to or between planned entities is drawn **dashed** (`..`). Existing tables

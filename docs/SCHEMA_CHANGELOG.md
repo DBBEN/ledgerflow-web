@@ -16,6 +16,20 @@ Entry format:
 
 ---
 
+## 20261112103000_items_upgrade.sql
+- What: `items` gains `can_sell`, `can_purchase`, `can_make`, `show_in_pos`,
+  `purchase_description`, `preferred_vendor_id`, `image_path`; `item_type = inventory` is
+  allowed (tracked items). New tables `standard_units` (global reference), `units_of_measure`,
+  `processes` (`process_cost_basis` enum: per_hour, per_unit, fixed) and `item_processes`. RPCs
+  `save_item`, `save_process`, `add_unit_of_measure`, `create_income_account`; helper
+  `private.require_item_account`. Permissions `inventory.stock.manage`,
+  `inventory.production.manage`, `inventory.fleet.manage`. COA template: Inventory (1200) no
+  longer needs a feature; new 5100 Inventory Adjustments and 5200 Applied Production Costs.
+- Why: Phase 7 (ROADMAP: Items upgrade, Processes).
+- Data: the three inventory accounts are added to existing organizations (next free code when the
+  template's code is taken); items with a purchase price or account are marked `can_purchase`.
+- ERD: §5.3 ITEMS; new §5.7 built section (processes, units).
+
 ## 20261112102000_attachments_everywhere.sql
 - What: trigger `attachments_limit` (`private.check_attachment_limit`): at most 5 attachments per
   document (LF005). `private.user_org_ids_attaching()` now means `attachments.files.manage` (was:

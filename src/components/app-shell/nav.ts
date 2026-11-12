@@ -24,7 +24,14 @@ export type NavItem = {
 // `href` values are relative to /o/[orgSlug].
 export const NAV: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
-  { label: "Items", href: "/items", icon: PackageIcon },
+  {
+    label: "Inventory",
+    icon: PackageIcon,
+    children: [
+      { label: "Items", href: "/inventory/items" },
+      { label: "Processes", href: "/inventory/processes" },
+    ],
+  },
   { label: "Approvals", href: "/approvals", icon: ClipboardCheckIcon, access: ACCESS.approvals },
   {
     label: "Sales",

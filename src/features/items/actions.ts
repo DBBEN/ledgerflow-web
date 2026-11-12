@@ -1,37 +1,32 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { parseInput } from "@/lib/action";
 import { fail, messageForDbError, type ActionResult } from "@/lib/errors";
 import { getOrgContext } from "@/lib/org-context";
 import { createClient } from "@/lib/supabase/server";
-import { itemSchema, toItemRow } from "./schemas";
+import { nullableArg } from "@/lib/supabase/rpc-args";
+import { itemSchema, toItemArg } from "./schemas";
 
-const path = (orgSlug: string) => `/o/${orgSlug}/items`;
+const path = (orgSlug: string) => `/o/${orgSlug}/inventory/items`;
 const NO_PERMISSION = { ok: false as const, error: "You don't have permission to do that." };
 
 export async function saveItem(orgSlug: string, itemId: string | null, input: unknown): Promise<ActionResult> {
   const { organization } = await getOrgContext(orgSlug);
   const parsed = parseInput(itemSchema, input);
   if (!parsed.ok) return parsed;
-  const row = toItemRow(parsed.data);
   const supabase = await createClient();
-
-  if (itemId) {
-    const { data, error } = await supabase
-      .from("items")
-      .update(row)
-      .eq("id", itemId)
-      .eq("organization_id", organization.id)
-      .select("id");
-    if (error) return fail(error);
-    if (!data?.length) return NO_PERMISSION;
-  } else {
-    const { error } = await supabase.from("items").insert({ ...row, organization_id: organization.id });
-    if (error) return fail(error);
-  }
-  revalidatePath(path(orgSlug));
-  return { ok: true, data: undefined };
+  const { error } = await supabase.rpc("save_item", {
+    p_organization_id: organization.id,
+    p_item_id: nullableArg(itemId),
+    p_item: toItemArg(parsed.data),
+    p_process_ids: parsed.data.canMake ? parsed.data.processIds : [],
+  });
+  if (error) return fail(error);
+  revalidatePath(path(orgSlug), "layout");
+  redirect(path(orgSlug));
 }
 
 export async function setItemActive(orgSlug: string, itemId: string, active: boolean): Promise<ActionResult> {
@@ -45,11 +40,46 @@ export async function setItemActive(orgSlug: string, itemId: string, active: boo
     .select("id");
   if (error) return fail(error);
   if (!data?.length) return NO_PERMISSION;
-  revalidatePath(path(orgSlug));
+  revalidatePath(path(orgSlug), "layout");
   return { ok: true, data: undefined };
 }
 
-// CSV rows reference accounts and tax codes by code.
+const unitSchema = z.object({ code: z.string().trim().min(1, "Enter a unit").max(20), name: z.string().trim().max(60) });
+
+// "Add new" in the unit dropdown. Returns the unit's code (an existing one if it matches).
+export async function addUnit(orgSlug: string, input: unknown): Promise<ActionResult<string>> {
+  const { organization } = await getOrgContext(orgSlug);
+  const parsed = parseInput(unitSchema, input);
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("add_unit_of_measure", {
+    p_organization_id: organization.id,
+    p_code: parsed.data.code,
+    p_name: parsed.data.name,
+  });
+  if (error) return fail(error);
+  return { ok: true, data };
+}
+
+const incomeAccountSchema = z.object({ name: z.string().trim().min(1, "Enter a name").max(120), parentId: z.string() });
+
+// "Create new" next to the income account: a sales category (under an income account) or an
+// account just for this item.
+export async function createIncomeAccount(orgSlug: string, input: unknown): Promise<ActionResult<{ id: string; code: string; name: string }>> {
+  const { organization } = await getOrgContext(orgSlug);
+  const parsed = parseInput(incomeAccountSchema, input);
+  if (!parsed.ok) return parsed;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_income_account", {
+    p_organization_id: organization.id,
+    p_name: parsed.data.name,
+    p_parent_id: nullableArg(parsed.data.parentId || null),
+  });
+  if (error || !data) return fail(error);
+  return { ok: true, data: { id: data.id, code: data.code, name: data.name } };
+}
+
+// CSV rows reference accounts and tax codes by code; imported items are for selling.
 export async function importItems(
   orgSlug: string,
   rows: Record<string, string>[],
@@ -78,23 +108,40 @@ export async function importItems(
       continue;
     }
     const parsed = itemSchema.safeParse({
-      itemType: r.item_type === "non_inventory" ? "non_inventory" : "service",
       name: r.name ?? "",
       sku: r.sku ?? "",
-      description: r.description ?? "",
+      kind: r.item_type === "service" || !r.item_type ? "service" : "goods",
+      trackInventory: r.item_type === "inventory",
       unit: r.unit ?? "",
+      imagePath: "",
+      canSell: true,
+      canPurchase: !!r.purchase_price,
+      canMake: false,
+      showInPos: false,
+      description: r.description ?? "",
       salesPrice: r.sales_price ?? "",
       salesAccountId: accountId ?? "",
       salesTaxCodeId: taxId ?? "",
+      purchaseDescription: "",
+      purchasePrice: r.purchase_price ?? "",
+      purchaseAccountId: "",
+      purchaseTaxCodeId: "",
+      preferredVendorId: "",
+      processIds: [],
     });
     if (!parsed.success) {
       errors.push({ row: i + 2, message: parsed.error.issues[0]?.message ?? "Invalid row" });
       continue;
     }
-    const { error } = await supabase.from("items").insert({ ...toItemRow(parsed.data), organization_id: organization.id });
+    const { error } = await supabase.rpc("save_item", {
+      p_organization_id: organization.id,
+      p_item_id: nullableArg<string>(null),
+      p_item: toItemArg(parsed.data),
+      p_process_ids: [],
+    });
     if (error) errors.push({ row: i + 2, message: messageForDbError(error) });
     else imported++;
   }
-  revalidatePath(path(orgSlug));
+  revalidatePath(path(orgSlug), "layout");
   return { ok: true, data: { imported, errors } };
 }

@@ -246,18 +246,19 @@ working assumptions stay in place until then.
 The *Items* menu becomes **Inventory**, holding Items, Warehouses / locations, Stock (on hand,
 adjustments, transfers), BOMs, Processes, Fleet and Production. Design: ARCHITECTURE §5.7,
 ADR-0010 (weighted average by default, FIFO as an option), posting rules §8.4.
-- [ ] **Items upgrade:** image; what the item is for — *Sell*, *Purchase*, *Make* (any
+- [x] **Items upgrade:** image; what the item is for — *Sell*, *Purchase*, *Make* (any
       combination); sales and purchase information each with price, account, description and
       tax (purchase also a preferred vendor); income account = the default sales account, a
       sub-account of it (e.g. a product category) or one just for the item, created on the spot;
       *Track inventory* toggle; unit of measure from a standard list, with new units addable;
       for *Make* items the processes used (3D printing, CNC cutting, …, addable); *Show in POS*
-      for sell items.
+      for sell items. Built: `/inventory/items` (full-page form), `save_item`.
 - [ ] **Warehouses and locations;** stock movements ledger (append-only); stock on hand and
       valuation by item and warehouse; inventory adjustments; transfers between warehouses
       (optionally by a delivery vehicle); bills and expenses of tracked items post to Inventory,
       invoices and sales receipts post COGS; weighted average or FIFO.
-- [ ] **Processes** with a cost per hour, per unit of material, or a fixed cost per run.
+- [x] **Processes** with a cost per hour, per unit of material, or a fixed cost per run.
+      Built: `/inventory/processes`, also addable from the item form.
 - [ ] **BOMs** (materials and process steps) and **production orders** that consume materials,
       absorb process cost and add finished goods to stock.
 - [ ] **Fleet:** delivery vehicles (plate, driver, capacity; used on transfers) and machines /

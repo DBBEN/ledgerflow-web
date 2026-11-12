@@ -25,6 +25,7 @@ export async function getSalesLookups(organizationId: string) {
       .select("id, name, sku, description, unit, sales_price::text, sales_account_id, sales_tax_code_id")
       .eq("organization_id", organizationId)
       .eq("is_active", true)
+      .eq("can_sell", true)
       .order("name"),
     supabase
       .from("accounts")
