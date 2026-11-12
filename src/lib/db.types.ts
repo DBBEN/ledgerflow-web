@@ -3528,6 +3528,31 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"setup_money_accounts":
+{ Args: { "p_accounts": Json,"p_main_bank": Json,"p_organization_id": string }; Returns: {
+              "account_subtype": Database["public"]['Enums']["account_subtype"],
+"account_type": Database["public"]['Enums']["account_type"],
+"allow_manual_posting": boolean,
+"code": string,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string | null,
+"description": string | null,
+"id": string,
+"is_active": boolean,
+"name": string,
+"organization_id": string,
+"parent_id": string | null,
+"system_key": string | null,
+"updated_at": string,
+"updated_by": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "accounts"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "start_reconciliation":
 { Args: { "p_account_id": string,"p_organization_id": string,"p_statement_end_date": string,"p_statement_ending_balance": number }; Returns: {
               "account_id": string,

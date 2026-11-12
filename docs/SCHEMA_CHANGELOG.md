@@ -16,6 +16,15 @@ Entry format:
 
 ---
 
+## 20261112101000_setup_money_accounts.sql
+- What: RPC `setup_money_accounts(organization_id, main_bank, accounts)` (renames the default bank
+  account, adds the other money accounts through `save_bank_account`); helper
+  `private.next_account_code(organization_id, start)`.
+- Why: product owner feedback after the Phase 6 review: onboarding asks which accounts the
+  business uses (ROADMAP, "Money accounts at setup").
+- Data: none.
+- ERD: none (functions only); ARCHITECTURE §6.8 describes the setup step.
+
 ## 20261112100000_payment_methods.sql
 - What: removed the gateway: `payment_intents`, `organization_settings.online_payments`,
   `portal_start_payment`, `attach_payment_checkout`, `portal_payment_intent`,

@@ -37,7 +37,8 @@ export async function createOrganization(input: unknown): Promise<ActionResult> 
   if (error) return fail(error);
 
   revalidatePath("/", "layout");
-  redirect(`/o/${data.slug}/dashboard`);
+  // Next: which banks, e-wallets and cash accounts the business uses.
+  redirect(`/o/${data.slug}/setup/accounts`);
 }
 
 // Remembers the chosen organization so "/" returns to it next time.

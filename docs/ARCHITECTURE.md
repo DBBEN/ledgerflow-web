@@ -1420,6 +1420,12 @@ Migration `20261029101000_banking.sql`; UI in `src/features/banking`.
 - **Money accounts** are ledger accounts of subtype cash, bank, e-wallet or credit card, plus
   Undeposited Funds (`private.is_money_account`). `save_bank_account` creates one (credit cards
   are liabilities) with its bank details, or edits name, code and details.
+- **Money accounts at setup.** Onboarding sends the owner to `/o/[orgSlug]/setup/accounts`
+  (skippable; reachable again from that URL). `setup_money_accounts` (one call, needs
+  `banking.accounts.manage`) renames the default "Cash in Bank" to the main bank with its bank name
+  and last 4 digits, and adds the other banks, e-wallets, cash registers and credit cards with the
+  next free code (`private.next_account_code`: from 1050, or 2050 for cards, in steps of 10). A
+  name already in the chart (case ignored) is refused with LF005 and nothing is added.
 - **Transfers** (`document_type = transfer`) post when saved: Dr destination / Cr source. Editing
   re-posts (reversal + new entry); voiding uses `void_document`. Credit card payments and
   deposits of Undeposited Funds are transfers.

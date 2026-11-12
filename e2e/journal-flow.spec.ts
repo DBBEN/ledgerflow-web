@@ -25,8 +25,18 @@ test("new business posts, edits and voids a manual journal", async ({ page }) =>
   await page.getByLabel("Start recording from").fill("2026-01-01");
   await page.getByRole("button", { name: "Create organization" }).click();
 
+  // Money accounts at setup: name the main bank, add GCash.
+  await expect(page).toHaveURL(new RegExp(`/o/e2e-trading-${stamp}/setup/accounts$`));
+  await page.getByLabel("Last 4 digits").fill("1234");
+  await page.getByRole("button", { name: "GCash" }).click();
+  await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page).toHaveURL(new RegExp(`/o/e2e-trading-${stamp}/dashboard$`));
   await expect(page.getByRole("heading", { name: `E2E Trading ${stamp}` })).toBeVisible();
+
+  await page.goto(`/o/e2e-trading-${stamp}/banking`);
+  await expect(page.getByText("GCash").first()).toBeVisible();
+  await expect(page.getByText("BPI Current Account").first()).toBeVisible();
+  await page.goto(`/o/e2e-trading-${stamp}/dashboard`);
 
   // New journal
   await page.getByRole("link", { name: "Manual journals" }).first().click();

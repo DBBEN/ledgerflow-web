@@ -232,8 +232,9 @@ working assumptions stay in place until then.
       account; items, BOMs and stock transfers once Phase 7 adds them), Settings moved there, and
       a notifications bell (overdue invoices, bills due, approvals waiting, reported payments,
       paused schedules).
-- [ ] **Money accounts at setup:** onboarding asks which accounts the business uses (banks such
+- [x] **Money accounts at setup:** onboarding asks which accounts the business uses (banks such
       as BPI, e-wallets such as GCash, cash register, Undeposited Funds) and creates them.
+      Built: `/o/[orgSlug]/setup/accounts` after onboarding, `setup_money_accounts`.
 - [ ] **Attachments on every document** (quotes, sales orders, invoices, sales receipts, credit
       notes, expenses, purchase orders, bills, vendor credits, payments, journals, transfers):
       at most 5 files of 10 MB each.
