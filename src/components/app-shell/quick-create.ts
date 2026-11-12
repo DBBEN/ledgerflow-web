@@ -40,6 +40,8 @@ export const QUICK_CREATE: { group: string; entries: QuickCreateEntry[] }[] = [
       { label: "Item", href: "/inventory/items/new", permission: "items.records.manage" },
       { label: "Inventory adjustment", href: "/inventory/adjustments/new", permission: "inventory.stock.manage" },
       { label: "Transfer order", href: "/inventory/transfers/new", permission: "inventory.stock.manage" },
+      { label: "BOM", href: "/inventory/boms/new", permission: "inventory.production.manage" },
+      { label: "Production order", href: "/inventory/production/new", permission: "inventory.production.manage" },
     ],
   },
 ];

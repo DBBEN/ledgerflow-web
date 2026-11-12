@@ -22,6 +22,7 @@ const SEGMENTS: Partial<Record<DocumentType, string>> = {
   transfer: "banking/transfers",
   inventory_adjustment: "inventory/adjustments",
   transfer_order: "inventory/transfers",
+  assembly_order: "inventory/production",
 };
 
 export const DOCUMENT_TYPE_LABELS: Partial<Record<DocumentType, string>> = {
@@ -43,6 +44,7 @@ export const DOCUMENT_TYPE_LABELS: Partial<Record<DocumentType, string>> = {
   transfer: "Transfer",
   inventory_adjustment: "Inventory adjustment",
   transfer_order: "Transfer order",
+  assembly_order: "Production order",
 };
 
 export function documentHref(orgSlug: string, type: DocumentType, id: string) {

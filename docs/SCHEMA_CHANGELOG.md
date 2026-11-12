@@ -16,6 +16,16 @@ Entry format:
 
 ---
 
+## 20261112106000_production.sql
+- What: tables `boms`, `bom_components`, `bom_operations`; columns `documents.bom_id`,
+  `document_lines.process_id`, `machine_id`. Functions `save_bom`, `save_production_order`,
+  `complete_production_order`; private `step_rate`, `apply_production_stock` (trigger
+  `documents_apply_production`). `assembly_order` numbering default becomes MO- ("Production
+  Order").
+- Why: Phase 7 (ROADMAP: BOMs and production orders).
+- Data: none.
+- ERD: §5.7 built section.
+
 ## 20261112105000_stock.sql
 - What: tables `warehouses` (locations via `parent_id`, one default per organization),
   `stock_movements` (append-only), `cost_layers`, `cost_layer_consumptions`; columns

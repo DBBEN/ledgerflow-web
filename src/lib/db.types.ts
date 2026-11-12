@@ -399,6 +399,90 @@ isOneToOne: false
       referencedColumns: ["id","organization_id"]
     }
                   ]
+                },"bom_components": {
+                  Row: {
+                    "bom_id": string,"id": string,"item_id": string,"line_no": number,"organization_id": string,"quantity": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bom_id": string,"id"?: string,"item_id": string,"line_no": number,"organization_id": string,"quantity": number
+                  }
+                  Update: {
+                    "bom_id"?: string,"id"?: string,"item_id"?: string,"line_no"?: number,"organization_id"?: string,"quantity"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bom_components_bom_id_organization_id_fkey"
+      columns: ["bom_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "boms"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "bom_components_item_id_organization_id_fkey"
+      columns: ["item_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"bom_operations": {
+                  Row: {
+                    "bom_id": string,"id": string,"line_no": number,"machine_id": string | null,"organization_id": string,"process_id": string,"quantity": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bom_id": string,"id"?: string,"line_no": number,"machine_id"?: string | null,"organization_id": string,"process_id": string,"quantity"?: number
+                  }
+                  Update: {
+                    "bom_id"?: string,"id"?: string,"line_no"?: number,"machine_id"?: string | null,"organization_id"?: string,"process_id"?: string,"quantity"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bom_operations_bom_id_organization_id_fkey"
+      columns: ["bom_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "boms"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "bom_operations_machine_id_organization_id_fkey"
+      columns: ["machine_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "fleet_assets"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "bom_operations_process_id_organization_id_fkey"
+      columns: ["process_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "processes"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"boms": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"is_active": boolean,"is_default": boolean,"item_id": string,"name": string,"notes": string | null,"organization_id": string,"output_quantity": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"is_default"?: boolean,"item_id": string,"name": string,"notes"?: string | null,"organization_id": string,"output_quantity"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"is_default"?: boolean,"item_id"?: string,"name"?: string,"notes"?: string | null,"organization_id"?: string,"output_quantity"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "boms_item_id_organization_id_fkey"
+      columns: ["item_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "boms_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"branches": {
                   Row: {
                     "branch_code": string,"created_at": string,"created_by": string | null,"id": string,"is_active": boolean,"is_head_office": boolean,"name": string,"organization_id": string,"registered_address": NonNullable<Json>,"updated_at": string,"updated_by": string | null
@@ -695,14 +779,14 @@ isOneToOne: false
                   ]
                 },"document_lines": {
                   Row: {
-                    "account_id": string | null,"branch_id": string | null,"credit": number,"debit": number,"description": string | null,"discount_rate": number,"document_id": string,"gross_amount": number,"id": string,"item_id": string | null,"line_amount": number,"line_no": number,"net_amount": number,"organization_id": string,"quantity": number | null,"stock_direction": string | null,"tax_amount": number,"tax_code_id": string | null,"tax_rate": number,"to_warehouse_id": string | null,"unit_price": number | null,"vat_treatment": Database["public"]['Enums']["vat_treatment"] | null,"warehouse_id": string | null,"withholding_amount": number,"withholding_base": number,"withholding_code_id": string | null,"withholding_rate": number
+                    "account_id": string | null,"branch_id": string | null,"credit": number,"debit": number,"description": string | null,"discount_rate": number,"document_id": string,"gross_amount": number,"id": string,"item_id": string | null,"line_amount": number,"line_no": number,"machine_id": string | null,"net_amount": number,"organization_id": string,"process_id": string | null,"quantity": number | null,"stock_direction": string | null,"tax_amount": number,"tax_code_id": string | null,"tax_rate": number,"to_warehouse_id": string | null,"unit_price": number | null,"vat_treatment": Database["public"]['Enums']["vat_treatment"] | null,"warehouse_id": string | null,"withholding_amount": number,"withholding_base": number,"withholding_code_id": string | null,"withholding_rate": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id"?: string | null,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"discount_rate"?: number,"document_id": string,"gross_amount"?: number,"id"?: string,"item_id"?: string | null,"line_amount"?: number,"line_no": number,"net_amount"?: number,"organization_id": string,"quantity"?: number | null,"stock_direction"?: string | null,"tax_amount"?: number,"tax_code_id"?: string | null,"tax_rate"?: number,"to_warehouse_id"?: string | null,"unit_price"?: number | null,"vat_treatment"?: Database["public"]['Enums']["vat_treatment"] | null,"warehouse_id"?: string | null,"withholding_amount"?: number,"withholding_base"?: number,"withholding_code_id"?: string | null,"withholding_rate"?: number
+                    "account_id"?: string | null,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"discount_rate"?: number,"document_id": string,"gross_amount"?: number,"id"?: string,"item_id"?: string | null,"line_amount"?: number,"line_no": number,"machine_id"?: string | null,"net_amount"?: number,"organization_id": string,"process_id"?: string | null,"quantity"?: number | null,"stock_direction"?: string | null,"tax_amount"?: number,"tax_code_id"?: string | null,"tax_rate"?: number,"to_warehouse_id"?: string | null,"unit_price"?: number | null,"vat_treatment"?: Database["public"]['Enums']["vat_treatment"] | null,"warehouse_id"?: string | null,"withholding_amount"?: number,"withholding_base"?: number,"withholding_code_id"?: string | null,"withholding_rate"?: number
                   }
                   Update: {
-                    "account_id"?: string | null,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"discount_rate"?: number,"document_id"?: string,"gross_amount"?: number,"id"?: string,"item_id"?: string | null,"line_amount"?: number,"line_no"?: number,"net_amount"?: number,"organization_id"?: string,"quantity"?: number | null,"stock_direction"?: string | null,"tax_amount"?: number,"tax_code_id"?: string | null,"tax_rate"?: number,"to_warehouse_id"?: string | null,"unit_price"?: number | null,"vat_treatment"?: Database["public"]['Enums']["vat_treatment"] | null,"warehouse_id"?: string | null,"withholding_amount"?: number,"withholding_base"?: number,"withholding_code_id"?: string | null,"withholding_rate"?: number
+                    "account_id"?: string | null,"branch_id"?: string | null,"credit"?: number,"debit"?: number,"description"?: string | null,"discount_rate"?: number,"document_id"?: string,"gross_amount"?: number,"id"?: string,"item_id"?: string | null,"line_amount"?: number,"line_no"?: number,"machine_id"?: string | null,"net_amount"?: number,"organization_id"?: string,"process_id"?: string | null,"quantity"?: number | null,"stock_direction"?: string | null,"tax_amount"?: number,"tax_code_id"?: string | null,"tax_rate"?: number,"to_warehouse_id"?: string | null,"unit_price"?: number | null,"vat_treatment"?: Database["public"]['Enums']["vat_treatment"] | null,"warehouse_id"?: string | null,"withholding_amount"?: number,"withholding_base"?: number,"withholding_code_id"?: string | null,"withholding_rate"?: number
                   }
                   Relationships: [
                     {
@@ -734,6 +818,18 @@ isOneToOne: false
       columns: ["item_id","organization_id"]
 isOneToOne: false
       referencedRelation: "items"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "document_lines_machine_fk"
+      columns: ["machine_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "fleet_assets"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "document_lines_process_fk"
+      columns: ["process_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "processes"
       referencedColumns: ["id","organization_id"]
     },{
       foreignKeyName: "document_lines_tax_code_id_organization_id_fkey"
@@ -849,17 +945,23 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "approval_note": string | null,"approved_at": string | null,"approved_by": string | null,"balance_due": number,"branch_id": string | null,"cash_account_id": string | null,"contact_id": string | null,"contact_snapshot": Json | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"discount_total": number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string | null,"exchange_rate": number,"expiry_date": string | null,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"payment_method": string | null,"payment_terms_id": string | null,"percentage_tax_total": number,"posted_at": string | null,"posted_by": string | null,"prices_include_tax": boolean,"recurring_schedule_id": string | null,"reference": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["document_status"],"submitted_at": string | null,"submitted_by": string | null,"subtotal": number,"tax_profile_id": string | null,"tax_total": number,"terms_text": string | null,"total": number,"transfer_account_id": string | null,"updated_at": string,"updated_by": string | null,"vat_exempt_amount": number,"vatable_amount": number,"vehicle_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"withholding_on_payment": boolean,"withholding_total": number,"zero_rated_amount": number
+                    "approval_note": string | null,"approved_at": string | null,"approved_by": string | null,"balance_due": number,"bom_id": string | null,"branch_id": string | null,"cash_account_id": string | null,"contact_id": string | null,"contact_snapshot": Json | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"discount_total": number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string | null,"exchange_rate": number,"expiry_date": string | null,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"payment_method": string | null,"payment_terms_id": string | null,"percentage_tax_total": number,"posted_at": string | null,"posted_by": string | null,"prices_include_tax": boolean,"recurring_schedule_id": string | null,"reference": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["document_status"],"submitted_at": string | null,"submitted_by": string | null,"subtotal": number,"tax_profile_id": string | null,"tax_total": number,"terms_text": string | null,"total": number,"transfer_account_id": string | null,"updated_at": string,"updated_by": string | null,"vat_exempt_amount": number,"vatable_amount": number,"vehicle_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"withholding_on_payment": boolean,"withholding_total": number,"zero_rated_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"vehicle_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
+                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"bom_id"?: string | null,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"vehicle_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Update: {
-                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"vehicle_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
+                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"bom_id"?: string | null,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"vehicle_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Relationships: [
                     {
+      foreignKeyName: "documents_bom_fk"
+      columns: ["bom_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "boms"
+      referencedColumns: ["id","organization_id"]
+    },{
       foreignKeyName: "documents_branch_id_organization_id_fkey"
       columns: ["branch_id","organization_id"]
 isOneToOne: false
@@ -2015,6 +2117,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2076,6 +2179,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2245,6 +2349,68 @@ isOneToOne: false
 "complete_outbox_email":
 { Args: { "p_error"?: string,"p_outbox_id": string,"p_provider": string,"p_provider_message_id"?: string,"p_status": string,"p_subject": string }; Returns: undefined
                            },
+"complete_production_order":
+{ Args: { "p_document_id": string }; Returns: {
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
+"bom_id": string | null,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"transfer_account_id": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"vehicle_id": string | null,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_on_payment": boolean,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "complete_reconciliation":
 { Args: { "p_reconciliation_id": string }; Returns: {
               "account_id": string,
@@ -2300,6 +2466,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2361,6 +2528,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2422,6 +2590,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2483,6 +2652,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2719,6 +2889,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2847,6 +3018,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2926,6 +3098,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -2987,6 +3160,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3119,6 +3293,27 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_bom":
+{ Args: { "p_bom": Json,"p_bom_id": string,"p_components": Json,"p_operations": Json,"p_organization_id": string }; Returns: {
+              "created_at": string,
+"created_by": string | null,
+"id": string,
+"is_active": boolean,
+"is_default": boolean,
+"item_id": string,
+"name": string,
+"notes": string | null,
+"organization_id": string,
+"output_quantity": number,
+"updated_at": string,
+"updated_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "boms"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "save_budget":
 { Args: { "p_budget": Json,"p_budget_id": string,"p_lines": Json,"p_organization_id": string }; Returns: {
               "created_at": string,
@@ -3178,6 +3373,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3302,6 +3498,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3402,12 +3599,75 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_production_order":
+{ Args: { "p_complete": boolean,"p_components": Json,"p_document_id": string,"p_header": Json,"p_operations": Json,"p_organization_id": string }; Returns: {
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
+"bom_id": string | null,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"transfer_account_id": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"vehicle_id": string | null,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_on_payment": boolean,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "save_purchase_document":
 { Args: { "p_document_id": string,"p_document_type": Database["public"]['Enums']["document_type"],"p_header": Json,"p_lines": Json,"p_organization_id": string,"p_post"?: boolean }; Returns: {
               "approval_note": string | null,
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3503,6 +3763,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3564,6 +3825,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3625,6 +3887,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3686,6 +3949,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3791,6 +4055,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3852,6 +4117,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -3950,6 +4216,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -4191,6 +4458,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,
@@ -4252,6 +4520,7 @@ isOneToOne: false
 "approved_at": string | null,
 "approved_by": string | null,
 "balance_due": number,
+"bom_id": string | null,
 "branch_id": string | null,
 "cash_account_id": string | null,
 "contact_id": string | null,

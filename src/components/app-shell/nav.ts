@@ -32,6 +32,8 @@ export const NAV: NavItem[] = [
       { label: "Stock on hand", href: "/inventory/stock" },
       { label: "Adjustments", href: "/inventory/adjustments" },
       { label: "Stock transfers", href: "/inventory/transfers" },
+      { label: "BOMs", href: "/inventory/boms" },
+      { label: "Production", href: "/inventory/production" },
       { label: "Warehouses", href: "/inventory/warehouses" },
       { label: "Processes", href: "/inventory/processes" },
       { label: "Fleet", href: "/inventory/fleet" },

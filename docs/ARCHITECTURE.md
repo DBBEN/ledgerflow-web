@@ -198,6 +198,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 7) | Items upgrade (§5.7): `items.can_sell/can_purchase/can_make/show_in_pos/purchase_description/preferred_vendor_id/image_path`, `item_type = inventory` allowed; `standard_units`, `units_of_measure`, `processes`, `item_processes`. RPCs `save_item`, `save_process`, `add_unit_of_measure`, `create_income_account`. |
 | ✅ Built (Phase 7) | Fleet: `fleet_assets` (vehicles and machines). RPC `save_fleet_asset`. |
 | ✅ Built (Phase 7) | Stock: `warehouses`, `stock_movements`, `cost_layers`, `cost_layer_consumptions`; `document_lines.warehouse_id/to_warehouse_id/stock_direction`, `documents.vehicle_id`, `organization_settings.costing_method/allow_negative_stock`. RPCs `save_warehouse`, `save_stock_document`, `save_inventory_settings`; read `stock_on_hand`; trigger `documents_apply_stock`. |
+| ✅ Built (Phase 7) | Production: `boms`, `bom_components`, `bom_operations`; `documents.bom_id`, `document_lines.process_id/machine_id`; production orders are `assembly_order` documents (MO-). RPCs `save_bom`, `save_production_order`, `complete_production_order`; trigger `documents_apply_production`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
 ### 5.1 Core / Tenancy
@@ -1149,6 +1150,18 @@ production and fleet. Built so far:
   Adjustments post Inventory against the adjustment account (default 5100 Inventory
   Adjustments); a transfer's entry debits and credits Inventory with the value moved, so it is
   in the ledger without changing balances.
+- **BOMs** (`boms`, `bom_components`, `bom_operations`) belong to a made, tracked item: the
+  materials and process steps for `output_quantity` units, a step optionally on a machine. One
+  BOM per item is the default.
+- **Production orders** (`document_type = assembly_order`, numbered MO-, `documents.bom_id`) are
+  saved through `save_production_order`: the finished item (line `stock_direction = in`), the
+  materials (`out`) and the process steps (`process_id`, `machine_id`, quantity, rate,
+  `line_amount`), scaled from the BOM or sent as actuals. A *planned* order is a draft (no number,
+  nothing posted); completing it (`complete_production_order`, or saving with `p_complete`) posts
+  through trigger `documents_apply_production`: materials out at stock cost, process cost to
+  5200 Applied Production Costs, the finished item in at their sum. A step's rate is the
+  machine's hourly rate for per-hour processes when the machine has one (`private.step_rate`);
+  fixed-cost steps count once per order. Editing reverses and re-posts; `void_document` voids.
 - Permissions: `inventory.stock.manage` and `inventory.production.manage` (admin, accountant,
   staff), `inventory.fleet.manage` (admin, accountant). The costing settings need
   `accountant.accounts.manage`.
@@ -1172,6 +1185,14 @@ erDiagram
   STOCK_MOVEMENTS ||--o{ COST_LAYER_CONSUMPTIONS : "outbound consumes"
   WAREHOUSES |o--o{ DOCUMENT_LINES : "from / to"
   FLEET_ASSETS |o--o{ DOCUMENTS : "transfer vehicle"
+  ITEMS ||--o{ BOMS : "made with"
+  BOMS ||--|{ BOM_COMPONENTS : "materials"
+  ITEMS ||--o{ BOM_COMPONENTS : "material"
+  BOMS ||--o{ BOM_OPERATIONS : "steps"
+  PROCESSES ||--o{ BOM_OPERATIONS : "process"
+  FLEET_ASSETS |o--o{ BOM_OPERATIONS : "machine"
+  BOMS |o--o{ DOCUMENTS : "production order uses"
+  PROCESSES |o--o{ DOCUMENT_LINES : "production step"
 
   PROCESSES {
     uuid id PK
@@ -1228,6 +1249,30 @@ erDiagram
     numeric quantity
     numeric cost
   }
+  BOMS {
+    uuid id PK
+    uuid organization_id FK
+    uuid item_id FK "made, tracked item"
+    text name UK "per item"
+    numeric output_quantity "units one run makes"
+    boolean is_default "one per item"
+    boolean is_active
+  }
+  BOM_COMPONENTS {
+    uuid id PK
+    uuid bom_id FK
+    smallint line_no
+    uuid item_id FK "tracked material"
+    numeric quantity "per run"
+  }
+  BOM_OPERATIONS {
+    uuid id PK
+    uuid bom_id FK
+    smallint line_no
+    uuid process_id FK
+    uuid machine_id FK "optional"
+    numeric quantity "hours or material units per run"
+  }
   FLEET_ASSETS {
     uuid id PK
     uuid organization_id FK
@@ -1253,203 +1298,13 @@ erDiagram
   }
 ```
 
-#### Still planned in this phase
+#### Not built yet (later)
 
-
-> ⛔ Nothing in this section exists. Entities carry a `PLANNED` marker attribute and every
-> relationship to or between planned entities is drawn **dashed** (`..`). Existing tables
-> (`ITEMS`, `DOCUMENTS`, `DOCUMENT_LINES`, `JOURNAL_ENTRIES`) are the hooks they attach to.
-> Hooks already in Phase 1–2: `items.item_type` enum includes `inventory` and `assembly`;
-> `items.inventory_account_id` / `cogs_account_id`; `document_lines.warehouse_id` (nullable,
-> FK added when `warehouses` exists); `document_type` enum includes the planned types;
-> `coa_template_accounts.requires_feature = 'inventory'`.
-
-```mermaid
-erDiagram
-  ITEMS ||..o{ STOCK_MOVEMENTS : "moves"
-  WAREHOUSES ||..o{ STOCK_MOVEMENTS : "at"
-  DOCUMENTS ||..o{ STOCK_MOVEMENTS : "source document"
-  DOCUMENT_LINES |o..o{ STOCK_MOVEMENTS : "source line"
-  STOCK_MOVEMENTS |o..o| STOCK_MOVEMENTS : "reverses"
-  STOCK_MOVEMENTS ||..o| COST_LAYERS : "inbound creates (FIFO)"
-  COST_LAYERS ||..o{ COST_LAYER_CONSUMPTIONS : "consumed by"
-  STOCK_MOVEMENTS ||..o{ COST_LAYER_CONSUMPTIONS : "outbound consumes"
-  JOURNAL_ENTRIES |o..o{ STOCK_MOVEMENTS : "valued in"
-  ORGANIZATIONS ||..|| INVENTORY_SETTINGS : "configures"
-  UNITS_OF_MEASURE ||..o{ UOM_CONVERSIONS : "from / to"
-  ITEMS ||..o{ ITEM_UOMS : "sold/bought in"
-  UNITS_OF_MEASURE ||..o{ ITEM_UOMS : "is"
-  ITEMS ||..o{ LOTS : "tracked by"
-  ITEMS ||..o{ SERIAL_NUMBERS : "tracked by"
-  LOTS |o..o{ STOCK_MOVEMENTS : "of lot"
-  SERIAL_NUMBERS |o..o{ STOCK_MOVEMENTS : "of serial"
-  ITEMS ||..o{ BOMS : "assembly item has versions"
-  BOMS ||..|{ BOM_COMPONENTS : "consists of"
-  ITEMS ||..o{ BOM_COMPONENTS : "component"
-  BOMS ||..o{ ASSEMBLY_ORDERS : "built with"
-  DOCUMENTS ||..o| ASSEMBLY_ORDERS : "is a (document_type assembly_order)"
-  DOCUMENTS ||..o| WORK_ORDERS : "is a (document_type work_order)"
-  BOMS ||..o{ WORK_ORDERS : "built with"
-  WORK_ORDERS ||..o{ WORK_ORDER_OPERATIONS : "routed through"
-  WORK_CENTERS ||..o{ WORK_ORDER_OPERATIONS : "performed at"
-
-  INVENTORY_SETTINGS {
-    string PLANNED "NOT BUILT"
-    uuid organization_id PK, FK
-    text costing_method "weighted_average | fifo"
-    boolean allow_negative_stock
-    uuid default_warehouse_id FK
-  }
-  WAREHOUSES {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid organization_id FK
-    uuid branch_id FK
-    text code
-    text name
-    uuid parent_id FK "bins/locations"
-  }
-  UNITS_OF_MEASURE {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid organization_id FK
-    text code "pc, box, kg"
-    text category "count | weight | volume"
-  }
-  UOM_CONVERSIONS {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid from_uom_id FK
-    uuid to_uom_id FK
-    numeric factor
-  }
-  ITEM_UOMS {
-    string PLANNED "NOT BUILT"
-    uuid item_id PK, FK
-    uuid uom_id PK, FK
-    numeric factor_to_base
-    boolean is_base
-  }
-  STOCK_MOVEMENTS {
-    string PLANNED "NOT BUILT - append-only"
-    uuid id PK
-    uuid organization_id FK
-    uuid item_id FK
-    uuid warehouse_id FK
-    uuid document_id FK
-    uuid document_line_id FK
-    date movement_date
-    numeric quantity "signed, base UoM"
-    numeric unit_cost "base currency"
-    numeric total_cost
-    uuid lot_id FK
-    uuid serial_id FK
-    uuid reverses_movement_id FK
-    uuid journal_entry_id FK
-  }
-  COST_LAYERS {
-    string PLANNED "NOT BUILT - FIFO only"
-    uuid id PK
-    uuid inbound_movement_id FK
-    numeric original_qty
-    numeric remaining_qty
-    numeric unit_cost
-  }
-  COST_LAYER_CONSUMPTIONS {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid cost_layer_id FK
-    uuid outbound_movement_id FK
-    numeric quantity
-    numeric cost
-  }
-  LOTS {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid item_id FK
-    text lot_number
-    date expiry_date
-  }
-  SERIAL_NUMBERS {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid item_id FK
-    text serial_number
-    text status "in_stock | sold | returned"
-  }
-  BOMS {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid organization_id FK
-    uuid assembly_item_id FK
-    integer version
-    daterange effective_during
-    boolean is_active
-    numeric output_quantity
-  }
-  BOM_COMPONENTS {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid bom_id FK
-    uuid component_item_id FK
-    numeric quantity
-    uuid uom_id FK
-    numeric scrap_rate
-  }
-  ASSEMBLY_ORDERS {
-    string PLANNED "NOT BUILT"
-    uuid document_id PK, FK
-    uuid bom_id FK
-    numeric quantity_to_build
-    uuid warehouse_id FK
-  }
-  WORK_ORDERS {
-    string PLANNED "NOT BUILT"
-    uuid document_id PK, FK
-    uuid bom_id FK
-    numeric planned_quantity
-    numeric completed_quantity
-    text status "planned | released | in_progress | completed"
-  }
-  WORK_ORDER_OPERATIONS {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid work_order_id FK
-    uuid work_center_id FK
-    numeric planned_hours
-    numeric actual_hours
-  }
-  WORK_CENTERS {
-    string PLANNED "NOT BUILT"
-    uuid id PK
-    uuid organization_id FK
-    text name
-    numeric hourly_cost
-  }
-  ITEMS {
-    uuid id PK "EXISTS"
-  }
-  DOCUMENTS {
-    uuid id PK "EXISTS"
-  }
-  DOCUMENT_LINES {
-    uuid id PK "EXISTS"
-  }
-  JOURNAL_ENTRIES {
-    uuid id PK "EXISTS"
-  }
-  ORGANIZATIONS {
-    uuid id PK "EXISTS"
-  }
-```
-
-Planned inventory design (details for Phase 7+, decided in [ADR-0010](adr/0010-inventory-costing.md)):
-- `stock_movements` is append-only like `journal_lines`. Stock on hand = `sum(quantity)` by item and
-  warehouse; valuation = `sum(total_cost)`. Corrections are reversing movements.
-- Posting a document with inventory lines creates stock movements **and** the journal entry in the
-  same RPC transaction, linked through `document_id`. The invoice/bill tables don't change.
-- Backdated movements trigger cost recalculation of later outbound movements (weighted average), done
-  by a queued job, with the lock date as a hard floor.
+Lots and serial numbers (`lots`, `serial_numbers` on movements), units-of-measure conversions
+(`item_uoms`, `uom_conversions`: buy in boxes, sell in pieces), multi-step work orders with work in
+progress and production variances (`work_order` documents, `work_order_operations`), back orders,
+and recosting of later sales when a document is backdated (§10, Q21). `stock_movements` already
+has room for lot and serial links; none of these changes the tables above.
 
 ## 6. Ledger mechanics
 
@@ -1884,8 +1739,9 @@ System accounts are looked up by `accounts.system_key`.
 
 ### 8.4 Inventory (Phase 7)
 
-Built: purchases, sales, returns, adjustments and transfers (rows 1–5 and transfers below).
-Assembly and work orders follow with production; backdated recosting is not built (§10, Q21).
+Built: purchases, sales, returns, adjustments, transfers and production orders (the assembly
+order row: materials and Applied Production Costs). Multi-step work orders with WIP and
+backdated recosting are not built (§5.7, §10 Q21).
 
 | Event (built) | Debit | Credit |
 |---|---|---|

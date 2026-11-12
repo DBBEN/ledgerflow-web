@@ -12,7 +12,8 @@
 -- Password: LedgerFlow-demo-2026
 --
 -- Inventory (Bayani Trading): Main warehouse and Quezon City store, wireless earbuds and PLA
--- filament in stock, a van and two 3D printers, processes for the custom drone frame.
+-- filament in stock, a van and two 3D printers, processes, the custom drone frame's BOM, one
+-- completed production order and one planned.
 --
 -- Customer portal (local only): http://localhost:3000/portal/demo-sari-sari-hub-portal shows
 -- Sari-Sari Hub's invoices of Bayani Trading, where payments can be reported.
@@ -744,6 +745,7 @@ declare
   v_buds uuid;
   v_pla uuid;
   v_office uuid;
+  v_bom uuid;
 begin
   perform pg_temp.act_as(v_accountant);
   v_main := (select id from public.warehouses where organization_id = v_vat and is_default);
@@ -787,6 +789,20 @@ begin
   perform public.save_stock_document(v_vat, null, 'inventory_adjustment',
     jsonb_build_object('document_date', '2026-10-25', 'reference', 'Damaged in transit', 'warehouse_id', v_qc),
     jsonb_build_array(jsonb_build_object('item_id', v_buds, 'quantity', '1', 'direction', 'out')));
+
+  -- The drone frame's BOM (one run makes 2) and production: 4 made, 2 more planned.
+  v_bom := (public.save_bom(v_vat, null,
+    jsonb_build_object('item_id', (select id from public.items where organization_id = v_vat and name = 'Custom drone frame'),
+                       'name', 'Standard', 'output_quantity', '2', 'notes', 'Carbon-look PLA, 4 h print per pair'),
+    jsonb_build_array(jsonb_build_object('item_id', v_pla, 'quantity', '0.5')),
+    jsonb_build_array(
+      jsonb_build_object('process_id', v_print, 'machine_id', (select id from public.fleet_assets where organization_id = v_vat and name = 'Bambu printer 1'), 'quantity', '4'),
+      jsonb_build_object('process_id', v_assembly, 'quantity', '1'),
+      jsonb_build_object('process_id', (select id from public.processes where organization_id = v_vat and name = 'Packaging'))))).id;
+  perform public.save_production_order(v_vat, null,
+    jsonb_build_object('document_date', '2026-10-27', 'reference', 'Job 118', 'bom_id', v_bom, 'quantity', '4'), null, null, true);
+  perform public.save_production_order(v_vat, null,
+    jsonb_build_object('document_date', '2026-11-12', 'reference', 'Job 121', 'bom_id', v_bom, 'quantity', '2'), null, null, false);
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;

@@ -261,8 +261,9 @@ ADR-0010 (weighted average by default, FIFO as an option), posting rules §8.4.
       Settings › Inventory; stock card per item. Backdated recosting: ⚠️ Q21.
 - [x] **Processes** with a cost per hour, per unit of material, or a fixed cost per run.
       Built: `/inventory/processes`, also addable from the item form.
-- [ ] **BOMs** (materials and process steps) and **production orders** that consume materials,
-      absorb process cost and add finished goods to stock.
+- [x] **BOMs** (materials and process steps) and **production orders** that consume materials,
+      absorb process cost and add finished goods to stock. Built: `/inventory/boms`,
+      `/inventory/production` (planned → completed, actual hours and units).
 - [x] **Fleet:** delivery vehicles (plate, driver, capacity; used on transfers) and machines /
       equipment (status, the process they run, hourly rate). Built: `/inventory/fleet`.
 - Later: lots and serial numbers, units-of-measure conversions, back orders.
