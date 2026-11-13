@@ -21,6 +21,7 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 9 | Public API | ⬜ planned |
 | 10 | MCP server for AI assistants | ⬜ planned |
 | 11 | Mobile (PWA, then native if needed) | ⬜ planned |
+| 12 | Help center and guided setup | ⬜ planned |
 
 ## Phase 0 — Plan ✅
 - [x] `docs/ARCHITECTURE.md` (folder structure, ERDs per section + planned modules, posting rules, RLS, open questions)
@@ -349,6 +350,36 @@ works from Claude.ai, Claude Code and other clients.
 - Step 2, native (Expo / React Native) only if needed: offline selling, camera barcode scan,
   Bluetooth printers, push notifications. Uses the Phase 9 API and Supabase auth.
 - ⚠️ Open: is offline selling required?
+
+## Phase 12 — Help center and guided setup ⬜ planned (product owner note, 2026-11-14)
+A wiki-style help center, and a first-run guide so new users know what to set up and in what
+order. Could be pulled forward before Phase 9 if onboarding confusion is the bigger problem.
+- **Help center** (`/help`, inside the app and readable without signing in): articles and
+  step-by-step tutorials, searchable, grouped by module (Sales, Purchases, Banking, Inventory,
+  Point of sale, Reports, Settings). Content as Markdown/MDX in the repo, versioned with the code.
+  Each page says which role can do it. Screenshots are refreshed from the seed data.
+- **In-context help**: a "?" link on each page and empty state to the matching article.
+- **Setup guide** (checklist on the dashboard after sign-up; dismissable, reachable from Help),
+  in the order that avoids confusion, each step ticking itself off from real data:
+  1. Organization profile and tax profile (VAT or non-VAT, TIN, address)
+  2. Chart of accounts check, and money accounts (cash, bank, e-wallets)
+  3. Users and roles (including the Cashier)
+  4. Customers and suppliers
+  5. Items, units and prices (then warehouses, opening stock and costing method if tracking stock)
+  6. Opening balances, and bank import or feed
+  7. Payment methods, numbering and document templates
+  8. Point of sale registers (if selling at a counter)
+  9. First invoice, first payment, first report
+- **Ideal workflows** (short tutorials with a diagram each): quote to invoice to payment;
+  bill to payment; month-end close (bank reconciliation, review, VAT and withholding reports);
+  retail day at the till (open, sell, close, over/short); stock purchase to sale to cost of goods;
+  production order from BOM to finished goods; correcting a mistake by void and reversal.
+- **Per-business-type starters** (service, trading, retail, manufacturer): which steps to skip
+  or do first.
+- Wording stays in reference data where it is tax wording; no tax rules in prose that could go
+  stale (link to the rule or §10 instead).
+- ⚠️ Open: public help site vs in-app only; languages (English and Filipino?); who maintains
+  the articles; short videos.
 
 ## Future — Data migration and bulk import (product owner note, 2026-10-29; not scheduled)
 Move a business onto LedgerFlow from Zoho Books, QuickBooks (Online or Desktop) or spreadsheets.
