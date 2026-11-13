@@ -359,7 +359,7 @@ order. Could be pulled forward before Phase 9 if onboarding confusion is the big
   Point of sale, Reports, Settings). Content as Markdown/MDX in the repo, versioned with the code.
   Each page says which role can do it. Screenshots are refreshed from the seed data.
 - **In-context help**: a "?" link on each page and empty state to the matching article.
-- **Setup guide** (checklist on the dashboard after sign-up; dismissable, reachable from Help),
+- **Setup guide** as an **onboarding modal with numbered steps** (product owner, 2026-11-14),
   in the order that avoids confusion, each step ticking itself off from real data:
   1. Organization profile and tax profile (VAT or non-VAT, TIN, address)
   2. Chart of accounts check, and money accounts (cash, bank, e-wallets)
@@ -374,6 +374,20 @@ order. Could be pulled forward before Phase 9 if onboarding confusion is the big
   bill to payment; month-end close (bank reconciliation, review, VAT and withholding reports);
   retail day at the till (open, sell, close, over/short); stock purchase to sale to cost of goods;
   production order from BOM to finished goods; correcting a mistake by void and reversal.
+- **Onboarding modal behaviour:**
+  - Opens automatically on first sign-in to a new organization; a progress bar and a step list
+    (1 of 9) on the side; **Back / Next / Skip step** buttons.
+  - Each step has a short explanation, the flowchart where useful, and a button that goes straight
+    to the screen (e.g. "Add a bank account"). Closing the screen returns to the modal at the
+    same step.
+  - A step shows a tick when its data exists (checked from the database, not just clicked), so it
+    stays correct if the user does the work elsewhere.
+  - Can be minimised to a small "Setup 4/9" chip in the header, and reopened from there or
+    from Help; "Don't show again" is per user. Steps need the right role (others see them
+    greyed out with who can do it).
+  - Step 1 asks the business type (service, trading, retail, manufacturer), which hides steps that
+    do not apply (no stock or POS steps for a service business).
+  - Mobile: full-screen sheet with the same steps.
 - **How workflows are presented** (product owner, 2026-11-14): each ideal workflow is a
   **flowchart plus plain-language text**, shown at the start (first-run walkthrough, before the
   checklist) and again in the help center. Same source for both, so they never differ.
