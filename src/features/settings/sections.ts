@@ -11,6 +11,7 @@ export const SETTINGS_SECTIONS = [
   { href: "approvals", label: "Approvals", access: ["settings.organization.manage"] },
   { href: "currencies", label: "Currencies", access: ["settings.currencies.manage"] },
   { href: "inventory", label: "Inventory", access: ["accountant.accounts.manage"] },
+  { href: "pos", label: "Point of sale", access: ["pos.registers.manage"] },
   { href: "users", label: "Users & roles", access: ["settings.users.manage"] },
   { href: "numbering", label: "Numbering", access: ["settings.numbering.manage"] },
   { href: "lock-date", label: "Lock date", access: ["settings.lock_date.manage"] },

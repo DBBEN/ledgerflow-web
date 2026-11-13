@@ -13,6 +13,16 @@ export const ACCESS = {
   budgets: ["accountant.budgets.manage"],
   approvals: ["approvals.documents.approve"],
   reports: ["reports.financial.view"],
+  pos: ["pos.sales.create"],
+  // The books: everything but the till. A cashier has none of these and sees only the POS.
+  books: [
+    "reports.financial.view",
+    "sales.documents.create",
+    "purchases.documents.create",
+    "items.records.manage",
+    "accountant.journals.create",
+    "banking.transactions.manage",
+  ],
   settings: [
     "settings.organization.manage",
     "settings.users.manage",

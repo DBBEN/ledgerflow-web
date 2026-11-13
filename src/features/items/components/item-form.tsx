@@ -159,6 +159,10 @@ export function ItemForm({
                 <Input id="sku" {...form.register("sku")} />
               </Field>
             </div>
+            <Field className="sm:max-w-xs">
+              <FieldLabel htmlFor="barcode">Barcode</FieldLabel>
+              <Input id="barcode" placeholder="Scan or type" {...form.register("barcode")} />
+            </Field>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field>
                 <FieldLabel htmlFor="kind">Type</FieldLabel>

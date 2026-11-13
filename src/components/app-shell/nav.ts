@@ -8,6 +8,7 @@ import {
   PackageIcon,
   ReceiptIcon,
   ShoppingCartIcon,
+  StoreIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -23,10 +24,20 @@ export type NavItem = {
 
 // `href` values are relative to /o/[orgSlug].
 export const NAV: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon, access: ACCESS.books },
+  {
+    label: "Point of sale",
+    icon: StoreIcon,
+    access: ACCESS.pos,
+    children: [
+      { label: "Till", href: "/pos" },
+      { label: "Sessions", href: "/pos/sessions" },
+    ],
+  },
   {
     label: "Inventory",
     icon: PackageIcon,
+    access: ACCESS.books,
     children: [
       { label: "Items", href: "/inventory/items" },
       { label: "Stock on hand", href: "/inventory/stock" },
@@ -43,6 +54,7 @@ export const NAV: NavItem[] = [
   {
     label: "Sales",
     icon: ReceiptIcon,
+    access: ACCESS.books,
     children: [
       { label: "Customers", href: "/sales/customers" },
       { label: "Quotes", href: "/sales/quotes" },
@@ -58,6 +70,7 @@ export const NAV: NavItem[] = [
   {
     label: "Purchases",
     icon: ShoppingCartIcon,
+    access: ACCESS.books,
     children: [
       { label: "Vendors", href: "/purchases/vendors" },
       { label: "Expenses", href: "/purchases/expenses" },
@@ -82,6 +95,7 @@ export const NAV: NavItem[] = [
   {
     label: "Accountant",
     icon: BookOpenIcon,
+    access: ACCESS.books,
     children: [
       { label: "Chart of accounts", href: "/accountant/accounts", access: ACCESS.chartOfAccounts },
       { label: "Manual journals", href: "/accountant/journals", access: ACCESS.journals },

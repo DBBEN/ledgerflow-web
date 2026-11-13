@@ -7,7 +7,7 @@ select plan(20);
 select pg_temp.setup_two_orgs();
 
 -- VAT-registered org A
-select is((select count(*)::int from public.roles where organization_id = pg_temp.org('org-a')), 4, 'four system roles are created');
+select is((select count(*)::int from public.roles where organization_id = pg_temp.org('org-a')), 5, 'five system roles are created (with Cashier)');
 select is(
   (select count(*)::int from public.role_permissions rp join public.roles r on r.id = rp.role_id
    where r.organization_id = pg_temp.org('org-a') and r.system_key = 'admin'),

@@ -25,7 +25,8 @@ export default async function OrgLayout({
 }) {
   const { orgSlug } = await params;
   const [context, memberships, user] = await Promise.all([getOrgContext(orgSlug), getMemberships(), getCurrentUser()]);
-  const notifications = await getNotifications(context);
+  // Cashiers see no notifications about the books.
+  const notifications = hasAccess(context.permissions, ACCESS.books) ? await getNotifications(context) : [];
   const { organization } = context;
   const switcher = <OrgSwitcher current={organization} organizations={memberships} />;
 

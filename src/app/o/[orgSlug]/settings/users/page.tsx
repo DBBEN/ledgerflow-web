@@ -10,7 +10,7 @@ import { InviteForm, MemberRoleSelect } from "@/features/settings/components/use
 
 export const metadata: Metadata = { title: "Users and roles" };
 
-const ROLE_ORDER = ["admin", "accountant", "staff", "read_only"];
+const ROLE_ORDER = ["admin", "accountant", "staff", "cashier", "read_only"];
 
 export default async function UsersSettingsPage({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;

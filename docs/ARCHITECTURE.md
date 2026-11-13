@@ -198,6 +198,7 @@ omitted from a diagram for space. The diagrams show the **target model**; §5.0 
 | ✅ Built (Phase 7) | Items upgrade (§5.7): `items.can_sell/can_purchase/can_make/show_in_pos/purchase_description/preferred_vendor_id/image_path`, `item_type = inventory` allowed; `standard_units`, `units_of_measure`, `processes`, `item_processes`. RPCs `save_item`, `save_process`, `add_unit_of_measure`, `create_income_account`. |
 | ✅ Built (Phase 7) | Fleet: `fleet_assets` (vehicles and machines). RPC `save_fleet_asset`. |
 | ✅ Built (Phase 7) | Stock: `warehouses`, `stock_movements`, `cost_layers`, `cost_layer_consumptions`; `document_lines.warehouse_id/to_warehouse_id/stock_direction`, `documents.vehicle_id`, `organization_settings.costing_method/allow_negative_stock`. RPCs `save_warehouse`, `save_stock_document`, `save_inventory_settings`; read `stock_on_hand`; trigger `documents_apply_stock`. |
+| ✅ Built (Phase 8) | Point of sale (§5.8): `pos_registers`, `pos_sessions`; `documents.pos_session_id/pos_tendered/pos_change`; `items.barcode`; system role `cashier`. RPCs `save_pos_register`, `open_pos_session`, `pos_sale`, `close_pos_session`; read `pos_session_summary`. |
 | ✅ Built (Phase 7) | Production: `boms`, `bom_components`, `bom_operations`; `documents.bom_id`, `document_lines.process_id/machine_id`; production orders are `assembly_order` documents (MO-). RPCs `save_bom`, `save_production_order`, `complete_production_order`; trigger `documents_apply_production`. |
 | ⬜ Later | `comments`; attachments on contacts, items and bank transactions (with their phases); foreign-currency money accounts and unrealized revaluation; §5.7 (Phase 7+). |
 
@@ -1306,6 +1307,76 @@ progress and production variances (`work_order` documents, `work_order_operation
 and recosting of later sales when a document is backdated (§10, Q21). `stock_movements` already
 has room for lot and serial links; none of these changes the tables above.
 
+### 5.8 Point of sale (Phase 8)
+
+A till inside the web app. Each sale is a **sales receipt**, so the ledger, VAT, stock (Phase 7)
+and reports need nothing new.
+
+- **Registers** (`pos_registers`, Settings › Point of sale): the warehouse the till sells from,
+  the cash drawer (a cash-subtype money account), an optional account for card payments, and a
+  receipt footer. Payment options at the till: cash, card (when the register has a card
+  account), and the organization's active **payment methods** (§6.13: GCash, Maya, bank), paid
+  into their deposit accounts; a method's QR code shows on the payment screen.
+- **Sessions** (`pos_sessions`): `open_pos_session` with the counted float (one open session per
+  register); only the cashier who opened it, or a member with `pos.registers.manage`, sells on it
+  or closes it. `close_pos_session` compares the count with the expected cash (float + cash
+  sales not voided, `private.pos_expected_cash`); a difference posts a journal Dr/Cr the drawer
+  against 6250 Cash Over and Short (`cash_over_short`), linked as `over_short_document_id`.
+- **A sale** is one call, `pos_sale(session, sale)`: items must be active, sold and *Show in
+  POS*, with a selling price (and a sales VAT code in a VAT organization). Lines take the item's
+  price, income account and VAT code, the register's warehouse, and an optional discount. The
+  receipt is dated the organization's today, walk-in or for a chosen customer, prices
+  include VAT per the organization's default, and it posts at once through
+  `private.post_sales_document` with approvals skipped (`ledgerflow.approving`, as `approve_document`
+  does). Cash must cover the total; `documents.pos_tendered` / `pos_change` keep the cash
+  received and change. Voiding a till sale is the usual sales receipt void (needs
+  `sales.documents.void`).
+- **Receipt**: `/print/pos/[orgSlug]/[documentId]`, outside the app shell, sized for 80 mm
+  printers; seller details and wording come from the tax profile and reference data, as on PDFs.
+- **Cashier** (system role `cashier`, permission `pos.sales.create` only): the menu shows only
+  Point of sale, the dashboard sends them to the till, and the notifications bell stays empty.
+  Admin, Accountant and Staff can sell too; Admin and Accountant manage registers
+  (`pos.registers.manage`). Items have a `barcode` (scanned at the till; SKU also matches).
+- Out of scope until confirmed (§10, Q3, Q22): BIR permit-to-use, Z/X readings, e-receipts.
+
+```mermaid
+erDiagram
+  ORGANIZATIONS ||--o{ POS_REGISTERS : "has"
+  WAREHOUSES ||--o{ POS_REGISTERS : "sells from"
+  ACCOUNTS ||--o{ POS_REGISTERS : "cash drawer / cards"
+  POS_REGISTERS ||--o{ POS_SESSIONS : "opened as"
+  POS_SESSIONS ||--o{ DOCUMENTS : "sales receipts"
+  POS_SESSIONS |o--o| DOCUMENTS : "over / short journal"
+
+  POS_REGISTERS {
+    uuid id PK
+    uuid organization_id FK
+    text name UK "per organization"
+    uuid warehouse_id FK
+    uuid cash_account_id FK "cash subtype"
+    uuid card_account_id FK "optional"
+    text receipt_footer
+    boolean is_active
+  }
+  POS_SESSIONS {
+    uuid id PK
+    uuid organization_id FK
+    uuid register_id FK "one open per register"
+    text status "open | closed"
+    uuid opened_by
+    numeric opening_float
+    numeric expected_cash
+    numeric counted_cash
+    numeric difference
+    uuid over_short_document_id FK
+  }
+  DOCUMENTS {
+    uuid pos_session_id FK "Phase 8"
+    numeric pos_tendered
+    numeric pos_change
+  }
+```
+
 ## 6. Ledger mechanics
 
 ### 6.1 Invariants enforced in the database
@@ -1790,6 +1861,9 @@ backdated recosting are not built (§5.7, §10 Q21).
 | Users, roles, organization profile, billing | ✓ | | | |
 | Audit log | ✓ | ✓ | | |
 
+Phase 8 adds a fifth system role, **Cashier**: point of sale only (`pos.sales.create`). Admin,
+Accountant and Staff can also sell at the till; Admin and Accountant set up registers.
+
 - The last active Admin of an organization can't be removed or demoted (trigger).
 - **What each role sees.** The menu and pages follow the same permissions
   (`src/lib/access.ts`): a section shows only to a role with one of its permissions, and its pages
@@ -1874,6 +1948,7 @@ covered by a pgTAP test that calls it as a user from another org and expects a f
 | Q18 | Threshold monitoring: warn a non-VAT org approaching the ₱3,000,000 VAT threshold? Over which 12 months, and on sales or receipts? | Dashboard warning at 80% of the threshold (`tax_jurisdictions.rules`), on sales net of credit notes over the last 12 months. |
 | Q19 | Percentage tax on the collection basis: post an accrual per payment, or only report it (and let the user post a monthly journal)? | Report only (Phase 4); nothing is posted for this basis today. |
 | Q21 | Inventory costing when documents are backdated: costs are taken from the stock as it stands when a document posts, so a bill dated before earlier sales does not recost them; FIFO bills whose stock was already sold can't be voided or edited until the later sales are. Acceptable for books, or is periodic recosting needed? | Costed at posting; no automatic recost. Sales returns come back at the current average cost. |
+| Q22 | Point of sale: BIR rules for POS/CRM (permit to use, machine identification, X and Z readings, accumulated grand total, e-receipts) and whether till receipts may print as the organization's sales invoice. Also: may cashiers give discounts freely? | Till receipts print like sales receipts (invoice wording from reference data); no BIR POS features yet; cashiers may give a line discount (recorded on the receipt). |
 | Q20 | Credit memos after the EOPT Act: required title, wording and fields (reference to the original invoice, reason)? | Printed as "CREDIT MEMO" with the customer, lines, VAT breakdown and notes; the original invoice is linked but not printed. |
 | Q21 | 2307 "income payment": taken from the withholding the customer applied ÷ the ATC rate. Should it instead come from the invoice's net amount for the portion paid? | Withheld ÷ rate (matches when the customer withholds exactly the ATC rate). |
 | Q25 | SLS / SLP / QAP / SAWT: BIR takes these as DAT files from its own tools (RELIEF, Alphalist data entry). Should LedgerFlow produce those files, and in which version? Do purchases need the goods / services / capital goods split? | We produce the figures per contact on screen, CSV and PDF only, without the goods / services split. |

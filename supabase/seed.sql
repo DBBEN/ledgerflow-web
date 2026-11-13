@@ -9,6 +9,7 @@
 --   accountant@ledgerflow.test  Accountant at Bayani Trading
 --   staff@ledgerflow.test       Staff at Bayani Trading
 --   viewer@ledgerflow.test      Read-only at Lakbay Design
+--   cashier@ledgerflow.test     Cashier at Bayani Trading (point of sale only)
 -- Password: LedgerFlow-demo-2026
 --
 -- Inventory (Bayani Trading): Main warehouse and Quezon City store, wireless earbuds and PLA
@@ -55,6 +56,7 @@ declare
   v_accountant uuid := '22222222-2222-4222-8222-222222222222';
   v_staff uuid := '33333333-3333-4333-8333-333333333333';
   v_viewer uuid := '44444444-4444-4444-8444-444444444444';
+  v_cashier uuid := '55555555-5555-4555-8555-555555555555';
   v_vat uuid;
   v_nonvat uuid;
 begin
@@ -62,6 +64,7 @@ begin
   perform pg_temp.seed_user(v_accountant, 'accountant@ledgerflow.test', 'Paolo Mendoza');
   perform pg_temp.seed_user(v_staff, 'staff@ledgerflow.test', 'Jessa Villanueva');
   perform pg_temp.seed_user(v_viewer, 'viewer@ledgerflow.test', 'Carlo Bautista');
+  perform pg_temp.seed_user(v_cashier, 'cashier@ledgerflow.test', 'Mika Santos');
 
   perform pg_temp.act_as(v_owner);
 
@@ -93,6 +96,8 @@ begin
   select v_vat, v_accountant, id from public.roles where organization_id = v_vat and system_key = 'accountant'
   union all
   select v_vat, v_staff, id from public.roles where organization_id = v_vat and system_key = 'staff'
+  union all
+  select v_vat, v_cashier, id from public.roles where organization_id = v_vat and system_key = 'cashier'
   union all
   select v_nonvat, v_viewer, id from public.roles where organization_id = v_nonvat and system_key = 'read_only';
 
@@ -803,6 +808,42 @@ begin
     jsonb_build_object('document_date', '2026-10-27', 'reference', 'Job 118', 'bom_id', v_bom, 'quantity', '4'), null, null, true);
   perform public.save_production_order(v_vat, null,
     jsonb_build_object('document_date', '2026-11-12', 'reference', 'Job 121', 'bom_id', v_bom, 'quantity', '2'), null, null, false);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
+-- Point of sale (Phase 8) at Bayani Trading: the Quezon City store's front counter (cash to Cash
+-- on Hand, cards to Undeposited Funds), a USB-C cable for the till, and yesterday's closed session.
+do $$
+declare
+  v_accountant uuid := '22222222-2222-4222-8222-222222222222';
+  v_cashier uuid := '55555555-5555-4555-8555-555555555555';
+  v_vat uuid := (select id from public.organizations where slug = 'bayani-trading');
+  v_register uuid;
+  v_session uuid;
+  v_cable uuid;
+begin
+  perform pg_temp.act_as(v_accountant);
+  v_register := (public.save_pos_register(v_vat, null, jsonb_build_object(
+    'name', 'Front counter', 'warehouse_id', (select id from public.warehouses where organization_id = v_vat and code = 'QC'),
+    'cash_account_id', pg_temp.acct(v_vat, '1000'), 'card_account_id', pg_temp.acct(v_vat, '1030'),
+    'receipt_footer', 'Thank you for shopping at Bayani!'))).id;
+  v_cable := (public.save_item(v_vat, null, jsonb_build_object(
+    'name', 'USB-C cable 1 m', 'sku', 'CB-1M', 'barcode', '4800123456789', 'item_type', 'non_inventory', 'unit', 'pc',
+    'can_sell', true, 'show_in_pos', true, 'sales_price', '299', 'sales_tax_code_id', pg_temp.code(v_vat, 'VAT12')))).id;
+  update public.items set barcode = '4800123000017' where organization_id = v_vat and sku = 'EB-200';
+
+  perform pg_temp.act_as(v_cashier);
+  v_session := (public.open_pos_session(v_register, 2000)).id;
+  perform public.pos_sale(v_session, jsonb_build_object(
+    'lines', jsonb_build_array(jsonb_build_object('item_id', (select id from public.items where organization_id = v_vat and sku = 'EB-200'), 'quantity', '1'),
+                               jsonb_build_object('item_id', v_cable, 'quantity', '2')),
+    'payment', jsonb_build_object('option', 'cash', 'tendered', '3000')));
+  perform public.pos_sale(v_session, jsonb_build_object(
+    'lines', jsonb_build_array(jsonb_build_object('item_id', v_cable, 'quantity', '1')),
+    'payment', jsonb_build_object('option', (select id::text from public.payment_methods where organization_id = v_vat and name = 'GCash'),
+                                  'reference', 'GC-0012345')));
+  perform public.close_pos_session(v_session, 2000 + (select total from public.documents where pos_session_id = v_session and payment_method = 'Cash'));
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;

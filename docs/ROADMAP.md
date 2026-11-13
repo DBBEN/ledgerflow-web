@@ -17,7 +17,7 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 5 | Banking | ✅ approved 2026-10-29 |
 | 6 | Advanced | ✅ approved 2026-11-12 (follow-ups below built) |
 | 7 | Inventory & manufacturing | ✅ approved 2026-11-13 |
-| 8 | Point of sale | 🟨 in progress |
+| 8 | Point of sale | 🟨 built, in review |
 
 ## Phase 0 — Plan ✅
 - [x] `docs/ARCHITECTURE.md` (folder structure, ERDs per section + planned modules, posting rules, RLS, open questions)
@@ -293,9 +293,31 @@ The questions as asked:
 - Not yet in the forms: choosing a warehouse per line (one warehouse per document for now), lots
   and serial numbers, and stock reorder points.
 
-## Phase 8 — Point of sale
-After Phase 7, so the till shows stock on hand and each sale deducts stock. Details in the
-product owner note below.
+## Phase 8 — Point of sale 🟨 built, in review
+Built 2026-11-13/14. Design: ARCHITECTURE §5.8. Totals at the end: pgTAP 33 files / 554 assertions
+(Docker and PGlite), Vitest 91 tests, Playwright 31 tests, all passing on the local stack with the seed.
+- [x] **Registers** (Settings › Point of sale): warehouse, cash drawer account, card account,
+      receipt footer.
+- [x] **Till** (`/pos`): tap, search or scan items (barcode or SKU), quantities, % off, stock on
+      hand, VAT preview with the TS tax mirror; walk-in or a chosen customer.
+- [x] **Payment**: cash with quick amounts and change, card, GCash / Maya / bank through the
+      payment methods (QR shown on screen) with a reference number. Each sale posts as a sales
+      receipt from the register's warehouse (stock and COGS follow), approvals skipped.
+- [x] **Receipt** for 80 mm printers (`/print/pos/...`), from the tax profile and reference
+      wording.
+- [x] **Sessions**: open with a float, close with a cash count; over / short posts to 6250 Cash
+      Over and Short; session list and summary by payment (`/pos/sessions`).
+- [x] **Cashier role**: point of sale only; lands on the till; demo user cashier@ledgerflow.test.
+- Not built: refunds and exchanges at the till (void the sales receipt in the back office), split
+  payments, offline mode, cash drops / paid-outs during a session, BIR POS features (⚠️ Q22).
+
+To decide at this review:
+- ⚠️ Q22: BIR POS requirements and receipt wording; whether cashiers may give discounts.
+- Bayani's demo prices exclude VAT (its "prices include VAT" default is off), so the till adds
+  12%. Retail shops usually price VAT-inclusive: keep following the organization default, or add
+  a per-register setting?
+- Cashiers are hidden from the books in the menus and dashboard, but as members RLS still lets
+  them read documents through the API (as Read-only members can). Tighten RLS for cashiers?
 
 ## Future — Data migration and bulk import (product owner note, 2026-10-29; not scheduled)
 Move a business onto LedgerFlow from Zoho Books, QuickBooks (Online or Desktop) or spreadsheets.

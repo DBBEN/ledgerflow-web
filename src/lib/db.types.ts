@@ -945,14 +945,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "approval_note": string | null,"approved_at": string | null,"approved_by": string | null,"balance_due": number,"bom_id": string | null,"branch_id": string | null,"cash_account_id": string | null,"contact_id": string | null,"contact_snapshot": Json | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"discount_total": number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string | null,"exchange_rate": number,"expiry_date": string | null,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"payment_method": string | null,"payment_terms_id": string | null,"percentage_tax_total": number,"posted_at": string | null,"posted_by": string | null,"prices_include_tax": boolean,"recurring_schedule_id": string | null,"reference": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["document_status"],"submitted_at": string | null,"submitted_by": string | null,"subtotal": number,"tax_profile_id": string | null,"tax_total": number,"terms_text": string | null,"total": number,"transfer_account_id": string | null,"updated_at": string,"updated_by": string | null,"vat_exempt_amount": number,"vatable_amount": number,"vehicle_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"withholding_on_payment": boolean,"withholding_total": number,"zero_rated_amount": number
+                    "approval_note": string | null,"approved_at": string | null,"approved_by": string | null,"balance_due": number,"bom_id": string | null,"branch_id": string | null,"cash_account_id": string | null,"contact_id": string | null,"contact_snapshot": Json | null,"created_at": string,"created_by": string | null,"currency_code": string,"current_entry_id": string | null,"discount_total": number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date": string | null,"exchange_rate": number,"expiry_date": string | null,"id": string,"is_opening": boolean,"notes": string | null,"number": string | null,"organization_id": string,"payment_method": string | null,"payment_terms_id": string | null,"percentage_tax_total": number,"pos_change": number | null,"pos_session_id": string | null,"pos_tendered": number | null,"posted_at": string | null,"posted_by": string | null,"prices_include_tax": boolean,"recurring_schedule_id": string | null,"reference": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["document_status"],"submitted_at": string | null,"submitted_by": string | null,"subtotal": number,"tax_profile_id": string | null,"tax_total": number,"terms_text": string | null,"total": number,"transfer_account_id": string | null,"updated_at": string,"updated_by": string | null,"vat_exempt_amount": number,"vatable_amount": number,"vehicle_id": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"withholding_on_payment": boolean,"withholding_total": number,"zero_rated_amount": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"bom_id"?: string | null,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"vehicle_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
+                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"bom_id"?: string | null,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code": string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date": string,"document_type": Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id": string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"pos_change"?: number | null,"pos_session_id"?: string | null,"pos_tendered"?: number | null,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"vehicle_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Update: {
-                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"bom_id"?: string | null,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"vehicle_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
+                    "approval_note"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"balance_due"?: number,"bom_id"?: string | null,"branch_id"?: string | null,"cash_account_id"?: string | null,"contact_id"?: string | null,"contact_snapshot"?: Json | null,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"current_entry_id"?: string | null,"discount_total"?: number,"document_date"?: string,"document_type"?: Database["public"]['Enums']["document_type"],"due_date"?: string | null,"exchange_rate"?: number,"expiry_date"?: string | null,"id"?: string,"is_opening"?: boolean,"notes"?: string | null,"number"?: string | null,"organization_id"?: string,"payment_method"?: string | null,"payment_terms_id"?: string | null,"percentage_tax_total"?: number,"pos_change"?: number | null,"pos_session_id"?: string | null,"pos_tendered"?: number | null,"posted_at"?: string | null,"posted_by"?: string | null,"prices_include_tax"?: boolean,"recurring_schedule_id"?: string | null,"reference"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"subtotal"?: number,"tax_profile_id"?: string | null,"tax_total"?: number,"terms_text"?: string | null,"total"?: number,"transfer_account_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_exempt_amount"?: number,"vatable_amount"?: number,"vehicle_id"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"withholding_on_payment"?: boolean,"withholding_total"?: number,"zero_rated_amount"?: number
                   }
                   Relationships: [
                     {
@@ -1008,6 +1008,12 @@ isOneToOne: false
       columns: ["payment_terms_id","organization_id"]
 isOneToOne: false
       referencedRelation: "payment_terms"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "documents_pos_session_fk"
+      columns: ["pos_session_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "pos_sessions"
       referencedColumns: ["id","organization_id"]
     },{
       foreignKeyName: "documents_recurring_schedule_fk"
@@ -1173,14 +1179,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "can_make": boolean,"can_purchase": boolean,"can_sell": boolean,"cogs_account_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"image_path": string | null,"inventory_account_id": string | null,"is_active": boolean,"item_type": Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"preferred_vendor_id": string | null,"purchase_account_id": string | null,"purchase_description": string | null,"purchase_price": number | null,"purchase_tax_code_id": string | null,"sales_account_id": string | null,"sales_price": number | null,"sales_tax_code_id": string | null,"show_in_pos": boolean,"sku": string | null,"unit": string | null,"updated_at": string,"updated_by": string | null
+                    "barcode": string | null,"can_make": boolean,"can_purchase": boolean,"can_sell": boolean,"cogs_account_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"image_path": string | null,"inventory_account_id": string | null,"is_active": boolean,"item_type": Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"preferred_vendor_id": string | null,"purchase_account_id": string | null,"purchase_description": string | null,"purchase_price": number | null,"purchase_tax_code_id": string | null,"sales_account_id": string | null,"sales_price": number | null,"sales_tax_code_id": string | null,"show_in_pos": boolean,"sku": string | null,"unit": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "can_make"?: boolean,"can_purchase"?: boolean,"can_sell"?: boolean,"cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"image_path"?: string | null,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"preferred_vendor_id"?: string | null,"purchase_account_id"?: string | null,"purchase_description"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"show_in_pos"?: boolean,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "barcode"?: string | null,"can_make"?: boolean,"can_purchase"?: boolean,"can_sell"?: boolean,"cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"image_path"?: string | null,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name": string,"organization_id": string,"preferred_vendor_id"?: string | null,"purchase_account_id"?: string | null,"purchase_description"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"show_in_pos"?: boolean,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "can_make"?: boolean,"can_purchase"?: boolean,"can_sell"?: boolean,"cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"image_path"?: string | null,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name"?: string,"organization_id"?: string,"preferred_vendor_id"?: string | null,"purchase_account_id"?: string | null,"purchase_description"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"show_in_pos"?: boolean,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "barcode"?: string | null,"can_make"?: boolean,"can_purchase"?: boolean,"can_sell"?: boolean,"cogs_account_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"image_path"?: string | null,"inventory_account_id"?: string | null,"is_active"?: boolean,"item_type"?: Database["public"]['Enums']["item_type"],"name"?: string,"organization_id"?: string,"preferred_vendor_id"?: string | null,"purchase_account_id"?: string | null,"purchase_description"?: string | null,"purchase_price"?: number | null,"purchase_tax_code_id"?: string | null,"sales_account_id"?: string | null,"sales_price"?: number | null,"sales_tax_code_id"?: string | null,"show_in_pos"?: boolean,"sku"?: string | null,"unit"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1596,6 +1602,82 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"pos_registers": {
+                  Row: {
+                    "card_account_id": string | null,"cash_account_id": string,"created_at": string,"created_by": string | null,"id": string,"is_active": boolean,"name": string,"organization_id": string,"receipt_footer": string | null,"updated_at": string,"updated_by": string | null,"warehouse_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_account_id"?: string | null,"cash_account_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"organization_id": string,"receipt_footer"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"warehouse_id": string
+                  }
+                  Update: {
+                    "card_account_id"?: string | null,"cash_account_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"organization_id"?: string,"receipt_footer"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"warehouse_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pos_registers_card_account_id_organization_id_fkey"
+      columns: ["card_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "account_balances"
+      referencedColumns: ["account_id","organization_id"]
+    },{
+      foreignKeyName: "pos_registers_card_account_id_organization_id_fkey"
+      columns: ["card_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "pos_registers_cash_account_id_organization_id_fkey"
+      columns: ["cash_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "account_balances"
+      referencedColumns: ["account_id","organization_id"]
+    },{
+      foreignKeyName: "pos_registers_cash_account_id_organization_id_fkey"
+      columns: ["cash_account_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "pos_registers_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pos_registers_warehouse_id_organization_id_fkey"
+      columns: ["warehouse_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "warehouses"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"pos_sessions": {
+                  Row: {
+                    "closed_at": string | null,"closed_by": string | null,"closing_notes": string | null,"counted_cash": number | null,"difference": number | null,"expected_cash": number | null,"id": string,"opened_at": string,"opened_by": string,"opening_float": number,"organization_id": string,"over_short_document_id": string | null,"register_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"closed_by"?: string | null,"closing_notes"?: string | null,"counted_cash"?: number | null,"difference"?: number | null,"expected_cash"?: number | null,"id"?: string,"opened_at"?: string,"opened_by"?: string,"opening_float"?: number,"organization_id": string,"over_short_document_id"?: string | null,"register_id": string,"status"?: string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"closed_by"?: string | null,"closing_notes"?: string | null,"counted_cash"?: number | null,"difference"?: number | null,"expected_cash"?: number | null,"id"?: string,"opened_at"?: string,"opened_by"?: string,"opening_float"?: number,"organization_id"?: string,"over_short_document_id"?: string | null,"register_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pos_sessions_over_short_document_id_organization_id_fkey"
+      columns: ["over_short_document_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "pos_sessions_register_id_organization_id_fkey"
+      columns: ["register_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "pos_registers"
+      referencedColumns: ["id","organization_id"]
+    }
                   ]
                 },"processes": {
                   Row: {
@@ -2140,6 +2222,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -2202,6 +2287,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -2346,6 +2434,29 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"close_pos_session":
+{ Args: { "p_counted_cash": number,"p_notes"?: string,"p_session_id": string }; Returns: {
+              "closed_at": string | null,
+"closed_by": string | null,
+"closing_notes": string | null,
+"counted_cash": number | null,
+"difference": number | null,
+"expected_cash": number | null,
+"id": string,
+"opened_at": string,
+"opened_by": string,
+"opening_float": number,
+"organization_id": string,
+"over_short_document_id": string | null,
+"register_id": string,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "pos_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "complete_outbox_email":
 { Args: { "p_error"?: string,"p_outbox_id": string,"p_provider": string,"p_provider_message_id"?: string,"p_status": string,"p_subject": string }; Returns: undefined
                            },
@@ -2378,6 +2489,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -2489,6 +2603,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -2551,6 +2668,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -2613,6 +2733,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -2675,6 +2798,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -2912,6 +3038,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -2969,6 +3098,29 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"open_pos_session":
+{ Args: { "p_opening_float": number,"p_register_id": string }; Returns: {
+              "closed_at": string | null,
+"closed_by": string | null,
+"closing_notes": string | null,
+"counted_cash": number | null,
+"difference": number | null,
+"expected_cash": number | null,
+"id": string,
+"opened_at": string,
+"opened_by": string,
+"opening_float": number,
+"organization_id": string,
+"over_short_document_id": string | null,
+"register_id": string,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "pos_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "percentage_tax_summary":
 { Args: { "p_from": string,"p_organization_id": string,"p_to": string }; Returns: {
               "gross_sales": number,"month": string,"rate": number,"receipts": number,"tax_accrued": number,"tax_on_receipts": number,"tax_on_sales": number
@@ -3012,6 +3164,76 @@ isOneToOne: false
 "portal_summary":
 { Args: { "p_token": string }; Returns: Json
                            },
+"pos_sale":
+{ Args: { "p_sale": Json,"p_session_id": string }; Returns: {
+              "approval_note": string | null,
+"approved_at": string | null,
+"approved_by": string | null,
+"balance_due": number,
+"bom_id": string | null,
+"branch_id": string | null,
+"cash_account_id": string | null,
+"contact_id": string | null,
+"contact_snapshot": Json | null,
+"created_at": string,
+"created_by": string | null,
+"currency_code": string,
+"current_entry_id": string | null,
+"discount_total": number,
+"document_date": string,
+"document_type": Database["public"]['Enums']["document_type"],
+"due_date": string | null,
+"exchange_rate": number,
+"expiry_date": string | null,
+"id": string,
+"is_opening": boolean,
+"notes": string | null,
+"number": string | null,
+"organization_id": string,
+"payment_method": string | null,
+"payment_terms_id": string | null,
+"percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
+"posted_at": string | null,
+"posted_by": string | null,
+"prices_include_tax": boolean,
+"recurring_schedule_id": string | null,
+"reference": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["document_status"],
+"submitted_at": string | null,
+"submitted_by": string | null,
+"subtotal": number,
+"tax_profile_id": string | null,
+"tax_total": number,
+"terms_text": string | null,
+"total": number,
+"transfer_account_id": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"vat_exempt_amount": number,
+"vatable_amount": number,
+"vehicle_id": string | null,
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null,
+"withholding_on_payment": boolean,
+"withholding_total": number,
+"zero_rated_amount": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "documents"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"pos_session_summary":
+{ Args: { "p_session_id": string }; Returns: {
+              "payment_method": string,"sales": number,"total": number
+            }[]
+                           },
 "post_document":
 { Args: { "p_document_id": string }; Returns: {
               "approval_note": string | null,
@@ -3041,6 +3263,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3121,6 +3346,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3183,6 +3411,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3396,6 +3627,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3458,7 +3692,8 @@ isOneToOne: false
                            },
 "save_item":
 { Args: { "p_item": Json,"p_item_id": string,"p_organization_id": string,"p_process_ids"?: Json }; Returns: {
-              "can_make": boolean,
+              "barcode": string | null,
+"can_make": boolean,
 "can_purchase": boolean,
 "can_sell": boolean,
 "cogs_account_id": string | null,
@@ -3521,6 +3756,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3578,6 +3816,27 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_pos_register":
+{ Args: { "p_organization_id": string,"p_register": Json,"p_register_id": string }; Returns: {
+              "card_account_id": string | null,
+"cash_account_id": string,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"is_active": boolean,
+"name": string,
+"organization_id": string,
+"receipt_footer": string | null,
+"updated_at": string,
+"updated_by": string | null,
+"warehouse_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "pos_registers"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "save_process":
 { Args: { "p_organization_id": string,"p_process": Json,"p_process_id": string }; Returns: {
               "cost_basis": Database["public"]['Enums']["process_cost_basis"],
@@ -3628,6 +3887,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3690,6 +3952,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3786,6 +4051,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3848,6 +4116,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3910,6 +4181,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -3972,6 +4246,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -4078,6 +4355,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -4140,6 +4420,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -4239,6 +4522,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -4481,6 +4767,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,
@@ -4543,6 +4832,9 @@ isOneToOne: false
 "payment_method": string | null,
 "payment_terms_id": string | null,
 "percentage_tax_total": number,
+"pos_change": number | null,
+"pos_session_id": string | null,
+"pos_tendered": number | null,
 "posted_at": string | null,
 "posted_by": string | null,
 "prices_include_tax": boolean,

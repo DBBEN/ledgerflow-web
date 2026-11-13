@@ -33,6 +33,8 @@ export const PERMISSIONS = [
   "inventory.stock.manage",
   "inventory.production.manage",
   "inventory.fleet.manage",
+  "pos.sales.create",
+  "pos.registers.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

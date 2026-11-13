@@ -110,6 +110,7 @@ export async function importItems(
     const parsed = itemSchema.safeParse({
       name: r.name ?? "",
       sku: r.sku ?? "",
+      barcode: "",
       kind: r.item_type === "service" || !r.item_type ? "service" : "goods",
       trackInventory: r.item_type === "inventory",
       unit: r.unit ?? "",

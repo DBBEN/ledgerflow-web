@@ -16,6 +16,19 @@ Entry format:
 
 ---
 
+## 20261113100000_point_of_sale.sql
+- What: tables `pos_registers`, `pos_sessions`; columns `documents.pos_session_id`,
+  `pos_tendered`, `pos_change`, `items.barcode` (unique per organization). Permissions
+  `pos.sales.create`, `pos.registers.manage`; system role `cashier` (`roles` and
+  `system_role_permissions` checks widened; trigger `organizations_cashier_role` for new
+  organizations). Account 6250 Cash Over and Short (`cash_over_short`) in the template and
+  existing charts. Functions `save_pos_register`, `open_pos_session`, `pos_sale`,
+  `close_pos_session`, `pos_session_summary`; private `require_pos_session`,
+  `pos_expected_cash`, `create_cashier_role`. `save_item` keeps the barcode.
+- Why: Phase 8 (ROADMAP: point of sale).
+- Data: a Cashier role for every organization; the Cash Over and Short account added.
+- ERD: new §5.8.
+
 ## 20261112106000_production.sql
 - What: tables `boms`, `bom_components`, `bom_operations`; columns `documents.bom_id`,
   `document_lines.process_id`, `machine_id`. Functions `save_bom`, `save_production_order`,

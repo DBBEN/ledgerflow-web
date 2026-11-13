@@ -50,7 +50,7 @@ export async function getItem(organizationId: string, itemId: string) {
   const { data } = await supabase
     .from("items")
     .select(
-      "id, name, sku, item_type, unit, image_path, can_sell, can_purchase, can_make, show_in_pos, description, sales_price::text, sales_account_id, sales_tax_code_id, purchase_description, purchase_price::text, purchase_account_id, purchase_tax_code_id, preferred_vendor_id, is_active, item_processes(process_id)",
+      "id, name, sku, barcode, item_type, unit, image_path, can_sell, can_purchase, can_make, show_in_pos, description, sales_price::text, sales_account_id, sales_tax_code_id, purchase_description, purchase_price::text, purchase_account_id, purchase_tax_code_id, preferred_vendor_id, is_active, item_processes(process_id)",
     )
     .eq("organization_id", organizationId)
     .eq("id", itemId)

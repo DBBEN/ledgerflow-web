@@ -9,6 +9,7 @@ export const itemSchema = z
   .object({
     name: z.string().trim().min(1, "Enter a name").max(200),
     sku: z.string().trim().max(60),
+    barcode: z.string().trim().max(64),
     kind: z.enum(["service", "goods"]),
     trackInventory: z.boolean(),
     unit: z.string().trim().max(20),
@@ -36,6 +37,7 @@ export type ItemValues = z.output<typeof itemSchema>;
 export const EMPTY_ITEM: ItemInput = {
   name: "",
   sku: "",
+  barcode: "",
   kind: "goods",
   trackInventory: false,
   unit: "pc",
@@ -71,6 +73,7 @@ export function toItemArg(v: ItemValues) {
   return {
     name: v.name,
     sku: v.sku,
+    barcode: v.barcode,
     item_type: itemTypeOf(v),
     unit: v.unit,
     image_path: v.imagePath,
@@ -94,6 +97,7 @@ export function toItemArg(v: ItemValues) {
 export function itemToInput(row: {
   name: string;
   sku: string | null;
+  barcode: string | null;
   item_type: string;
   unit: string | null;
   image_path: string | null;
@@ -115,6 +119,7 @@ export function itemToInput(row: {
   return {
     name: row.name,
     sku: row.sku ?? "",
+    barcode: row.barcode ?? "",
     kind: row.item_type === "service" ? "service" : "goods",
     trackInventory: row.item_type === "inventory",
     unit: row.unit ?? "",

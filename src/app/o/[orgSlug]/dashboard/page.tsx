@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CheckCircle2Icon, CircleIcon, TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +32,8 @@ export default async function DashboardPage({
 }) {
   const [{ orgSlug }, sp] = await Promise.all([params, searchParams]);
   const context = await getOrgContext(orgSlug);
+  // Cashiers land on the till.
+  if (!hasAccess(context.permissions, ACCESS.books)) redirect(`/o/${orgSlug}/pos`);
   const orgId = context.organization.id;
   const currency = context.organization.base_currency;
   const periods = { cf: parsePeriod(sp.cf, 12), ie: parsePeriod(sp.ie, 12), te: parsePeriod(sp.te, 6) };
