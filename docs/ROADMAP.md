@@ -16,8 +16,8 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 4 | Reports & Dashboard | ✅ approved 2026-10-29 |
 | 5 | Banking | ✅ approved 2026-10-29 |
 | 6 | Advanced | ✅ approved 2026-11-12 (follow-ups below built) |
-| 7 | Inventory & manufacturing | 🟨 built, in review |
-| 8 | Point of sale | ⬜ |
+| 7 | Inventory & manufacturing | ✅ approved 2026-11-13 |
+| 8 | Point of sale | 🟨 in progress |
 
 ## Phase 0 — Plan ✅
 - [x] `docs/ARCHITECTURE.md` (folder structure, ERDs per section + planned modules, posting rules, RLS, open questions)
@@ -242,7 +242,7 @@ working assumptions stay in place until then.
       `attachments.files.manage`. Files are added after the first save (the card is on the
       document page, not the form).
 
-## Phase 7 — Inventory & manufacturing 🟨 built, in review
+## Phase 7 — Inventory & manufacturing ✅
 Built 2026-11-12, one commit per part (items and processes, fleet, stock, production). Totals at
 the end: pgTAP 32 files / 536 assertions (Docker and PGlite), Vitest 91 tests, Playwright 29
 tests, all passing on the local stack with the seed.
@@ -272,7 +272,14 @@ ADR-0010 (weighted average by default, FIFO as an option), posting rules §8.4.
       equipment (status, the process they run, hourly rate). Built: `/inventory/fleet`.
 - Later: lots and serial numbers, units-of-measure conversions, back orders.
 
-To decide at this review:
+Decided at the review (2026-11-13, product owner: "go with your recommendations"):
+- Costing at posting stays (no recost job for now); Q21 stays open for the accountant.
+- Production stays one step; multi-step work orders wait until requested.
+- Applied Production Costs (5200) stays a contra expense under cost of sales, to be confirmed by
+  the accountant.
+- Staff keep creating sales categories from the item form.
+
+The questions as asked:
 - ⚠️ Q21 (ARCHITECTURE §10): stock is costed when a document posts; a backdated bill does not
   recost sales already made, and with FIFO a bill whose stock was sold can't be voided or edited
   first. Is that acceptable, or is a recost job needed?
