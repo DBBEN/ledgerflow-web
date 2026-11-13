@@ -374,6 +374,16 @@ order. Could be pulled forward before Phase 9 if onboarding confusion is the big
   bill to payment; month-end close (bank reconciliation, review, VAT and withholding reports);
   retail day at the till (open, sell, close, over/short); stock purchase to sale to cost of goods;
   production order from BOM to finished goods; correcting a mistake by void and reversal.
+- **How workflows are presented** (product owner, 2026-11-14): each ideal workflow is a
+  **flowchart plus plain-language text**, shown at the start (first-run walkthrough, before the
+  checklist) and again in the help center. Same source for both, so they never differ.
+  - A flowchart per workflow (Mermaid in the Markdown, rendered in the app), with each box linking
+    to the screen or article for that step, and the step you are on highlighted in the walkthrough.
+  - Under each chart, short text per step: what to do, why it matters, who does it, and what
+    posts to the books (so users learn the accounting, not only the clicks).
+  - Common mistakes and "what if" branches (e.g. wrong amount: void and re-enter) as side notes.
+  - The first-run walkthrough shows only the workflows that fit the business type chosen at
+    sign-up; the rest are in Help.
 - **Per-business-type starters** (service, trading, retail, manufacturer): which steps to skip
   or do first.
 - Wording stays in reference data where it is tax wording; no tax rules in prose that could go
