@@ -18,6 +18,9 @@ and non-VAT), and docs updated (ARCHITECTURE ERDs, SCHEMA_CHANGELOG, ADRs, this 
 | 6 | Advanced | ✅ approved 2026-11-12 (follow-ups below built) |
 | 7 | Inventory & manufacturing | ✅ approved 2026-11-13 |
 | 8 | Point of sale | 🟨 built, in review |
+| 9 | Public API | ⬜ planned |
+| 10 | MCP server for AI assistants | ⬜ planned |
+| 11 | Mobile (PWA, then native if needed) | ⬜ planned |
 
 ## Phase 0 — Plan ✅
 - [x] `docs/ARCHITECTURE.md` (folder structure, ERDs per section + planned modules, posting rules, RLS, open questions)
@@ -318,6 +321,34 @@ To decide at this review:
   a per-register setting?
 - Cashiers are hidden from the books in the menus and dashboard, but as members RLS still lets
   them read documents through the API (as Read-only members can). Tighten RLS for cashiers?
+
+## Phase 9 — Public API ⬜ planned (product owner note, 2026-11-14)
+So other software and AI can read and write entries. Not started; scope to confirm at planning.
+- Versioned REST API (`/api/v1/...`) in front of the existing RPCs (`save_*_document`,
+  `post_document`, `pos_sale`, report RPCs). Not Server Actions, and not raw PostgREST, so the
+  schema can change without breaking callers.
+- Auth: OAuth, or per-user scoped tokens (hashed, revocable, listed in Settings). Calls run as
+  the user, so RLS and permissions apply. The service role is never used (hard rule).
+- Idempotency keys on writes, pagination, rate limits, OpenAPI spec, webhooks (later).
+- Audit actor records the token or client ("API", "AI via <client>").
+- ⚠️ Open: token scopes; per-org on/off switch; rate limits and pricing.
+
+## Phase 10 — MCP server for AI assistants ⬜ planned
+A remote MCP server (HTTP + OAuth), a thin layer over the Phase 9 API. No desktop app needed;
+works from Claude.ai, Claude Code and other clients.
+- Narrow tools, no raw SQL: e.g. `list_unpaid_invoices`, `create_invoice_draft`,
+  `record_payment`, `get_trial_balance`, `search_items`.
+- AI writes land as **drafts or pending approval** by default; posting, voiding and payments need
+  a human, unless the org sets an explicit AI posting limit.
+- Every call audited with the AI client as actor; mistakes fixed by reversal (ADR-0006).
+- ⚠️ Open: AI posting limits; which tools ship first; per-user vs per-org connection.
+
+## Phase 11 — Mobile ⬜ planned
+- Step 1, PWA: installable, phone and tablet layouts for the till, approvals, dashboard, receipt
+  and photo attachments.
+- Step 2, native (Expo / React Native) only if needed: offline selling, camera barcode scan,
+  Bluetooth printers, push notifications. Uses the Phase 9 API and Supabase auth.
+- ⚠️ Open: is offline selling required?
 
 ## Future — Data migration and bulk import (product owner note, 2026-10-29; not scheduled)
 Move a business onto LedgerFlow from Zoho Books, QuickBooks (Online or Desktop) or spreadsheets.
